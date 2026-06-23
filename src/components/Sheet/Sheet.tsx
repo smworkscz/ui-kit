@@ -193,7 +193,7 @@ export const Sheet: React.FC<SheetProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 99998,
+        zIndex: 'var(--sm-ui-z-overlay, 99998)',
       }}
     >
       {/* Překryvná vrstva */}

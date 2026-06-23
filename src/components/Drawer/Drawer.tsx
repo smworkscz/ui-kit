@@ -59,6 +59,22 @@ export interface DrawerProps {
   className?: string;
   /** Další inline styly pro panel šuplíku. */
   style?: React.CSSProperties;
+  /** Vlastní inline styly pro tělo (scrollovací oblast). */
+  bodyStyle?: React.CSSProperties;
+  /** Dodatečná CSS třída pro tělo (scrollovací oblast). */
+  bodyClassName?: string;
+  /**
+   * Vypne výchozí vnitřní padding těla (`20px 24px`).
+   * Vhodné pro panely s vlastním layoutem (např. navigace edge-to-edge).
+   * @default false
+   */
+  disableBodyPadding?: boolean;
+  /**
+   * z-index kořenového overlay kontejneru.
+   * Výchozí hodnota čerpá z CSS proměnné `--sm-ui-z-overlay` (fallback 99998),
+   * takže lze vrstvení řídit globálně. Tento prop ji přepíše pro jednu instanci.
+   */
+  zIndex?: number;
 }
 
 // ─── Drawer ─────────────────────────────────────────────────────────────────
@@ -88,6 +104,10 @@ export const Drawer: React.FC<DrawerProps> = ({
   closeOnOverlay = true,
   className,
   style,
+  bodyStyle,
+  bodyClassName,
+  disableBodyPadding = false,
+  zIndex,
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -159,7 +179,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 99998,
+        zIndex: zIndex ?? 'var(--sm-ui-z-overlay, 99998)',
         display: 'flex',
       }}
     >
@@ -269,14 +289,16 @@ export const Drawer: React.FC<DrawerProps> = ({
 
         {/* Tělo */}
         <div
+          className={bodyClassName}
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '20px 24px',
+            padding: disableBodyPadding ? 0 : '20px 24px',
             fontFamily: "'Zalando Sans', sans-serif",
             fontSize: '14px',
             lineHeight: '1.6',
             color: t.bodyText,
+            ...bodyStyle,
           }}
         >
           {children}

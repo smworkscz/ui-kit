@@ -294,7 +294,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
               : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 99999,
+            zIndex: 'var(--sm-ui-z-popover, 99999)',
             padding: '12px',
             boxSizing: 'border-box',
             transformOrigin: popoverPos.openAbove ? 'bottom left' : 'top left',

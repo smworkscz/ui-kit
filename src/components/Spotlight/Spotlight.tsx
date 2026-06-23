@@ -279,7 +279,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 99998,
+        zIndex: 'var(--sm-ui-z-overlay, 99998)',
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'center',

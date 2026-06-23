@@ -43,12 +43,26 @@ export interface TagProps {
   className?: string;
 }
 
+export type BadgeVariant = 'default' | 'success' | 'info' | 'warning' | 'danger';
+
 export interface BadgeProps {
   /**
    * Text zobrazený uvnitř badge.
    * Automaticky převeden na velká písmena dle SM-UI design systému.
    */
   label: string;
+  /**
+   * Sémantická barevná varianta.
+   * - `'default'` — oranžová (brand), výchozí
+   * - `'success'` — zelená (#00A205)
+   * - `'info'` — modrá
+   * - `'warning'` — žlutá / amber
+   * - `'danger'` — červená (#EF3838)
+   * @default 'default'
+   */
+  variant?: BadgeVariant;
+  /** Vlastní barva pozadí — přepíše `variant`. */
+  color?: string;
   /** Další inline styly pro kořenový element. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro kořenový element. */
@@ -187,39 +201,56 @@ export const Tag: React.FC<TagProps> = ({ label, onRemove, style, className }) =
 
 // ─── Badge ────────────────────────────────────────────────────────────────────
 
+// Solid semantic pills, aligned with the kit palette (StatusBadge / design tokens).
+// `default` is unchanged from previous versions for backward compatibility.
+const BADGE_VARIANTS: Record<BadgeVariant, { bg: string; color: string }> = {
+  default: { bg: 'rgba(246,84,14,0.8)', color: '#ffffff' },
+  success: { bg: '#00A205', color: '#ffffff' },
+  info: { bg: '#2D7FF9', color: '#ffffff' },
+  warning: { bg: '#F5A623', color: '#1a1a1a' },
+  danger: { bg: '#EF3838', color: '#ffffff' },
+};
+
 /**
- * Malý stavový badge vykreslený jako oranžová pilulka.
+ * Malý stavový badge vykreslený jako barevná pilulka.
  * Text je automaticky převeden na velká písmena.
+ *
+ * Bez `variant` je oranžový (brand). Sémantické varianty nesou stavovou barvu.
  *
  * @example
  * ```tsx
  * <Badge label="Novinka" />
- * <Badge label="Beta" />
+ * <Badge label="Schváleno" variant="success" />
+ * <Badge label="Zamítnuto" variant="danger" />
+ * <Badge label="Vlastní" color="#9C27B0" />
  * ```
  */
-export const Badge: React.FC<BadgeProps> = ({ label, style, className }) => (
-  <div
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '2px 16px',
-      backgroundColor: 'rgba(246,84,14,0.8)',
-      borderRadius: '12px',
-      fontFamily: "'Zalando Sans Expanded', sans-serif",
-      fontWeight: 400,
-      fontSize: '10px',
-      color: '#ffffff',
-      textTransform: 'uppercase',
-      whiteSpace: 'nowrap',
-      lineHeight: 'normal',
-      ...style,
-    }}
-    className={className}
-  >
-    {label}
-  </div>
-);
+export const Badge: React.FC<BadgeProps> = ({ label, variant = 'default', color, style, className }) => {
+  const v = BADGE_VARIANTS[variant];
+  return (
+    <div
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2px 16px',
+        backgroundColor: color ?? v.bg,
+        borderRadius: '12px',
+        fontFamily: "'Zalando Sans Expanded', sans-serif",
+        fontWeight: 400,
+        fontSize: '10px',
+        color: v.color,
+        textTransform: 'uppercase',
+        whiteSpace: 'nowrap',
+        lineHeight: 'normal',
+        ...style,
+      }}
+      className={className}
+    >
+      {label}
+    </div>
+  );
+};
 
 // ─── TagItem ──────────────────────────────────────────────────────────────────
 

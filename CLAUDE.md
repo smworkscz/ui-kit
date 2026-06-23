@@ -100,3 +100,37 @@ Every new component in `src/components/` **must** also get a documentation page.
 - `/llm/{component}.md` — per-component docs
 - **Must be updated** whenever a component is created, renamed, or its props change
 - Run `yarn generate:llm-docs` after any component changes
+
+## Release notes
+
+For GitHub / npm release notes, write only what changed in that version. No fluff, no acceptance lists, no upgrade tutorials, no "what's not in this release" sections, no team signature, no emojis.
+
+**Always English.** The package is on npm — the audience is every developer who does `yarn add @smworks-cz/ui-kit`, not just Czech speakers. Czech release notes belong in toolbox-style in-app changelogs, never here.
+
+Format:
+
+- Group by component name (`### ComponentName`).
+- One bullet per change. Lead with a verb or "Fix:".
+- Include relevant prop names, behavioral details, and one sentence of context if non-obvious. Skip rationale that anyone reading the diff would already know.
+- A `### Global` section for app-wide / cross-component fixes.
+- Use `## Notes` only if there's something a consumer must know that isn't a single bullet (default change, deprecation, etc.). Keep it to one or two lines.
+- No `## Upgrade` section unless there's a non-trivial migration. `npm install` is implied.
+
+Reference style (good):
+
+```
+### Calendar
+- Full-size mode — new `fullSize` prop renders a full-width month grid with colored event bars (multi-day spanning via `endDate`)
+- `CalendarEvent` expanded: `endDate`, `emoji`, `textColor`, `tooltip` props
+- New props: `showHeader`, `onNavigate`, `onEventClick`, `firstDay`, `locale`, `maxEventsPerDay`, `initialDate`
+
+### Combobox
+- Multi-select — `multiple` prop with removable tag pills, horizontal scrolling
+- Clearable — `clearable` prop shows X button to reset selection
+- Fix: buttons inside `notFoundContent` / `footer` now properly receive click events
+
+### Global
+- Fix: placeholder text visibility on all inputs — added global `::placeholder` rule (inherited color at 45% opacity)
+```
+
+Anti-pattern (do not do): release notes structured like a blog post with H1/H2 sections, prose paragraphs explaining the bug context, "Co je / co není v této verzi" splits, "Tým SMWORKS · info@smworks.cz" footers.

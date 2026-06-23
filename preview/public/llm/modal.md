@@ -14,8 +14,10 @@ Modal dialog with overlay, focus trap, and glass effect.
 | `titleSlot` | `ReactNode` | — |  | Alternative slot for custom header. |
 | `children` | `ReactNode` | — | Yes | Body content. |
 | `footer` | `ReactNode` | — |  | Footer content (buttons). |
-| `size` | `'sm' | 'md' | 'lg' | 'fullscreen'` | 'md' |  | Size preset. |
+| `size` | `'sm' | 'md' | 'lg' | 'xl' | 'fullscreen'` | 'md' |  | Size preset. xl is large but not fullscreen (1080px / 90vh). |
 | `width` | `number | string` | — |  | Explicit width. Overrides size. |
+| `maxHeight` | `number | string` | — |  | Explicit max height of the card; body scrolls beyond it. Overrides size height. |
+| `zIndex` | `number` | — |  | Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998). |
 | `dismissable` | `boolean` | true |  | Allow closing via overlay/ESC/close button. |
 | `showHeaderDivider` | `boolean` | true |  | Show divider line under header. |
 | `closeOnOverlay` | `boolean` | true |  | Close on overlay click. |

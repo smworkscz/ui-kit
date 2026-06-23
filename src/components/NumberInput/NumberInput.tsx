@@ -80,6 +80,11 @@ export interface NumberInputProps {
    * @default 'default'
    */
   variant?: NumberInputVariant;
+  /**
+   * Roztáhne pole na celou šířku kontejneru.
+   * @default false
+   */
+  fullWidth?: boolean;
   /** Text zobrazený před hodnotou (např. měna). */
   prefix?: string;
   /** Text zobrazený za hodnotou (např. jednotka). */
@@ -117,6 +122,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       disabled = false,
       size = 'md',
       variant = 'default',
+      fullWidth = false,
       prefix,
       suffix,
       style,
@@ -299,7 +305,8 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       return (
         <div
           style={{
-            display: 'inline-flex',
+            display: fullWidth ? 'flex' : 'inline-flex',
+            width: fullWidth ? '100%' : undefined,
             flexDirection: 'column',
             gap: '6px',
             ...style,
@@ -382,7 +389,8 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     return (
       <div
         style={{
-          display: 'inline-flex',
+          display: fullWidth ? 'flex' : 'inline-flex',
+          width: fullWidth ? '100%' : undefined,
           flexDirection: 'column',
           gap: '6px',
           ...style,

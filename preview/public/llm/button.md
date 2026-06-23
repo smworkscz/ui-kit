@@ -8,7 +8,7 @@ Button for primary actions, secondary operations, and outline variants. Supports
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'primary' | 'secondary' | 'outline' | 'danger'` | 'primary' |  | Visual style. Danger variant is red (#EF3838). |
+| `variant` | `'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'` | 'primary' |  | Visual style. Danger is filled red (#EF3838); danger-outline is a red outline with red text. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `icon` | `ReactNode` | — |  | Optional icon (SVG or component). |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position relative to text. |

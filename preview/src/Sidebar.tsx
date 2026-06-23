@@ -89,6 +89,15 @@ const menu: MenuCategory[] = [
         ],
       },
       {
+        title: 'Grafy',
+        items: [
+          { id: 'linechart', label: 'LineChart / Area' },
+          { id: 'barchart', label: 'BarChart' },
+          { id: 'piechart', label: 'PieChart / Donut' },
+          { id: 'sparkline', label: 'Sparkline' },
+        ],
+      },
+      {
         title: 'Navigace & Layout',
         items: [
           { id: 'appsidebar', label: 'AppSidebar' },

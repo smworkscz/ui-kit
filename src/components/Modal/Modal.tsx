@@ -40,6 +40,7 @@ const sizeConfig = {
   sm: { width: '400px', maxHeight: '70vh' },
   md: { width: '560px', maxHeight: '80vh' },
   lg: { width: '720px', maxHeight: '85vh' },
+  xl: { width: '1080px', maxHeight: '90vh' },
   fullscreen: { width: '100vw', maxHeight: '100vh' },
 } as const;
 
@@ -58,13 +59,24 @@ export interface ModalProps {
   children: React.ReactNode;
   /** Obsah patičky modálu (tlačítka apod.). */
   footer?: React.ReactNode;
-  /** Velikostní preset modálu. @default 'md' */
-  size?: 'sm' | 'md' | 'lg' | 'fullscreen';
+  /** Velikostní preset modálu. `xl` je velký, ale ne fullscreen (1080px / 90vh). @default 'md' */
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen';
   /**
    * Explicitní šířka modálu. Přepíše `size`.
    * Přijímá číslo (px) nebo CSS string (např. '90vw').
    */
   width?: number | string;
+  /**
+   * Maximální výška karty. Přepíše výšku danou `size`.
+   * Obsah nad tuto výšku scrolluje v těle modálu. Číslo = px, nebo CSS string ('90vh').
+   */
+  maxHeight?: number | string;
+  /**
+   * z-index kořenového overlay kontejneru.
+   * Výchozí hodnota čerpá z CSS proměnné `--sm-ui-z-overlay` (fallback 99998),
+   * takže lze vrstvení řídit globálně. Tento prop ji přepíše pro jednu instanci.
+   */
+  zIndex?: number;
   /** Zavře modál kliknutím na překryvnou vrstvu. @default true */
   closeOnOverlay?: boolean;
   /** Zavře modál stisknutím klávesy Escape. @default true */
@@ -110,6 +122,8 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   size = 'md',
   width,
+  maxHeight,
+  zIndex,
   closeOnOverlay = true,
   closeOnEscape = true,
   dismissable = true,
@@ -122,6 +136,9 @@ export const Modal: React.FC<ModalProps> = ({
   const t = tokens[theme];
   const sc = sizeConfig[size];
   const resolvedWidth = width ? (typeof width === 'number' ? `${width}px` : width) : sc.width;
+  const resolvedMaxHeight = maxHeight !== undefined
+    ? (typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight)
+    : sc.maxHeight;
 
   const [visible, setVisible] = useState(false);
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
@@ -245,7 +262,7 @@ export const Modal: React.FC<ModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 99998,
+        zIndex: zIndex ?? 'var(--sm-ui-z-overlay, 99998)',
         display: 'flex',
         alignItems: isFullscreen ? 'stretch' : 'center',
         justifyContent: 'center',
@@ -280,7 +297,7 @@ export const Modal: React.FC<ModalProps> = ({
           flexDirection: 'column',
           width: resolvedWidth,
           maxWidth: isFullscreen ? undefined : 'calc(100vw - 32px)',
-          maxHeight: isFullscreen ? '100vh' : sc.maxHeight,
+          maxHeight: isFullscreen ? '100vh' : resolvedMaxHeight,
           backgroundColor: t.cardBg,
           border: isFullscreen ? 'none' : `1px solid ${t.cardBorder}`,
           borderRadius: isFullscreen ? 0 : '16px',

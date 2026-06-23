@@ -41,6 +41,9 @@ export * from './components/DataList';
 export * from './components/Tree';
 export * from './components/StatusBadge';
 
+// ── Grafy ──────────────────────────────────────────────────────────────────────
+export * from './components/charts';
+
 // ── Navigace & layout ───────────────────────────────────────────────────────
 export * from './components/Modal';
 export * from './components/Drawer';

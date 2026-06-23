@@ -392,7 +392,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
             boxShadow: t.shadow,
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 99999,
+            zIndex: 'var(--sm-ui-z-popover, 99999)',
             overflow: 'hidden',
             boxSizing: 'border-box',
             transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',

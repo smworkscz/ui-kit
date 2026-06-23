@@ -49,6 +49,13 @@ For complete documentation in one file: [all.md](all.md)
 - [MobileDataCard](mobiledatacard.md)
 - [StatusBadge](statusbadge.md)
 
+### Charts
+
+- [LineChart / AreaChart](linechart.md)
+- [BarChart](barchart.md)
+- [PieChart / DonutChart](piechart.md)
+- [Sparkline](sparkline.md)
+
 ### Navigation
 
 - [Modal](modal.md)
@@ -89,6 +96,7 @@ For complete documentation in one file: [all.md](all.md)
 ## Hooks
 
 - [useTheme](usetheme.md)
+- [useConfirm](useconfirm.md)
 - [useToast](usetoast.md)
 
 ## Design System

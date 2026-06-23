@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ConfirmDialog, Button } from '../../../src';
-import { PageLayout, H1, H2, Paragraph, Playground, PropsTable } from './shared';
+import { ConfirmDialog, ConfirmProvider, useConfirm, Button } from '../../../src';
+import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
@@ -46,6 +46,31 @@ const ConfirmDialogDemo: React.FC<{ variant: string; loading: boolean }> = ({ va
   );
 };
 
+const ImperativeDemo: React.FC = () => {
+  const confirm = useConfirm();
+  const [result, setResult] = useState<string | null>(null);
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <Button
+        variant="danger-outline"
+        onClick={async () => {
+          const ok = await confirm({
+            title: 'Smazat položku?',
+            description: 'Tato akce je nevratná. Položka bude trvale odstraněna.',
+            variant: 'danger',
+            confirmLabel: 'Smazat',
+          });
+          setResult(ok ? 'Potvrzeno' : 'Zrušeno');
+        }}
+      >
+        Smazat položku
+      </Button>
+      {result && <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: 14 }}>Výsledek: {result}</span>}
+    </div>
+  );
+};
+
 export const ConfirmDialogPage: React.FC = () => (
   <PageLayout>
     <H1>ConfirmDialog</H1>
@@ -54,6 +79,17 @@ export const ConfirmDialogPage: React.FC = () => (
     </Paragraph>
 
     <Playground controls={controls} render={(props) => <ConfirmDialogDemo variant={props.variant} loading={props.loading} />} />
+
+    <H2>Imperativní API — useConfirm()</H2>
+    <Paragraph>
+      Pro jednorázová potvrzení obalte aplikaci jednou do <code>ConfirmProvider</code> a volejte
+      <code> const ok = await confirm(...)</code>. Vrací <code>Promise&lt;boolean&gt;</code> (true = potvrzeno).
+    </Paragraph>
+    <VariantShowcase label="confirm() vrací Promise<boolean>">
+      <ConfirmProvider>
+        <ImperativeDemo />
+      </ConfirmProvider>
+    </VariantShowcase>
 
     <H2>Props</H2>
     <PropsTable props={propDefs} />

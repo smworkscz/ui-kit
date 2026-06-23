@@ -162,6 +162,28 @@ const t = tokens[theme];
 
 ---
 
+## Vrstvení (z-index)
+
+Overlay komponenty čerpají z-index z CSS proměnných, takže aplikace může vrstvení
+přenastavit globálně (a skládat vlastní overlaye deterministicky bez magic numbers).
+
+| Proměnná | Výchozí (fallback) | Použití |
+|----------|--------------------|---------|
+| `--sm-ui-z-overlay` | `99998` | Backdrop overlaye: Modal, Drawer, Sheet, Spotlight, CommandMenu |
+| `--sm-ui-z-popover` | `99999` | Plovoucí prvky: DropdownMenu, Popover, Tooltip, Select/Combobox/DatePicker/ColorPicker/PhoneInput dropdown, Toast |
+
+```css
+/* Přenastavení vrstvení v aplikaci */
+:root {
+  --sm-ui-z-overlay: 1000;
+  --sm-ui-z-popover: 1100;
+}
+```
+
+`Modal` a `Drawer` navíc přijímají prop `zIndex?: number` pro override jedné instance.
+
+---
+
 ## Ikony
 
 - Knihovna: `@phosphor-icons/react` (peer dependency)

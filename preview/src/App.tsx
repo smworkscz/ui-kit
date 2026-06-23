@@ -21,6 +21,7 @@ import {
   TablePage, DataGridPage, MobileDataCardPage, CardPage, AccordionPage, TabsPage, TooltipPage, PopoverPage,
   SkeletonPage, EmptyStatePage, StatPage, AvatarPage, AvatarStackPage, TagPage,
   CalendarPage, TimelinePage, DataListPage, TreePage, StatusBadgePage,
+  LineChartPage, BarChartPage, PieChartPage, SparklinePage,
   ModalPage, DrawerPage, SheetPage, BreadcrumbPage, PaginationPage, StepperPage,
   DropdownMenuPage, LinkPage, SpotlightPage, CommandMenuPage, AppSidebarPage, NavbarPage, FormWizardPage,
   ToastPage, AlertPage, BannerPage, NotificationPage, ProgressPage, SpinnerPage,
@@ -263,6 +264,11 @@ const pages: Record<string, React.FC> = {
   datalist: DataListPage,
   tree: TreePage,
   statusbadge: StatusBadgePage,
+  // Grafy
+  linechart: LineChartPage,
+  barchart: BarChartPage,
+  piechart: PieChartPage,
+  sparkline: SparklinePage,
   // Navigace
   modal: ModalPage,
   drawer: DrawerPage,

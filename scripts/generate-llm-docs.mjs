@@ -17,7 +17,7 @@ const components = [
     category: 'Forms',
     description: 'Button for primary actions, secondary operations, and outline variants. Supports icons, loading state, and can render as a link.',
     props: [
-      { name: 'variant', type: "'primary' | 'secondary' | 'outline' | 'danger'", default: "'primary'", desc: 'Visual style. Danger variant is red (#EF3838).' },
+      { name: 'variant', type: "'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'", default: "'primary'", desc: 'Visual style. Danger is filled red (#EF3838); danger-outline is a red outline with red text.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
       { name: 'icon', type: 'ReactNode', desc: 'Optional icon (SVG or component).' },
       { name: 'iconPosition', type: "'left' | 'right'", default: "'left'", desc: 'Icon position relative to text.' },
@@ -106,6 +106,7 @@ const components = [
     description: 'Dropdown select with search, multi-select, clear, and keyboard navigation.',
     props: [
       { name: 'label', type: 'string', desc: 'Label text above the select (uppercase styled).' },
+      { name: 'required', type: 'boolean', default: 'false', desc: 'Shows a required asterisk on the label (parity with Input/FormField).' },
       { name: 'options', type: 'SelectOption[]', required: true, desc: 'Array of { value: string; label?: string; disabled?: boolean }.' },
       { name: 'value', type: 'string | string[] | null', desc: 'Current value (string for single, array for multiple).' },
       { name: 'onChange', type: '(value: any) => void', desc: 'Change callback.' },
@@ -144,7 +145,10 @@ const components = [
     description: 'Date picker with calendar popup. Supports single and range mode with optional time selection, presets, and disabled dates.',
     props: [
       { name: 'mode', type: "'single' | 'range'", default: "'single'", desc: 'Selection mode.' },
-      { name: 'showTime', type: 'boolean', default: 'false', desc: 'Add time selection.' },
+      { name: 'showTime', type: 'boolean', default: 'false', desc: 'Add time selection (hours 0-23, minutes 0-59; type freely or use arrow keys).' },
+      { name: 'open', type: 'boolean', desc: 'Controlled open state of the calendar popover. When set, parent controls open via onOpenChange.' },
+      { name: 'defaultOpen', type: 'boolean', default: 'false', desc: 'Initial open state for uncontrolled usage.' },
+      { name: 'onOpenChange', type: '(open: boolean) => void', desc: 'Called when the popover requests open/close.' },
       { name: 'value', type: 'Date | null | [Date, Date]', desc: 'Current value.' },
       { name: 'onChange', type: '(value: any) => void', desc: 'Change callback.' },
       { name: 'label', type: 'string', desc: 'Label text.' },
@@ -504,14 +508,17 @@ const components = [
     id: 'avatar',
     name: 'Avatar',
     category: 'Data Display',
-    description: 'User avatar displaying initials.',
+    description: 'User avatar showing an image or initials. Falls back to initials when the image is missing or fails to load. Forwards ref to the root element.',
     props: [
-      { name: 'initials', type: 'string', required: true, desc: '1-2 letters (auto-uppercase).' },
+      { name: 'initials', type: 'string', required: true, desc: '1-2 letters (auto-uppercase). Used as fallback when no/failed image.' },
+      { name: 'src', type: 'string', desc: 'Image URL. Renders the image; on load error falls back to initials.' },
       { name: 'size', type: "'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number", default: "'md'", desc: 'Size (2xs: 16px, xs: 20px, sm: 32px, md: 40px, lg: 64px, xl: 96px).' },
       { name: 'borderRadius', type: 'string | number', default: "'8px'", desc: 'Corner rounding.' },
     ],
     usage: `<Avatar initials="JD" size="md" />
+<Avatar initials="JN" size="lg" src="/uploads/jana.jpg" />
 <Avatar initials="A" size={32} borderRadius="50%" />`,
+    notes: ['Forwards ref to the root element — usable directly as a Tooltip/Popover trigger', 'Image fills the avatar (object-fit: cover) and clips to borderRadius', 'Automatic fallback to initials on image error'],
   },
   {
     id: 'avatarstack',
@@ -538,14 +545,143 @@ const components = [
     id: 'tag',
     name: 'Tag / Badge',
     category: 'Data Display',
-    description: 'Tag for categorization. Badge for status labels.',
+    description: 'Tag for categorization. Badge for status labels with semantic color variants.',
     props: [
       { name: 'label', type: 'string', required: true, desc: 'Tag/Badge text.' },
       { name: 'onRemove', type: '() => void', desc: 'Remove callback — shows ✕ button (Tag only).' },
+      { name: 'variant', type: "'default' | 'success' | 'info' | 'warning' | 'danger'", default: "'default'", desc: 'Badge semantic color. default = orange (brand). (Badge only).' },
+      { name: 'color', type: 'string', desc: 'Custom Badge background color, overrides variant (Badge only).' },
     ],
     usage: `<Tag label="React" onRemove={() => remove('react')} />
-<Badge label="NEW" />`,
-    notes: ['Badge text is automatically uppercased', 'Tag and Badge are separate exports from the same module'],
+<Badge label="NEW" />
+<Badge label="Schváleno" variant="success" />
+<Badge label="Zamítnuto" variant="danger" />`,
+    notes: ['Badge text is automatically uppercased', 'Badge variant default is unchanged (orange) — additive, no breaking change', 'Tag and Badge are separate exports from the same module'],
+  },
+  // ── Charts ──────────────────────────────────────────────────────────────
+  {
+    id: 'linechart',
+    name: 'LineChart / AreaChart',
+    category: 'Charts',
+    description: 'Dependency-free SVG line & area chart. Multiple series, smooth/linear curve, grid, axes, hover tooltip with crosshair, legend, draw-in animation. Responsive to container width.',
+    props: [
+      { name: 'series', type: 'ChartSeries[]', required: true, desc: 'Series: { name, data: number[], color? }, data aligned to categories.' },
+      { name: 'categories', type: 'string[]', required: true, desc: 'X-axis labels.' },
+      { name: 'height', type: 'number', default: '260', desc: 'Chart height in px.' },
+      { name: 'width', type: 'number', desc: 'Explicit width; omit for responsive (fills container).' },
+      { name: 'area', type: 'boolean', default: 'false', desc: 'Fill under the line (AreaChart sets true).' },
+      { name: 'curve', type: "'smooth' | 'linear'", default: "'smooth'", desc: 'Line interpolation.' },
+      { name: 'showDots', type: 'boolean', default: 'true', desc: 'Point markers.' },
+      { name: 'showGrid', type: 'boolean', default: 'true', desc: 'Horizontal grid lines.' },
+      { name: 'showXAxis / showYAxis', type: 'boolean', default: 'true', desc: 'Axis labels.' },
+      { name: 'showTooltip', type: 'boolean', default: 'true', desc: 'Hover tooltip + crosshair.' },
+      { name: 'legend', type: "'top' | 'bottom' | 'none'", desc: "Legend position. Default 'top' when >1 series." },
+      { name: 'yDomain', type: '[number, number]', desc: 'Fixed y range; default auto (nice, includes 0).' },
+      { name: 'strokeWidth', type: 'number', default: '2', desc: 'Line thickness.' },
+      { name: 'fillOpacity', type: 'number', default: '0.15', desc: 'Area fill opacity.' },
+      { name: 'animate', type: 'boolean', default: 'true', desc: 'Draw-in animation on mount.' },
+      { name: 'valueFormat', type: '(value: number) => string', desc: 'Format axis/tooltip numbers.' },
+      { name: 'onPointClick', type: '(info) => void', desc: 'info: { category, categoryIndex, series, value }.' },
+    ],
+    usage: `<LineChart
+  categories={['Po', 'Út', 'St', 'Čt', 'Pá']}
+  series={[{ name: 'Návštěvy', data: [120, 200, 150, 80, 170] }]}
+/>
+
+<AreaChart categories={months} series={[{ name: 'Tržby', data: revenue }]} />
+
+// Multi-series
+<LineChart categories={days} series={[
+  { name: 'Web', data: webData },
+  { name: 'App', data: appData },
+]} />`,
+    notes: ['LineChart and AreaChart share an implementation (AreaChart = area default)', 'Default series palette starts at brand #FC4F00; override per series with color', 'data is aligned 1:1 with categories'],
+  },
+  {
+    id: 'barchart',
+    name: 'BarChart',
+    category: 'Charts',
+    description: 'Dependency-free SVG bar chart. Vertical/horizontal, grouped/stacked, grid, axes, hover tooltip, legend, grow-in animation. Responsive to container width.',
+    props: [
+      { name: 'series', type: 'ChartSeries[]', required: true, desc: 'Series: { name, data: number[], color? }, data aligned to categories.' },
+      { name: 'categories', type: 'string[]', required: true, desc: 'Category labels.' },
+      { name: 'height', type: 'number', default: '260', desc: 'Chart height in px.' },
+      { name: 'width', type: 'number', desc: 'Explicit width; omit for responsive.' },
+      { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'", desc: 'Bar direction.' },
+      { name: 'stacked', type: 'boolean', default: 'false', desc: 'Stack series instead of grouping.' },
+      { name: 'showGrid', type: 'boolean', default: 'true', desc: 'Grid on the value axis.' },
+      { name: 'showCategoryAxis / showValueAxis', type: 'boolean', default: 'true', desc: 'Axis labels.' },
+      { name: 'showTooltip', type: 'boolean', default: 'true', desc: 'Hover tooltip.' },
+      { name: 'showValues', type: 'boolean', default: 'false', desc: 'Value on top of bars (single series, non-stacked).' },
+      { name: 'legend', type: "'top' | 'bottom' | 'none'", desc: "Legend position. Default 'top' when >1 series." },
+      { name: 'valueDomain', type: '[number, number]', desc: 'Fixed value range; default auto (includes 0).' },
+      { name: 'barRadius', type: 'number', default: '4', desc: 'Bar corner radius.' },
+      { name: 'maxBarSize', type: 'number', desc: 'Max bar (group) thickness in px.' },
+      { name: 'animate', type: 'boolean', default: 'true', desc: 'Grow-in animation.' },
+      { name: 'valueFormat', type: '(value: number) => string', desc: 'Format numbers.' },
+      { name: 'onBarClick', type: '(info) => void', desc: 'info: { category, categoryIndex, series, value }.' },
+    ],
+    usage: `<BarChart
+  categories={['Q1', 'Q2', 'Q3', 'Q4']}
+  series={[{ name: 'Tržby', data: [120, 200, 150, 280] }]}
+/>
+
+// Stacked
+<BarChart stacked categories={days} series={[
+  { name: 'Web', data: [10, 20, 15] },
+  { name: 'App', data: [5, 8, 12] },
+]} />
+
+// Horizontal
+<BarChart orientation="horizontal" categories={cities} series={[{ name: 'Počet', data }]} />`,
+  },
+  {
+    id: 'piechart',
+    name: 'PieChart / DonutChart',
+    category: 'Charts',
+    description: 'Dependency-free SVG pie & donut chart. Hover highlight with slice offset, optional percentage labels, legend, donut center content, draw-in animation.',
+    props: [
+      { name: 'data', type: 'PieDatum[]', required: true, desc: 'Slices: { label, value, color? }. value >= 0.' },
+      { name: 'size', type: 'number', default: '220', desc: 'Diameter in px.' },
+      { name: 'innerRatio', type: 'number', default: '0 / 0.6', desc: 'Inner radius as fraction of outer (0 = pie; DonutChart defaults 0.6).' },
+      { name: 'legend', type: "'right' | 'bottom' | 'none'", default: "'right'", desc: 'Legend position.' },
+      { name: 'showLabels', type: 'boolean', default: 'false', desc: 'Percentage labels on slices.' },
+      { name: 'showTooltip', type: 'boolean', default: 'true', desc: 'Hover tooltip.' },
+      { name: 'padAngle', type: 'number', default: '0', desc: 'Gap between slices in degrees.' },
+      { name: 'centerLabel', type: 'ReactNode', desc: 'Content in the donut center (innerRatio > 0).' },
+      { name: 'animate', type: 'boolean', default: 'true', desc: 'Draw-in animation.' },
+      { name: 'valueFormat', type: '(value: number) => string', desc: 'Format numbers.' },
+      { name: 'onSliceClick', type: '(info) => void', desc: 'info: { label, value, index, percent }.' },
+    ],
+    usage: `<PieChart data={[
+  { label: 'Chrome', value: 64 },
+  { label: 'Safari', value: 19 },
+  { label: 'Firefox', value: 9 },
+]} />
+
+<DonutChart data={browsers} centerLabel={<strong>92%</strong>} />`,
+    notes: ['PieChart and DonutChart share an implementation (donut = innerRatio 0.6)', 'Values < 5% skip their on-slice label', 'Percentages computed from the sum of values'],
+  },
+  {
+    id: 'sparkline',
+    name: 'Sparkline',
+    category: 'Charts',
+    description: 'Tiny axis-less chart for embedding in Stat cards, tables, and rows. Line, area, or bar. Scales to the data (not forced to 0).',
+    props: [
+      { name: 'data', type: 'number[]', required: true, desc: 'Data points.' },
+      { name: 'width', type: 'number', default: '100', desc: 'Width in px.' },
+      { name: 'height', type: 'number', default: '32', desc: 'Height in px.' },
+      { name: 'type', type: "'line' | 'area' | 'bar'", default: "'line'", desc: 'Visual type.' },
+      { name: 'color', type: 'string', default: '#FC4F00', desc: 'Line/bar/fill color.' },
+      { name: 'curve', type: "'smooth' | 'linear'", default: "'smooth'", desc: 'Interpolation (line/area).' },
+      { name: 'strokeWidth', type: 'number', default: '1.5', desc: 'Line thickness.' },
+      { name: 'fillOpacity', type: 'number', default: '0.18', desc: 'Area fill opacity.' },
+      { name: 'showLastDot', type: 'boolean', default: 'false', desc: 'Highlight the last point.' },
+      { name: 'animate', type: 'boolean', default: 'true', desc: 'Draw-in animation.' },
+    ],
+    usage: `<Sparkline data={[3, 7, 4, 9, 6, 11, 8]} />
+<Sparkline type="area" color="#00A205" data={trend} showLastDot />
+<Sparkline type="bar" data={[4, 8, 6, 10, 7]} />`,
   },
   // ── Navigation ────────────────────────────────────────────────────────
   {
@@ -560,8 +696,10 @@ const components = [
       { name: 'titleSlot', type: 'ReactNode', desc: 'Alternative slot for custom header.' },
       { name: 'children', type: 'ReactNode', required: true, desc: 'Body content.' },
       { name: 'footer', type: 'ReactNode', desc: 'Footer content (buttons).' },
-      { name: 'size', type: "'sm' | 'md' | 'lg' | 'fullscreen'", default: "'md'", desc: 'Size preset.' },
+      { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl' | 'fullscreen'", default: "'md'", desc: 'Size preset. xl is large but not fullscreen (1080px / 90vh).' },
       { name: 'width', type: 'number | string', desc: 'Explicit width. Overrides size.' },
+      { name: 'maxHeight', type: 'number | string', desc: 'Explicit max height of the card; body scrolls beyond it. Overrides size height.' },
+      { name: 'zIndex', type: 'number', desc: 'Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998).' },
       { name: 'dismissable', type: 'boolean', default: 'true', desc: 'Allow closing via overlay/ESC/close button.' },
       { name: 'showHeaderDivider', type: 'boolean', default: 'true', desc: 'Show divider line under header.' },
       { name: 'closeOnOverlay', type: 'boolean', default: 'true', desc: 'Close on overlay click.' },
@@ -591,9 +729,18 @@ const components = [
       { name: 'width', type: 'string | number', default: '400', desc: 'Panel width.' },
       { name: 'showClose', type: 'boolean', default: 'true', desc: 'Show close button.' },
       { name: 'closeOnOverlay', type: 'boolean', default: 'true', desc: 'Close on overlay click.' },
+      { name: 'disableBodyPadding', type: 'boolean', default: 'false', desc: 'Remove the default body padding (20px 24px) for custom layouts.' },
+      { name: 'bodyStyle', type: 'CSSProperties', desc: 'Inline styles for the scrollable body.' },
+      { name: 'bodyClassName', type: 'string', desc: 'Class for the scrollable body.' },
+      { name: 'zIndex', type: 'number', desc: 'Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998).' },
     ],
     usage: `<Drawer open={open} onClose={() => setOpen(false)} title="Details">
   <p>Drawer content</p>
+</Drawer>
+
+// Custom layout with no body padding (e.g. nav)
+<Drawer open={open} onClose={close} disableBodyPadding>
+  <nav>...</nav>
 </Drawer>`,
   },
   {
@@ -1023,9 +1170,11 @@ dismiss(id);`,
       { name: 'error', type: 'boolean | string', desc: 'Error state.' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable input.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
+      { name: 'fullWidth', type: 'boolean', default: 'false', desc: 'Stretch to full container width (parity with Input/Button).' },
     ],
     usage: `<NumberInput value={qty} onChange={setQty} min={0} max={100} label="Množství" />
-<NumberInput variant="compact" value={count} onChange={setCount} suffix="ks" />`,
+<NumberInput variant="compact" value={count} onChange={setCount} suffix="ks" />
+<NumberInput value={qty} onChange={setQty} fullWidth />`,
     notes: ['Hold +/- button for continuous increment', 'Value is clamped to min/max on change'],
   },
   {
@@ -1411,7 +1560,7 @@ dismiss(id);`,
     id: 'confirmdialog',
     name: 'ConfirmDialog',
     category: 'Feedback',
-    description: 'Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally.',
+    description: 'Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally. For one-off confirmations, prefer the imperative useConfirm() hook + ConfirmProvider.',
     props: [
       { name: 'open', type: 'boolean', required: true, desc: 'Controls visibility.' },
       { name: 'onConfirm', type: '() => void', required: true, desc: 'Confirm callback.' },
@@ -1474,6 +1623,24 @@ const t = tokens[useTheme()];`,
       'Default: "light"',
       'Uses MutationObserver + matchMedia listener for reactivity',
     ],
+  },
+  {
+    id: 'useconfirm',
+    name: 'useConfirm',
+    description: 'Hook for imperative confirmation dialogs. Returns a confirm(options) => Promise<boolean>. Requires ConfirmProvider.',
+    returns: '(options: ConfirmOptions) => Promise<boolean>',
+    usage: `import { ConfirmProvider, useConfirm } from '${PKG}';
+
+// 1. Wrap app once (e.g. next to ToasterProvider)
+<ConfirmProvider>
+  <App />
+</ConfirmProvider>
+
+// 2. Use the hook
+const confirm = useConfirm();
+const ok = await confirm({ title: 'Smazat položku?', description: 'Tato akce je nevratná.', variant: 'danger', confirmLabel: 'Smazat' });
+if (ok) await deleteItem();`,
+    notes: ['Must be called inside <ConfirmProvider>', 'Resolves true on confirm, false on cancel/overlay/ESC', 'ConfirmOptions: { title, description?, confirmLabel?, cancelLabel?, variant? }', 'Declarative <ConfirmDialog> remains available for controlled usage'],
   },
   {
     id: 'usetoast',

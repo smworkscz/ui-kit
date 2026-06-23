@@ -9,7 +9,10 @@ Date picker with calendar popup. Supports single and range mode with optional ti
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `mode` | `'single' | 'range'` | 'single' |  | Selection mode. |
-| `showTime` | `boolean` | false |  | Add time selection. |
+| `showTime` | `boolean` | false |  | Add time selection (hours 0-23, minutes 0-59; type freely or use arrow keys). |
+| `open` | `boolean` | — |  | Controlled open state of the calendar popover. When set, parent controls open via onOpenChange. |
+| `defaultOpen` | `boolean` | false |  | Initial open state for uncontrolled usage. |
+| `onOpenChange` | `(open: boolean) => void` | — |  | Called when the popover requests open/close. |
 | `value` | `Date | null | [Date, Date]` | — |  | Current value. |
 | `onChange` | `(value: any) => void` | — |  | Change callback. |
 | `label` | `string` | — |  | Label text. |

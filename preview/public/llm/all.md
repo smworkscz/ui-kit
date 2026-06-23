@@ -22,7 +22,7 @@ Button for primary actions, secondary operations, and outline variants. Supports
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'primary' | 'secondary' | 'outline' | 'danger'` | 'primary' |  | Visual style. Danger variant is red (#EF3838). |
+| `variant` | `'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'` | 'primary' |  | Visual style. Danger is filled red (#EF3838); danger-outline is a red outline with red text. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `icon` | `ReactNode` | — |  | Optional icon (SVG or component). |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position relative to text. |
@@ -161,6 +161,7 @@ Dropdown select with search, multi-select, clear, and keyboard navigation.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `label` | `string` | — |  | Label text above the select (uppercase styled). |
+| `required` | `boolean` | false |  | Shows a required asterisk on the label (parity with Input/FormField). |
 | `options` | `SelectOption[]` | — | Yes | Array of { value: string; label?: string; disabled?: boolean }. |
 | `value` | `string | string[] | null` | — |  | Current value (string for single, array for multiple). |
 | `onChange` | `(value: any) => void` | — |  | Change callback. |
@@ -214,7 +215,10 @@ Date picker with calendar popup. Supports single and range mode with optional ti
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `mode` | `'single' | 'range'` | 'single' |  | Selection mode. |
-| `showTime` | `boolean` | false |  | Add time selection. |
+| `showTime` | `boolean` | false |  | Add time selection (hours 0-23, minutes 0-59; type freely or use arrow keys). |
+| `open` | `boolean` | — |  | Controlled open state of the calendar popover. When set, parent controls open via onOpenChange. |
+| `defaultOpen` | `boolean` | false |  | Initial open state for uncontrolled usage. |
+| `onOpenChange` | `(open: boolean) => void` | — |  | Called when the popover requests open/close. |
 | `value` | `Date | null | [Date, Date]` | — |  | Current value. |
 | `onChange` | `(value: any) => void` | — |  | Change callback. |
 | `label` | `string` | — |  | Label text. |
@@ -560,12 +564,14 @@ Numeric input with +/- buttons, min/max clamping, step, prefix/suffix. Compact v
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable input. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `fullWidth` | `boolean` | false |  | Stretch to full container width (parity with Input/Button). |
 
 ## Usage
 
 ```tsx
 <NumberInput value={qty} onChange={setQty} min={0} max={100} label="Množství" />
 <NumberInput variant="compact" value={count} onChange={setCount} suffix="ks" />
+<NumberInput value={qty} onChange={setQty} fullWidth />
 ```
 
 ## Notes
@@ -983,7 +989,7 @@ Statistical value display with trend indicator. Supports loading, clickable, and
 
 # Avatar
 
-User avatar displaying initials.
+User avatar showing an image or initials. Falls back to initials when the image is missing or fails to load. Forwards ref to the root element.
 
 **Import:** `import { Avatar } from '@smworks-cz/ui-kit'`
 
@@ -991,7 +997,8 @@ User avatar displaying initials.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `initials` | `string` | — | Yes | 1-2 letters (auto-uppercase). |
+| `initials` | `string` | — | Yes | 1-2 letters (auto-uppercase). Used as fallback when no/failed image. |
+| `src` | `string` | — |  | Image URL. Renders the image; on load error falls back to initials. |
 | `size` | `'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number` | 'md' |  | Size (2xs: 16px, xs: 20px, sm: 32px, md: 40px, lg: 64px, xl: 96px). |
 | `borderRadius` | `string | number` | '8px' |  | Corner rounding. |
 
@@ -999,8 +1006,15 @@ User avatar displaying initials.
 
 ```tsx
 <Avatar initials="JD" size="md" />
+<Avatar initials="JN" size="lg" src="/uploads/jana.jpg" />
 <Avatar initials="A" size={32} borderRadius="50%" />
 ```
+
+## Notes
+
+- Forwards ref to the root element — usable directly as a Tooltip/Popover trigger
+- Image fills the avatar (object-fit: cover) and clips to borderRadius
+- Automatic fallback to initials on image error
 
 ---
 
@@ -1037,7 +1051,7 @@ Grouped avatars with overlap and automatic +N overflow indicator.
 
 # Tag / Badge
 
-Tag for categorization. Badge for status labels.
+Tag for categorization. Badge for status labels with semantic color variants.
 
 **Import:** `import { Tag } from '@smworks-cz/ui-kit'`
 
@@ -1047,17 +1061,22 @@ Tag for categorization. Badge for status labels.
 |------|------|---------|----------|-------------|
 | `label` | `string` | — | Yes | Tag/Badge text. |
 | `onRemove` | `() => void` | — |  | Remove callback — shows ✕ button (Tag only). |
+| `variant` | `'default' | 'success' | 'info' | 'warning' | 'danger'` | 'default' |  | Badge semantic color. default = orange (brand). (Badge only). |
+| `color` | `string` | — |  | Custom Badge background color, overrides variant (Badge only). |
 
 ## Usage
 
 ```tsx
 <Tag label="React" onRemove={() => remove('react')} />
 <Badge label="NEW" />
+<Badge label="Schváleno" variant="success" />
+<Badge label="Zamítnuto" variant="danger" />
 ```
 
 ## Notes
 
 - Badge text is automatically uppercased
+- Badge variant default is unchanged (orange) — additive, no breaking change
 - Tag and Badge are separate exports from the same module
 
 ---
@@ -1298,6 +1317,182 @@ Status dot indicator with optional label and pulse animation. Supports custom st
 
 ---
 
+# Charts
+
+# LineChart / AreaChart
+
+Dependency-free SVG line & area chart. Multiple series, smooth/linear curve, grid, axes, hover tooltip with crosshair, legend, draw-in animation. Responsive to container width.
+
+**Import:** `import { LineChart } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `series` | `ChartSeries[]` | — | Yes | Series: { name, data: number[], color? }, data aligned to categories. |
+| `categories` | `string[]` | — | Yes | X-axis labels. |
+| `height` | `number` | 260 |  | Chart height in px. |
+| `width` | `number` | — |  | Explicit width; omit for responsive (fills container). |
+| `area` | `boolean` | false |  | Fill under the line (AreaChart sets true). |
+| `curve` | `'smooth' | 'linear'` | 'smooth' |  | Line interpolation. |
+| `showDots` | `boolean` | true |  | Point markers. |
+| `showGrid` | `boolean` | true |  | Horizontal grid lines. |
+| `showXAxis / showYAxis` | `boolean` | true |  | Axis labels. |
+| `showTooltip` | `boolean` | true |  | Hover tooltip + crosshair. |
+| `legend` | `'top' | 'bottom' | 'none'` | — |  | Legend position. Default 'top' when >1 series. |
+| `yDomain` | `[number, number]` | — |  | Fixed y range; default auto (nice, includes 0). |
+| `strokeWidth` | `number` | 2 |  | Line thickness. |
+| `fillOpacity` | `number` | 0.15 |  | Area fill opacity. |
+| `animate` | `boolean` | true |  | Draw-in animation on mount. |
+| `valueFormat` | `(value: number) => string` | — |  | Format axis/tooltip numbers. |
+| `onPointClick` | `(info) => void` | — |  | info: { category, categoryIndex, series, value }. |
+
+## Usage
+
+```tsx
+<LineChart
+  categories={['Po', 'Út', 'St', 'Čt', 'Pá']}
+  series={[{ name: 'Návštěvy', data: [120, 200, 150, 80, 170] }]}
+/>
+
+<AreaChart categories={months} series={[{ name: 'Tržby', data: revenue }]} />
+
+// Multi-series
+<LineChart categories={days} series={[
+  { name: 'Web', data: webData },
+  { name: 'App', data: appData },
+]} />
+```
+
+## Notes
+
+- LineChart and AreaChart share an implementation (AreaChart = area default)
+- Default series palette starts at brand #FC4F00; override per series with color
+- data is aligned 1:1 with categories
+
+---
+
+# BarChart
+
+Dependency-free SVG bar chart. Vertical/horizontal, grouped/stacked, grid, axes, hover tooltip, legend, grow-in animation. Responsive to container width.
+
+**Import:** `import { BarChart } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `series` | `ChartSeries[]` | — | Yes | Series: { name, data: number[], color? }, data aligned to categories. |
+| `categories` | `string[]` | — | Yes | Category labels. |
+| `height` | `number` | 260 |  | Chart height in px. |
+| `width` | `number` | — |  | Explicit width; omit for responsive. |
+| `orientation` | `'vertical' | 'horizontal'` | 'vertical' |  | Bar direction. |
+| `stacked` | `boolean` | false |  | Stack series instead of grouping. |
+| `showGrid` | `boolean` | true |  | Grid on the value axis. |
+| `showCategoryAxis / showValueAxis` | `boolean` | true |  | Axis labels. |
+| `showTooltip` | `boolean` | true |  | Hover tooltip. |
+| `showValues` | `boolean` | false |  | Value on top of bars (single series, non-stacked). |
+| `legend` | `'top' | 'bottom' | 'none'` | — |  | Legend position. Default 'top' when >1 series. |
+| `valueDomain` | `[number, number]` | — |  | Fixed value range; default auto (includes 0). |
+| `barRadius` | `number` | 4 |  | Bar corner radius. |
+| `maxBarSize` | `number` | — |  | Max bar (group) thickness in px. |
+| `animate` | `boolean` | true |  | Grow-in animation. |
+| `valueFormat` | `(value: number) => string` | — |  | Format numbers. |
+| `onBarClick` | `(info) => void` | — |  | info: { category, categoryIndex, series, value }. |
+
+## Usage
+
+```tsx
+<BarChart
+  categories={['Q1', 'Q2', 'Q3', 'Q4']}
+  series={[{ name: 'Tržby', data: [120, 200, 150, 280] }]}
+/>
+
+// Stacked
+<BarChart stacked categories={days} series={[
+  { name: 'Web', data: [10, 20, 15] },
+  { name: 'App', data: [5, 8, 12] },
+]} />
+
+// Horizontal
+<BarChart orientation="horizontal" categories={cities} series={[{ name: 'Počet', data }]} />
+```
+
+---
+
+# PieChart / DonutChart
+
+Dependency-free SVG pie & donut chart. Hover highlight with slice offset, optional percentage labels, legend, donut center content, draw-in animation.
+
+**Import:** `import { PieChart } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `data` | `PieDatum[]` | — | Yes | Slices: { label, value, color? }. value >= 0. |
+| `size` | `number` | 220 |  | Diameter in px. |
+| `innerRatio` | `number` | 0 / 0.6 |  | Inner radius as fraction of outer (0 = pie; DonutChart defaults 0.6). |
+| `legend` | `'right' | 'bottom' | 'none'` | 'right' |  | Legend position. |
+| `showLabels` | `boolean` | false |  | Percentage labels on slices. |
+| `showTooltip` | `boolean` | true |  | Hover tooltip. |
+| `padAngle` | `number` | 0 |  | Gap between slices in degrees. |
+| `centerLabel` | `ReactNode` | — |  | Content in the donut center (innerRatio > 0). |
+| `animate` | `boolean` | true |  | Draw-in animation. |
+| `valueFormat` | `(value: number) => string` | — |  | Format numbers. |
+| `onSliceClick` | `(info) => void` | — |  | info: { label, value, index, percent }. |
+
+## Usage
+
+```tsx
+<PieChart data={[
+  { label: 'Chrome', value: 64 },
+  { label: 'Safari', value: 19 },
+  { label: 'Firefox', value: 9 },
+]} />
+
+<DonutChart data={browsers} centerLabel={<strong>92%</strong>} />
+```
+
+## Notes
+
+- PieChart and DonutChart share an implementation (donut = innerRatio 0.6)
+- Values < 5% skip their on-slice label
+- Percentages computed from the sum of values
+
+---
+
+# Sparkline
+
+Tiny axis-less chart for embedding in Stat cards, tables, and rows. Line, area, or bar. Scales to the data (not forced to 0).
+
+**Import:** `import { Sparkline } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `data` | `number[]` | — | Yes | Data points. |
+| `width` | `number` | 100 |  | Width in px. |
+| `height` | `number` | 32 |  | Height in px. |
+| `type` | `'line' | 'area' | 'bar'` | 'line' |  | Visual type. |
+| `color` | `string` | #FC4F00 |  | Line/bar/fill color. |
+| `curve` | `'smooth' | 'linear'` | 'smooth' |  | Interpolation (line/area). |
+| `strokeWidth` | `number` | 1.5 |  | Line thickness. |
+| `fillOpacity` | `number` | 0.18 |  | Area fill opacity. |
+| `showLastDot` | `boolean` | false |  | Highlight the last point. |
+| `animate` | `boolean` | true |  | Draw-in animation. |
+
+## Usage
+
+```tsx
+<Sparkline data={[3, 7, 4, 9, 6, 11, 8]} />
+<Sparkline type="area" color="#00A205" data={trend} showLastDot />
+<Sparkline type="bar" data={[4, 8, 6, 10, 7]} />
+```
+
+---
+
 # Navigation
 
 # Modal
@@ -1316,8 +1511,10 @@ Modal dialog with overlay, focus trap, and glass effect.
 | `titleSlot` | `ReactNode` | — |  | Alternative slot for custom header. |
 | `children` | `ReactNode` | — | Yes | Body content. |
 | `footer` | `ReactNode` | — |  | Footer content (buttons). |
-| `size` | `'sm' | 'md' | 'lg' | 'fullscreen'` | 'md' |  | Size preset. |
+| `size` | `'sm' | 'md' | 'lg' | 'xl' | 'fullscreen'` | 'md' |  | Size preset. xl is large but not fullscreen (1080px / 90vh). |
 | `width` | `number | string` | — |  | Explicit width. Overrides size. |
+| `maxHeight` | `number | string` | — |  | Explicit max height of the card; body scrolls beyond it. Overrides size height. |
+| `zIndex` | `number` | — |  | Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998). |
 | `dismissable` | `boolean` | true |  | Allow closing via overlay/ESC/close button. |
 | `showHeaderDivider` | `boolean` | true |  | Show divider line under header. |
 | `closeOnOverlay` | `boolean` | true |  | Close on overlay click. |
@@ -1362,12 +1559,21 @@ Side panel that slides in from left or right.
 | `width` | `string | number` | 400 |  | Panel width. |
 | `showClose` | `boolean` | true |  | Show close button. |
 | `closeOnOverlay` | `boolean` | true |  | Close on overlay click. |
+| `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px) for custom layouts. |
+| `bodyStyle` | `CSSProperties` | — |  | Inline styles for the scrollable body. |
+| `bodyClassName` | `string` | — |  | Class for the scrollable body. |
+| `zIndex` | `number` | — |  | Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998). |
 
 ## Usage
 
 ```tsx
 <Drawer open={open} onClose={() => setOpen(false)} title="Details">
   <p>Drawer content</p>
+</Drawer>
+
+// Custom layout with no body padding (e.g. nav)
+<Drawer open={open} onClose={close} disableBodyPadding>
+  <nav>...</nav>
 </Drawer>
 ```
 
@@ -1955,7 +2161,7 @@ Persistent in-layout notification banner. Not an overlay — stays in document f
 
 # ConfirmDialog
 
-Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally.
+Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally. For one-off confirmations, prefer the imperative useConfirm() hook + ConfirmProvider.
 
 **Import:** `import { ConfirmDialog } from '@smworks-cz/ui-kit'`
 
@@ -2237,6 +2443,39 @@ const t = tokens[useTheme()];
 - Falls back to prefers-color-scheme media query
 - Default: "light"
 - Uses MutationObserver + matchMedia listener for reactivity
+
+---
+
+# useConfirm
+
+Hook for imperative confirmation dialogs. Returns a confirm(options) => Promise<boolean>. Requires ConfirmProvider.
+
+**Import:** `import { useConfirm } from '@smworks-cz/ui-kit'`
+
+**Returns:** `(options: ConfirmOptions) => Promise<boolean>`
+
+## Usage
+
+```tsx
+import { ConfirmProvider, useConfirm } from '@smworks-cz/ui-kit';
+
+// 1. Wrap app once (e.g. next to ToasterProvider)
+<ConfirmProvider>
+  <App />
+</ConfirmProvider>
+
+// 2. Use the hook
+const confirm = useConfirm();
+const ok = await confirm({ title: 'Smazat položku?', description: 'Tato akce je nevratná.', variant: 'danger', confirmLabel: 'Smazat' });
+if (ok) await deleteItem();
+```
+
+## Notes
+
+- Must be called inside <ConfirmProvider>
+- Resolves true on confirm, false on cancel/overlay/ESC
+- ConfirmOptions: { title, description?, confirmLabel?, cancelLabel?, variant? }
+- Declarative <ConfirmDialog> remains available for controlled usage
 
 ---
 

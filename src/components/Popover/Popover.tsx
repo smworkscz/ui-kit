@@ -239,7 +239,7 @@ export const Popover: React.FC<PopoverProps> = ({
             position: 'fixed',
             top: coords.top,
             left: coords.left,
-            zIndex: 99999,
+            zIndex: 'var(--sm-ui-z-popover, 99999)',
             padding: '16px',
             backgroundColor: t.background,
             border: `1px solid ${t.border}`,

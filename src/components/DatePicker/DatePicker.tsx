@@ -36,6 +36,63 @@ const Spinner: React.FC<{ size?: number; color?: string }> = ({ size = 16, color
   );
 };
 
+// ─── Time field ───────────────────────────────────────────────────────────
+
+/**
+ * Vstup pro hodiny / minuty s plynulým psaním.
+ *
+ * Hodnota zobrazená v poli se během psaní drží v lokálním stavu (`draft`),
+ * takže přepadování na dvě číslice ani clamp nezasahují do psaní. Po opuštění
+ * pole (blur) se hodnota normalizuje na dvě číslice. Šipky nahoru/dolů hodnotu
+ * krokují (s přetečením), `Enter` potvrdí.
+ */
+const TimeField: React.FC<{
+  value: number;
+  max: number;
+  onCommit: (n: number) => void;
+  ariaLabel: string;
+  baseStyle: React.CSSProperties;
+  borderColor: string;
+  focusBorderColor: string;
+}> = ({ value, max, onCommit, ariaLabel, baseStyle, borderColor, focusBorderColor }) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const display = draft ?? String(value).padStart(2, '0');
+
+  const clamp = (n: number) => Math.max(0, Math.min(max, n));
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      value={display}
+      aria-label={ariaLabel}
+      maxLength={2}
+      onFocus={(e) => { setFocused(true); e.currentTarget.select(); }}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+        if (digits === '') { setDraft(''); return; }
+        // Keep the draft in sync with the clamped value so the field never
+        // shows a number that disagrees with the committed model value.
+        const n = clamp(parseInt(digits, 10));
+        setDraft(digits.length === 2 ? String(n).padStart(2, '0') : String(n));
+        onCommit(n);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        if (draft !== null && draft !== '') onCommit(clamp(parseInt(draft, 10)));
+        setDraft(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowUp') { e.preventDefault(); setDraft(null); onCommit(value >= max ? 0 : value + 1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); setDraft(null); onCommit(value <= 0 ? max : value - 1); }
+        else if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+      }}
+      style={{ ...baseStyle, border: `1px solid ${focused ? focusBorderColor : borderColor}` }}
+    />
+  );
+};
+
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
 const tokens = {
@@ -224,6 +281,18 @@ export interface DatePickerProps {
    */
   showTime?: boolean;
   /**
+   * Řízené otevření kalendářového popoveru. Pokud je zadáno, komponenta je
+   * "controlled" — stav otevření řídí rodič a reaguje na `onOpenChange`.
+   */
+  open?: boolean;
+  /**
+   * Výchozí stav otevření pro neřízené (uncontrolled) použití.
+   * @default false
+   */
+  defaultOpen?: boolean;
+  /** Voláno při požadavku na otevření / zavření popoveru (`true` = otevřít). */
+  onOpenChange?: (open: boolean) => void;
+  /**
    * Aktuální hodnota.
    * - `single` režim: `Date | null`
    * - `range` režim: `[Date | null, Date | null]`
@@ -335,6 +404,9 @@ export interface DatePickerGroupProps {
 export const DatePicker: React.FC<DatePickerProps> = ({
   mode = 'single',
   showTime = false,
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
   value,
   onChange,
   label,
@@ -365,7 +437,14 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const triggerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const [open, setOpen] = useState(false);
+  const isOpenControlled = openProp !== undefined;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false);
+  const open = isOpenControlled ? !!openProp : uncontrolledOpen;
+  const setOpen = useCallback((next: boolean) => {
+    if (!isOpenControlled) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  }, [isOpenControlled, onOpenChange]);
+
   const [visible, setVisible] = useState(false);
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number; openAbove: boolean }>({ top: 0, left: 0, width: 0, openAbove: false });
@@ -413,32 +492,42 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   // ── Open / close with animation ───────────────────────────────────────
 
-  const doOpen = useCallback(() => {
-    // Nastavit view na aktuální vybraný měsíc
-    const refDate = mode === 'single' ? singleValue : rangeValue[0];
-    if (refDate) {
-      setViewYear(refDate.getFullYear());
-      setViewMonth(refDate.getMonth());
-    }
-    setViewMode('days');
-    setOpen(true);
-    setVisible(true);
-    setAnimState('opening');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setAnimState('open'));
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, singleValue, rangeValue]);
+  const doOpen = useCallback(() => setOpen(true), [setOpen]);
+  const doClose = useCallback(() => setOpen(false), [setOpen]);
 
-  const doClose = useCallback(() => {
-    setOpen(false);
-    setAnimState('closing');
-    const timer = setTimeout(() => {
-      setVisible(false);
-      setAnimState('idle');
-    }, ANIM_DURATION);
-    return () => clearTimeout(timer);
-  }, []);
+  // Drive mount + open/close animation from the `open` flag, so it works
+  // identically for controlled (`open` prop) and uncontrolled usage.
+  useEffect(() => {
+    if (open) {
+      // Nastavit view na aktuální vybraný měsíc
+      const refDate = mode === 'single' ? singleValue : rangeValue[0];
+      if (refDate) {
+        setViewYear(refDate.getFullYear());
+        setViewMonth(refDate.getMonth());
+      }
+      setViewMode('days');
+      setVisible(true);
+      setAnimState('opening');
+      // Two chained frames guarantee a painted 'opening' frame before 'open',
+      // so the enter transition always plays.
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setAnimState('open'));
+      });
+      return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
+    }
+    if (visible) {
+      setAnimState('closing');
+      // Abandon any half-finished range selection so the next open starts fresh.
+      setRangePhase(0);
+      const timer = setTimeout(() => {
+        setVisible(false);
+        setAnimState('idle');
+      }, ANIM_DURATION);
+      return () => clearTimeout(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // ── Position the portal dropdown ──────────────────────────────────────
 
@@ -558,15 +647,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   // ── Time change handlers ──────────────────────────────────────────────
 
-  const handleTimeChange = useCallback((which: 'hour' | 'minute', val: string, index?: number) => {
+  const setTimePart = useCallback((which: 'hour' | 'minute', num: number, index?: number) => {
     if (!onChange) return;
-    let num = parseInt(val, 10);
-    if (isNaN(num)) num = 0;
-    if (which === 'hour') num = Math.max(0, Math.min(23, num));
-    if (which === 'minute') num = Math.max(0, Math.min(59, num));
+
+    // Base date used when no date is selected yet — midnight today, so the
+    // untouched time part stays 00 instead of leaking the current wall clock.
+    const freshBase = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 
     if (mode === 'single') {
-      const d = singleValue ? new Date(singleValue) : new Date();
+      const d = singleValue ? new Date(singleValue) : freshBase();
       if (which === 'hour') d.setHours(num);
       else d.setMinutes(num);
       onChange(d);
@@ -576,7 +665,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         rangeValue[0] ? new Date(rangeValue[0]) : null,
         rangeValue[1] ? new Date(rangeValue[1]) : null,
       ];
-      const d = arr[idx] ?? new Date();
+      const d = arr[idx] ?? freshBase();
       if (which === 'hour') d.setHours(num);
       else d.setMinutes(num);
       arr[idx] = d;
@@ -635,10 +724,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const h = dateVal ? dateVal.getHours() : 0;
     const m = dateVal ? dateVal.getMinutes() : 0;
 
-    const inputStyle: React.CSSProperties = {
+    const baseStyle: React.CSSProperties = {
       width: '42px',
       background: 'transparent',
-      border: `1px solid ${t.border}`,
       borderRadius: '4px',
       padding: '4px 6px',
       fontFamily: "'Zalando Sans', sans-serif",
@@ -649,24 +737,28 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       boxSizing: 'border-box',
     };
 
+    const labelSuffix = rangeIdx === undefined ? '' : rangeIdx === 0 ? ' (od)' : ' (do)';
+
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-        <input
-          type="text"
-          value={String(h).padStart(2, '0')}
-          onChange={(e) => handleTimeChange('hour', e.target.value, rangeIdx)}
-          style={inputStyle}
-          maxLength={2}
-          aria-label="Hodiny"
+        <TimeField
+          value={h}
+          max={23}
+          onCommit={(n) => setTimePart('hour', n, rangeIdx)}
+          ariaLabel={`Hodiny${labelSuffix}`}
+          baseStyle={baseStyle}
+          borderColor={t.border}
+          focusBorderColor={t.borderFocus}
         />
         <span style={{ color: t.text, fontFamily: "'Zalando Sans', sans-serif", fontSize: '13px' }}>:</span>
-        <input
-          type="text"
-          value={String(m).padStart(2, '0')}
-          onChange={(e) => handleTimeChange('minute', e.target.value, rangeIdx)}
-          style={inputStyle}
-          maxLength={2}
-          aria-label="Minuty"
+        <TimeField
+          value={m}
+          max={59}
+          onCommit={(n) => setTimePart('minute', n, rangeIdx)}
+          ariaLabel={`Minuty${labelSuffix}`}
+          baseStyle={baseStyle}
+          borderColor={t.border}
+          focusBorderColor={t.borderFocus}
         />
       </div>
     );
@@ -780,30 +872,30 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const dropdown = visible
     ? createPortal(
-        <div
-          ref={dropdownRef}
-          style={{
-            position: 'fixed',
-            ...(dropdownPos.openAbove
-              ? { bottom: window.innerHeight - dropdownPos.top, left: dropdownPos.left }
-              : { top: dropdownPos.top, left: dropdownPos.left }),
-            width: dropdownPos.width,
-            backgroundColor: t.dropdownBg,
-            border: `1px solid ${t.dropdownBorder}`,
-            borderRadius: '12px',
-            boxShadow: theme === 'dark'
-              ? '0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04) inset'
-              : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 99999,
-            overflow: 'hidden',
-            boxSizing: 'border-box',
-            transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',
-            ...getDropdownAnimStyle(),
-          }}
-        >
-          <div style={{ display: 'flex' }}>
+      <div
+        ref={dropdownRef}
+        style={{
+          position: 'fixed',
+          ...(dropdownPos.openAbove
+            ? { bottom: window.innerHeight - dropdownPos.top, left: dropdownPos.left }
+            : { top: dropdownPos.top, left: dropdownPos.left }),
+          width: dropdownPos.width,
+          backgroundColor: t.dropdownBg,
+          border: `1px solid ${t.dropdownBorder}`,
+          borderRadius: '12px',
+          boxShadow: theme === 'dark'
+            ? '0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04) inset'
+            : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          zIndex: 'var(--sm-ui-z-popover, 99999)',
+          overflow: 'hidden',
+          boxSizing: 'border-box',
+          transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',
+          ...getDropdownAnimStyle(),
+        }}
+      >
+        <div style={{ display: 'flex' }}>
           {/* Presets sidebar */}
           {presets && presets.length > 0 && (
             <div style={{
@@ -873,56 +965,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             </div>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
-          {viewMode === 'years' ? renderYearView() : viewMode === 'months' ? (
-            <>
-              {/* Hlavička — zpět na rok */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: pc.headerPadding }}>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('years')}
-                  style={{
-                    background: 'none', border: 'none', cursor: 'pointer',
-                    fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: pc.headerFontSize,
-                    fontWeight: 500, color: t.text, padding: '4px 8px', borderRadius: '4px',
-                  }}
-                >
-                  {viewYear}
-                </button>
-              </div>
-              {renderMonthView()}
-            </>
-          ) : (
-            <>
-              {/* Hlavička měsíce */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: pc.headerPadding,
-              }}>
-                <button
-                  type="button"
-                  onClick={prevMonth}
-                  style={{
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '4px',
-                    borderRadius: '4px', display: 'flex', alignItems: 'center',
-                  }}
-                >
-                  <CaretLeftIcon size={16} color={t.text} />
-                </button>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('months')}
-                    style={{
-                      background: 'none', border: 'none', cursor: 'pointer',
-                      fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: pc.headerFontSize,
-                      fontWeight: 500, color: t.text, padding: '4px 8px', borderRadius: '4px',
-                    }}
-                  >
-                    {MONTH_NAMES[viewMonth]}
-                  </button>
+            {viewMode === 'years' ? renderYearView() : viewMode === 'months' ? (
+              <>
+                {/* Hlavička — zpět na rok */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: pc.headerPadding }}>
                   <button
                     type="button"
                     onClick={() => setViewMode('years')}
@@ -935,175 +981,221 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                     {viewYear}
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={nextMonth}
-                  style={{
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '4px',
-                    borderRadius: '4px', display: 'flex', alignItems: 'center',
-                  }}
-                >
-                  <CaretRightIcon size={16} color={t.text} />
-                </button>
-              </div>
-
-              {/* Dny v týdnu */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(7, 1fr)',
-                padding: pc.gridPadding.replace(/(\d+px)$/, '4px'),
-                gap: '0',
-              }}>
-                {DAY_NAMES.map((name) => (
-                  <div
-                    key={name}
-                    style={{
-                      textAlign: 'center',
-                      fontFamily: "'Zalando Sans Expanded', sans-serif",
-                      fontSize: pc.weekdayFontSize,
-                      fontWeight: 400,
-                      color: t.placeholder,
-                      padding: '4px 0',
-                      userSelect: 'none',
-                    }}
-                  >
-                    {name}
-                  </div>
-                ))}
-              </div>
-
-              {/* Kalendářní mřížka */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(7, 1fr)',
-                padding: pc.gridPadding,
-                gap: '2px',
-              }}>
-                {calendarDays.map((day, idx) => {
-                  const isOutside = day.getMonth() !== viewMonth;
-                  const isDis = isDayDisabled(day);
-                  const isTod = isToday(day);
-
-                  // Výběr logika
-                  let isSelected = false;
-                  let isRangeStart = false;
-                  let isRangeEnd = false;
-                  let isRangeMiddle = false;
-
-                  if (mode === 'single' && singleValue) {
-                    isSelected = isSameDay(day, singleValue);
-                  } else if (mode === 'range') {
-                    const [s, e] = rangeValue;
-                    if (s && isSameDay(day, s)) { isRangeStart = true; isSelected = true; }
-                    if (e && isSameDay(day, e)) { isRangeEnd = true; isSelected = true; }
-                    if (s && e && isInRange(day, s, e) && !isRangeStart && !isRangeEnd) {
-                      isRangeMiddle = true;
-                    }
-                    // Hover preview pro range
-                    if (rangePhase === 1 && s && hoveredDay && !isDis) {
-                      if (isSameDay(day, hoveredDay) && !isSameDay(day, s)) {
-                        isSelected = true;
-                      }
-                      if (isInRange(day, s, hoveredDay) && !isSameDay(day, s) && !isSameDay(day, hoveredDay)) {
-                        isRangeMiddle = true;
-                      }
-                    }
-                  }
-
-                  let bg: string = 'transparent';
-                  let color: string = t.text;
-
-                  if (isSelected) {
-                    bg = t.daySelected;
-                    color = t.daySelectedText;
-                  } else if (isRangeMiddle) {
-                    bg = t.dayRangeMiddle;
-                  }
-
-                  if (isOutside) {
-                    color = isSelected ? t.daySelectedText : t.dayOutside;
-                  }
-                  if (isDis) {
-                    color = t.dayDisabled;
-                  }
-
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={isDis}
-                      onClick={() => handleDayClick(day)}
-                      onMouseEnter={() => { if (!isDis) setHoveredDay(day); }}
-                      onMouseLeave={() => setHoveredDay(null)}
-                      style={{
-                        position: 'relative',
-                        width: '100%',
-                        aspectRatio: '1',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: bg,
-                        color,
-                        border: 'none',
-                        borderRadius: isRangeStart ? '6px 0 0 6px'
-                          : isRangeEnd ? '0 6px 6px 0'
-                          : isRangeMiddle ? '0'
-                          : '6px',
-                        fontFamily: "'Zalando Sans', sans-serif",
-                        fontSize: pc.dayFontSize,
-                        fontWeight: isSelected ? 600 : 400,
-                        cursor: isDis ? 'not-allowed' : 'pointer',
-                        opacity: isDis ? 0.4 : 1,
-                        transition: 'background-color 0.1s ease',
-                        outline: isTod && !isSelected ? `1.5px solid ${t.dayToday}` : 'none',
-                        outlineOffset: '-1.5px',
-                        padding: 0,
-                        boxSizing: 'border-box',
-                      }}
-                    >
-                      {day.getDate()}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Výběr času */}
-              {showTime && (
+                {renderMonthView()}
+              </>
+            ) : (
+              <>
+                {/* Hlavička měsíce */}
                 <div style={{
-                  borderTop: `1px solid ${t.divider}`,
-                  padding: pc.timePadding,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: mode === 'range' ? 'space-between' : 'center',
-                  gap: '8px',
+                  justifyContent: 'space-between',
+                  padding: pc.headerPadding,
                 }}>
-                  {mode === 'single' ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Čas:</span>
-                      {renderTimeInputs(singleValue)}
-                    </div>
-                  ) : (
-                    <>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Od:</span>
-                        {renderTimeInputs(rangeValue[0], 0)}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Do:</span>
-                        {renderTimeInputs(rangeValue[1], 1)}
-                      </div>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={prevMonth}
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer', padding: '4px',
+                      borderRadius: '4px', display: 'flex', alignItems: 'center',
+                    }}
+                  >
+                    <CaretLeftIcon size={16} color={t.text} />
+                  </button>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('months')}
+                      style={{
+                        background: 'none', border: 'none', cursor: 'pointer',
+                        fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: pc.headerFontSize,
+                        fontWeight: 500, color: t.text, padding: '4px 8px', borderRadius: '4px',
+                      }}
+                    >
+                      {MONTH_NAMES[viewMonth]}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('years')}
+                      style={{
+                        background: 'none', border: 'none', cursor: 'pointer',
+                        fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: pc.headerFontSize,
+                        fontWeight: 500, color: t.text, padding: '4px 8px', borderRadius: '4px',
+                      }}
+                    >
+                      {viewYear}
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={nextMonth}
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer', padding: '4px',
+                      borderRadius: '4px', display: 'flex', alignItems: 'center',
+                    }}
+                  >
+                    <CaretRightIcon size={16} color={t.text} />
+                  </button>
                 </div>
-              )}
-            </>
-          )}
+
+                {/* Dny v týdnu */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(7, 1fr)',
+                  padding: pc.gridPadding.replace(/(\d+px)$/, '4px'),
+                  gap: '0',
+                }}>
+                  {DAY_NAMES.map((name) => (
+                    <div
+                      key={name}
+                      style={{
+                        textAlign: 'center',
+                        fontFamily: "'Zalando Sans Expanded', sans-serif",
+                        fontSize: pc.weekdayFontSize,
+                        fontWeight: 400,
+                        color: t.placeholder,
+                        padding: '4px 0',
+                        userSelect: 'none',
+                      }}
+                    >
+                      {name}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Kalendářní mřížka */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(7, 1fr)',
+                  padding: pc.gridPadding,
+                  gap: '2px',
+                }}>
+                  {calendarDays.map((day, idx) => {
+                    const isOutside = day.getMonth() !== viewMonth;
+                    const isDis = isDayDisabled(day);
+                    const isTod = isToday(day);
+
+                    // Výběr logika
+                    let isSelected = false;
+                    let isRangeStart = false;
+                    let isRangeEnd = false;
+                    let isRangeMiddle = false;
+
+                    if (mode === 'single' && singleValue) {
+                      isSelected = isSameDay(day, singleValue);
+                    } else if (mode === 'range') {
+                      const [s, e] = rangeValue;
+                      if (s && isSameDay(day, s)) { isRangeStart = true; isSelected = true; }
+                      if (e && isSameDay(day, e)) { isRangeEnd = true; isSelected = true; }
+                      if (s && e && isInRange(day, s, e) && !isRangeStart && !isRangeEnd) {
+                        isRangeMiddle = true;
+                      }
+                      // Hover preview pro range
+                      if (rangePhase === 1 && s && hoveredDay && !isDis) {
+                        if (isSameDay(day, hoveredDay) && !isSameDay(day, s)) {
+                          isSelected = true;
+                        }
+                        if (isInRange(day, s, hoveredDay) && !isSameDay(day, s) && !isSameDay(day, hoveredDay)) {
+                          isRangeMiddle = true;
+                        }
+                      }
+                    }
+
+                    let bg: string = 'transparent';
+                    let color: string = t.text;
+
+                    if (isSelected) {
+                      bg = t.daySelected;
+                      color = t.daySelectedText;
+                    } else if (isRangeMiddle) {
+                      bg = t.dayRangeMiddle;
+                    }
+
+                    if (isOutside) {
+                      color = isSelected ? t.daySelectedText : t.dayOutside;
+                    }
+                    if (isDis) {
+                      color = t.dayDisabled;
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={isDis}
+                        onClick={() => handleDayClick(day)}
+                        onMouseEnter={() => { if (!isDis) setHoveredDay(day); }}
+                        onMouseLeave={() => setHoveredDay(null)}
+                        style={{
+                          position: 'relative',
+                          width: '100%',
+                          aspectRatio: '1',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: bg,
+                          color,
+                          border: 'none',
+                          borderRadius: isRangeStart ? '6px 0 0 6px'
+                            : isRangeEnd ? '0 6px 6px 0'
+                              : isRangeMiddle ? '0'
+                                : '6px',
+                          fontFamily: "'Zalando Sans', sans-serif",
+                          fontSize: pc.dayFontSize,
+                          fontWeight: isSelected ? 600 : 400,
+                          cursor: isDis ? 'not-allowed' : 'pointer',
+                          opacity: isDis ? 0.4 : 1,
+                          transition: 'background-color 0.1s ease',
+                          outline: isTod && !isSelected ? `1.5px solid ${t.dayToday}` : 'none',
+                          outlineOffset: '-1.5px',
+                          padding: 0,
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        {day.getDate()}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Výběr času */}
+                {showTime && (
+                  <div style={{
+                    borderTop: `1px solid ${t.divider}`,
+                    padding: pc.timePadding,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: mode === 'range' ? 'space-between' : 'center',
+                    gap: '8px',
+                  }}>
+                    {mode === 'single' ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Čas:</span>
+                        {renderTimeInputs(singleValue)}
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Od:</span>
+                          {renderTimeInputs(rangeValue[0], 0)}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Do:</span>
+                          {renderTimeInputs(rangeValue[1], 1)}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
           </div>{/* end flex-1 content */}
-          </div>{/* end flex row */}
-        </div>,
-        document.body
-      )
+        </div>{/* end flex row */}
+      </div>,
+      document.body
+    )
     : null;
 
   // ── Trigger styles ────────────────────────────────────────────────────
@@ -1168,26 +1260,19 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         onKeyDown={handleKeyDown}
       >
         {/* Hodnota */}
-        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {displayValue ? (
-            <span style={{
-              fontFamily: "'Zalando Sans', sans-serif",
-              fontSize: sc.fontSize,
-              color: t.text,
-              lineHeight: 'normal',
-            }}>
-              {displayValue}
-            </span>
-          ) : (
-            <span style={{
-              fontFamily: "'Zalando Sans', sans-serif",
-              fontSize: sc.fontSize,
-              color: t.placeholder,
-              lineHeight: 'normal',
-            }}>
-              {placeholderText}
-            </span>
-          )}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+          <span style={{
+            fontFamily: "'Zalando Sans', sans-serif",
+            fontSize: sc.fontSize,
+            color: displayValue ? t.text : t.placeholder,
+            lineHeight: 'normal',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            minWidth: 0,
+          }}>
+            {displayValue || placeholderText}
+          </span>
         </div>
 
         {/* Akce */}

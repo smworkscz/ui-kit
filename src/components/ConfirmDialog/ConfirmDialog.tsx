@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, createContext, useContext } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import { Modal } from '../Modal';
 
@@ -191,3 +191,102 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 };
 
 ConfirmDialog.displayName = 'ConfirmDialog';
+
+// ─── Imperativní API (useConfirm) ─────────────────────────────────────────────
+
+/** Nastavení předaná do imperativního `confirm()`. */
+export interface ConfirmOptions {
+  /** Titulek dialogu. */
+  title: string;
+  /** Volitelný popis akce. */
+  description?: string;
+  /** Text potvrzovacího tlačítka. @default 'Potvrdit' */
+  confirmLabel?: string;
+  /** Text zrušovacího tlačítka. @default 'Zrušit' */
+  cancelLabel?: string;
+  /** Varianta dialogu – 'danger' zvýrazní potvrzovací tlačítko červeně. @default 'default' */
+  variant?: 'default' | 'danger';
+}
+
+interface ConfirmContextValue {
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+}
+
+const ConfirmContext = createContext<ConfirmContextValue | null>(null);
+
+/**
+ * Poskytuje imperativní `confirm()` přes hook `useConfirm()`.
+ * Vykresluje jeden sdílený `ConfirmDialog`. Umístěte **jednou** blízko kořene
+ * aplikace (typicky vedle `ToasterProvider`).
+ *
+ * @example
+ * ```tsx
+ * <ConfirmProvider>
+ *   <App />
+ * </ConfirmProvider>
+ * ```
+ */
+export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [options, setOptions] = useState<ConfirmOptions | null>(null);
+  const [open, setOpen] = useState(false);
+  const resolveRef = useRef<((value: boolean) => void) | null>(null);
+
+  const confirm = useCallback((opts: ConfirmOptions): Promise<boolean> => {
+    return new Promise<boolean>((resolve) => {
+      // If a confirm is already pending, settle it as cancelled before
+      // replacing it, so its awaiter never hangs.
+      resolveRef.current?.(false);
+      resolveRef.current = resolve;
+      setOptions(opts);
+      setOpen(true);
+    });
+  }, []);
+
+  // Resolve and start the close animation. `options` is intentionally kept so
+  // the dialog content does not flash empty while it animates out.
+  const finish = useCallback((result: boolean) => {
+    setOpen(false);
+    resolveRef.current?.(result);
+    resolveRef.current = null;
+  }, []);
+
+  return (
+    <ConfirmContext.Provider value={{ confirm }}>
+      {children}
+      <ConfirmDialog
+        open={open}
+        onConfirm={() => finish(true)}
+        onCancel={() => finish(false)}
+        title={options?.title ?? ''}
+        description={options?.description}
+        confirmLabel={options?.confirmLabel}
+        cancelLabel={options?.cancelLabel}
+        variant={options?.variant}
+      />
+    </ConfirmContext.Provider>
+  );
+};
+
+/**
+ * Vrací funkci `confirm(options): Promise<boolean>` pro imperativní potvrzení.
+ * Musí být volán uvnitř stromu `<ConfirmProvider>`.
+ *
+ * @throws Při volání mimo `<ConfirmProvider>`.
+ *
+ * @example
+ * ```tsx
+ * const confirm = useConfirm();
+ * const ok = await confirm({ title: 'Smazat položku?', variant: 'danger' });
+ * if (ok) await deleteItem();
+ * ```
+ */
+export const useConfirm = (): ((options: ConfirmOptions) => Promise<boolean>) => {
+  const ctx = useContext(ConfirmContext);
+  if (!ctx) {
+    throw new Error(
+      '[sm-ui] useConfirm() musí být volán uvnitř <ConfirmProvider>. ' +
+        'Obalte kořen vaší aplikace pomocí <ConfirmProvider>.',
+    );
+  }
+  return ctx.confirm;
+};

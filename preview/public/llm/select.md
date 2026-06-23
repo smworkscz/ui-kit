@@ -9,6 +9,7 @@ Dropdown select with search, multi-select, clear, and keyboard navigation.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `label` | `string` | — |  | Label text above the select (uppercase styled). |
+| `required` | `boolean` | false |  | Shows a required asterisk on the label (parity with Input/FormField). |
 | `options` | `SelectOption[]` | — | Yes | Array of { value: string; label?: string; disabled?: boolean }. |
 | `value` | `string | string[] | null` | — |  | Current value (string for single, array for multiple). |
 | `onChange` | `(value: any) => void` | — |  | Change callback. |

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -8,8 +8,14 @@ export interface AvatarProps {
   /**
    * Iniciály zobrazené uvnitř avataru (např. `"DC"`, `"JN"`).
    * Automaticky převedeny na velká písmena.
+   * Použijí se i jako fallback, když `src` chybí nebo se obrázek nenačte.
    */
   initials: string;
+  /**
+   * URL obrázku. Pokud je zadán a načte se, vykreslí se místo iniciál.
+   * Při chybě načtení (`onError`) avatar automaticky spadne zpět na iniciály.
+   */
+  src?: string;
   /**
    * Velikost avataru.
    * - `'2xs'` — 16 px
@@ -48,61 +54,90 @@ const resolveSize = (size: AvatarSize): number => {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 /**
- * Kruhový / čtvercový avatar zobrazující iniciály uživatele
- * na oranžovém gradientním pozadí.
+ * Kruhový / čtvercový avatar. Zobrazuje obrázek (`src`), nebo iniciály uživatele
+ * na oranžovém gradientním pozadí. Při selhání načtení obrázku automaticky
+ * spadne zpět na iniciály.
+ *
+ * Předává `ref` na kořenový element, takže ho lze přímo použít jako trigger
+ * pro `Tooltip` / `Popover` bez obalování do `<span>`.
  *
  * @example
  * ```tsx
  * <Avatar initials="DC" />
- * <Avatar initials="JN" size="lg" />
+ * <Avatar initials="JN" size="lg" src="/uploads/jana.jpg" />
  * <Avatar initials="AB" size={56} borderRadius="50%" />
  * ```
  */
-export const Avatar: React.FC<AvatarProps> = ({
-  initials,
-  size = 'md',
-  borderRadius = '8px',
-  style,
-  className,
-  'aria-label': ariaLabel,
-}) => {
-  const px = resolveSize(size);
+export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
+  (
+    {
+      initials,
+      src,
+      size = 'md',
+      borderRadius = '8px',
+      style,
+      className,
+      'aria-label': ariaLabel,
+    },
+    ref
+  ) => {
+    const px = resolveSize(size);
+    // Track the specific URL that failed, so a new `src` is retried immediately
+    // (no effect, no stale flag) and never shows initials for a frame.
+    const [failedSrc, setFailedSrc] = useState<string | undefined>(undefined);
 
-  const containerStyle: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: px,
-    height: px,
-    borderRadius,
-    backgroundImage: 'linear-gradient(128deg, #EC6608 0%, #F6540E 100%)',
-    flexShrink: 0,
-    userSelect: 'none',
-    WebkitUserSelect: 'none',
-    ...style,
-  };
+    const showImage = Boolean(src) && src !== failedSrc;
 
-  const textStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
-    fontWeight: 700,
-    fontStyle: 'normal',
-    // Scale font roughly to 34 % of the container size
-    fontSize: Math.round(px * 0.34),
-    color: '#ffffff',
-    textTransform: 'uppercase',
-    textAlign: 'center',
-    lineHeight: 'normal',
-    whiteSpace: 'nowrap',
-  };
+    const containerStyle: React.CSSProperties = {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: px,
+      height: px,
+      borderRadius,
+      backgroundImage: 'linear-gradient(128deg, #EC6608 0%, #F6540E 100%)',
+      flexShrink: 0,
+      overflow: 'hidden',
+      userSelect: 'none',
+      WebkitUserSelect: 'none',
+      ...style,
+    };
 
-  return (
-    <div
-      style={containerStyle}
-      className={className}
-      role="img"
-      aria-label={ariaLabel ?? `Avatar ${initials.toUpperCase()}`}
-    >
-      <span style={textStyle}>{initials.toUpperCase()}</span>
-    </div>
-  );
-};
+    const textStyle: React.CSSProperties = {
+      fontFamily: "'Zalando Sans Expanded', sans-serif",
+      fontWeight: 700,
+      fontStyle: 'normal',
+      // Scale font roughly to 34 % of the container size
+      fontSize: Math.round(px * 0.34),
+      color: '#ffffff',
+      textTransform: 'uppercase',
+      textAlign: 'center',
+      lineHeight: 'normal',
+      whiteSpace: 'nowrap',
+    };
+
+    return (
+      <div
+        ref={ref}
+        style={containerStyle}
+        className={className}
+        role="img"
+        aria-label={ariaLabel ?? `Avatar ${initials.toUpperCase()}`}
+      >
+        {showImage ? (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            onError={() => setFailedSrc(src)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        ) : (
+          <span style={textStyle}>{initials.toUpperCase()}</span>
+        )}
+      </div>
+    );
+  }
+);
+
+Avatar.displayName = 'Avatar';

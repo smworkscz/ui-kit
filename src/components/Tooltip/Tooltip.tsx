@@ -322,7 +322,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
             position: 'fixed',
             top: coords.top,
             left: coords.left,
-            zIndex: 99999,
+            zIndex: 'var(--sm-ui-z-popover, 99999)',
             padding: '6px 12px',
             backgroundColor: t.background,
             color: t.text,

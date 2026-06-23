@@ -62,7 +62,7 @@ const Spinner: React.FC<{ size?: number }> = ({ size = 14 }) => {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 export type ButtonIconPosition = 'left' | 'right';
 
@@ -74,6 +74,7 @@ interface ButtonBaseProps {
    * - `secondary` — průhledné, bez okraje
    * - `outline`   — průhledné s bílým okrajem
    * - `danger`    — červené vyplnění (#EF3838)
+   * - `danger-outline` — průhledné s červeným okrajem a červeným textem
    * @default 'primary'
    */
   variant?: ButtonVariant;
@@ -239,6 +240,12 @@ export const Button = React.forwardRef<
             backgroundColor: hovered ? '#FF5252' : '#EF3838',
             color: colors.white,
             border: '1px solid transparent',
+          };
+        case 'danger-outline':
+          return {
+            backgroundColor: hovered ? 'rgba(239,56,56,0.08)' : 'transparent',
+            color: '#EF3838',
+            border: `1px solid ${hovered ? '#EF3838' : 'rgba(239,56,56,0.5)'}`,
           };
       }
     })();

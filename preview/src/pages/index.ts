@@ -48,6 +48,12 @@ export { DataListPage } from './DataListPage';
 export { TreePage } from './TreePage';
 export { StatusBadgePage } from './StatusBadgePage';
 
+// ── Grafy ───────────────────────────────────────────────────────────────────
+export { LineChartPage } from './LineChartPage';
+export { BarChartPage } from './BarChartPage';
+export { PieChartPage } from './PieChartPage';
+export { SparklinePage } from './SparklinePage';
+
 // ── Navigace ────────────────────────────────────────────────────────────────
 export { ModalPage } from './ModalPage';
 export { DrawerPage } from './DrawerPage';

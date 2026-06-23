@@ -160,6 +160,8 @@ export interface SelectProps {
    * Stylizován velkými písmeny dle SM-UI design systému.
    */
   label?: string;
+  /** Označí select jako povinný (hvězdička u popisku, stejně jako `Input`). */
+  required?: boolean;
   /** Zástupný text zobrazený při prázdném výběru. */
   placeholder?: string;
   /** Maximální výška (px) rozbalovacího seznamu před scrollováním. @default 240 */
@@ -173,6 +175,8 @@ export interface SelectProps {
 export interface SelectGroupProps {
   /** Text popisku nad selectem, velkými písmeny dle SM-UI design systému. */
   label: string;
+  /** Označí skupinu jako povinnou (hvězdička u popisku). */
+  required?: boolean;
   /** `htmlFor` propojující `<label>` se selectem. Automaticky generováno, pokud chybí. */
   htmlFor?: string;
   /** Select element(y) vykreslené uvnitř skupiny. */
@@ -233,6 +237,7 @@ export const Select: React.FC<SelectProps> = ({
   renderOption,
   renderValue,
   label,
+  required,
   placeholder = 'Vyberte…',
   maxDropdownHeight = 240,
   style,
@@ -527,7 +532,7 @@ export const Select: React.FC<SelectProps> = ({
               : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 99999,
+            zIndex: 'var(--sm-ui-z-popover, 99999)',
             overflow: 'hidden',
             boxSizing: 'border-box',
             transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',
@@ -713,6 +718,7 @@ export const Select: React.FC<SelectProps> = ({
           }}
         >
           {label}
+          {required && <span style={{ color: t.borderError, marginLeft: '3px' }}>*</span>}
         </label>
       )}
 
@@ -863,6 +869,7 @@ Select.displayName = 'Select';
  */
 export const SelectGroup: React.FC<SelectGroupProps> = ({
   label,
+  required,
   htmlFor,
   children,
   style,
@@ -888,6 +895,7 @@ export const SelectGroup: React.FC<SelectGroupProps> = ({
         }}
       >
         {label}
+        {required && <span style={{ color: tokens[theme].borderError, marginLeft: '3px' }}>*</span>}
       </label>
       {children ?? <Select options={[]} />}
     </div>

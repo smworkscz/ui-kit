@@ -20,12 +20,14 @@ Numeric input with +/- buttons, min/max clamping, step, prefix/suffix. Compact v
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable input. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `fullWidth` | `boolean` | false |  | Stretch to full container width (parity with Input/Button). |
 
 ## Usage
 
 ```tsx
 <NumberInput value={qty} onChange={setQty} min={0} max={100} label="Množství" />
 <NumberInput variant="compact" value={count} onChange={setCount} suffix="ks" />
+<NumberInput value={qty} onChange={setQty} fullWidth />
 ```
 
 ## Notes

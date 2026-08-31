@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Textarea
 
 Multi-line text input with character counter, auto-height, and resize options.

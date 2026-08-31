@@ -1,0 +1,149 @@
+{
+  "pkg": "@smworks-cz/ui-kit",
+  "globalName": "SmworksUiKit",
+  "shape": "package",
+  "buildCmd": "yarn build",
+  "srcDir": "src",
+  "tsconfig": "tsconfig.json",
+  "docsDir": "preview/public/llm",
+  "guidelinesGlob": [
+    "preview/DESIGN_SYSTEM.md"
+  ],
+  "extraFonts": [
+    "src/fonts/fonts.css"
+  ],
+  "docsMap": {
+    "AccordionItem": ".design-sync/docs-stubs/AccordionItem.md",
+    "TabPanel": ".design-sync/docs-stubs/TabPanel.md",
+    "TagItem": ".design-sync/docs-stubs/TagItem.md",
+    "Badge": ".design-sync/docs-stubs/Badge.md",
+    "AreaChart": ".design-sync/docs-stubs/AreaChart.md",
+    "DonutChart": ".design-sync/docs-stubs/DonutChart.md",
+    "CheckboxGroup": ".design-sync/docs-stubs/CheckboxGroup.md",
+    "RadioGroup": ".design-sync/docs-stubs/RadioGroup.md",
+    "SelectGroup": ".design-sync/docs-stubs/SelectGroup.md",
+    "InputGroup": ".design-sync/docs-stubs/InputGroup.md",
+    "DatePickerGroup": ".design-sync/docs-stubs/DatePickerGroup.md",
+    "ProgressBar": ".design-sync/docs-stubs/ProgressBar.md",
+    "ProgressCircle": ".design-sync/docs-stubs/ProgressCircle.md",
+    "ToasterProvider": ".design-sync/docs-stubs/ToasterProvider.md",
+    "ConfirmProvider": ".design-sync/docs-stubs/ConfirmProvider.md"
+  },
+  "overrides": {
+    "Modal": {
+      "cardMode": "single",
+      "primaryStory": "WithFooter",
+      "viewport": "900x620"
+    },
+    "Drawer": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "900x620"
+    },
+    "Sheet": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "900x620"
+    },
+    "Spotlight": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "900x620"
+    },
+    "CommandMenu": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "900x620"
+    },
+    "ConfirmDialog": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "900x520"
+    },
+    "DropdownMenu": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "640x440"
+    },
+    "Popover": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "640x440"
+    },
+    "Tooltip": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "640x320"
+    },
+    "ProgressBar": {
+      "cardMode": "column"
+    },
+    "Spinner": {
+      "cardMode": "column"
+    },
+    "Toast": {
+      "cardMode": "column"
+    },
+    "FormField": {
+      "cardMode": "column"
+    },
+    "InputGroup": {
+      "cardMode": "column"
+    },
+    "OTPInput": {
+      "cardMode": "column"
+    },
+    "SegmentedControl": {
+      "cardMode": "column"
+    },
+    "Textarea": {
+      "cardMode": "column"
+    },
+    "FormWizard": {
+      "cardMode": "column"
+    },
+    "Pagination": {
+      "cardMode": "column"
+    },
+    "ToasterProvider": {
+      "cardMode": "single",
+      "primaryStory": "Default"
+    },
+    "Container": {
+      "cardMode": "column"
+    },
+    "Divider": {
+      "cardMode": "column"
+    },
+    "Stack": {
+      "cardMode": "column"
+    },
+    "Splitter": {
+      "cardMode": "column"
+    },
+    "DataGrid": {
+      "cardMode": "column"
+    },
+    "DataList": {
+      "cardMode": "column"
+    },
+    "Calendar": {
+      "cardMode": "column"
+    },
+    "Timeline": {
+      "cardMode": "column"
+    },
+    "LineChart": {
+      "cardMode": "column"
+    },
+    "AreaChart": {
+      "cardMode": "column"
+    },
+    "BarChart": {
+      "cardMode": "column"
+    }
+  },
+  "cssEntry": ".design-sync/base.css",
+  "projectId": "3c2ecd99-d3ee-46bb-b45a-9cecb6500cae",
+  "readmeHeader": ".design-sync/conventions.md"
+}

@@ -1,3 +1,7 @@
+---
+category: Feedback
+---
+
 # ProgressBar / ProgressCircle
 
 Progress indicator as bar or circle. Supports variants, thresholds, and indeterminate mode.

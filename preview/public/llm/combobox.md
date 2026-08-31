@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Combobox
 
 Input with autocomplete dropdown. Type to filter, select from options or enter custom values.

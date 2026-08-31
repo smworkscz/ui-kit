@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Card
 
 Content card for grouping related information.

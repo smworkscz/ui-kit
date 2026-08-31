@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # FileUpload
 
 File upload with drag & drop zone, compact input-style, or primary button variant.

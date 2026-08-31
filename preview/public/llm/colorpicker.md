@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # ColorPicker
 
 Color picker with swatch, hex input, and preset color palette.

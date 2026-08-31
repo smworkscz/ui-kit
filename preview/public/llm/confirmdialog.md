@@ -1,3 +1,7 @@
+---
+category: Feedback
+---
+
 # ConfirmDialog
 
 Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally. For one-off confirmations, prefer the imperative useConfirm() hook + ConfirmProvider.

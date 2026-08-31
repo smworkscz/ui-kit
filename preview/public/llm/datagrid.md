@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # DataGrid
 
 Advanced table with row selection, sticky header, and custom cell rendering.

@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Button
 
 Button for primary actions, secondary operations, and outline variants. Supports icons, loading state, and can render as a link.

@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Popover
 
 Floating panel with arbitrary content, triggered by click or hover.

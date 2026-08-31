@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Checkbox
 
 Checkbox with indeterminate state, error messages, and size variants.

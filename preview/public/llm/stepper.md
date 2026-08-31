@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Stepper
 
 Step wizard for multi-step processes.

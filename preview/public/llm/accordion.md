@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Accordion / AccordionItem
 
 Collapsible content sections.

@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Select
 
 Dropdown select with search, multi-select, clear, and keyboard navigation.

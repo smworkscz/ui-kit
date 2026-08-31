@@ -1,3 +1,7 @@
+---
+category: Utility
+---
+
 # Divider
 
 Separator line with optional text.

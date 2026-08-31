@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Switch
 
 Toggle switch with smooth animation.

@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # AppSidebar
 
 Collapsible application sidebar with glass effect. No built-in toggle — consumer provides their own.

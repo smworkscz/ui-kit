@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Tree
 
 Tree view with expand/collapse, selection, and custom icons.

@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Skeleton
 
 Loading placeholder with shimmer animation.

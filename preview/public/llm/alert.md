@@ -1,3 +1,7 @@
+---
+category: Feedback
+---
+
 # Alert
 
 Informational banner with variant colors and optional close button.

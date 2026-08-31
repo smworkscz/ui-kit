@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # EmptyState
 
 Empty state with icon, title, description, and optional action.

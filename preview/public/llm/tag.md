@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Tag / Badge
 
 Tag for categorization. Badge for status labels with semantic color variants.

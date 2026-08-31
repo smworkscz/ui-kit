@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Pagination
 
 Page navigation with smart page reduction.

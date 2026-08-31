@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # StatusBadge
 
 Status dot indicator with optional label and pulse animation. Supports custom statuses.

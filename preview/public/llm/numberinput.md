@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # NumberInput
 
 Numeric input with +/- buttons, min/max clamping, step, prefix/suffix. Compact variant with stacked chevrons.

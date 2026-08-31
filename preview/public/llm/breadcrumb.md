@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Breadcrumb
 
 Breadcrumb navigation showing page hierarchy.

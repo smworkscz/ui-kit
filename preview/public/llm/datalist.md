@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # DataList
 
 Key-value pair list for detail views. Supports multi-column grid and striped rows.

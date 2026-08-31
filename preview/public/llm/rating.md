@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Rating
 
 Star rating input with hover preview.

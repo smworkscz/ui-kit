@@ -1,3 +1,7 @@
+---
+category: Feedback
+---
+
 # CopyButton
 
 Button that copies text to clipboard. Shows check icon on success.

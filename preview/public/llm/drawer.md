@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Drawer
 
 Side panel that slides in from left or right.

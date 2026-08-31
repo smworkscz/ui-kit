@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Link
 
 Styled anchor link with icon support.

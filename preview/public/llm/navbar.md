@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Navbar
 
 Top navigation bar with logo, content, and actions slots. Optional glass effect.

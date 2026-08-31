@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # RadioGroup
 
 Radio button group for selecting one option from a list.

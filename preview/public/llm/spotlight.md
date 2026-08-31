@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Spotlight
 
 Command palette / search overlay. Controlled component — filtering is done by the consumer.

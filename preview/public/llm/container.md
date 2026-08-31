@@ -1,3 +1,7 @@
+---
+category: Utility
+---
+
 # Container
 
 Wrapper container with max-width and centering.

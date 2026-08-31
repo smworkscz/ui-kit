@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # SegmentedControl
 
 Segmented toggle for choosing between a few options. Animated sliding indicator.

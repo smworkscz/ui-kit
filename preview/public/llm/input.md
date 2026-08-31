@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Input
 
 Text input with icon support, loading state, validation, clear button, and password toggle.

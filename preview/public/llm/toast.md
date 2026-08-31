@@ -1,3 +1,7 @@
+---
+category: Feedback
+---
+
 # Toast (useToast)
 
 Toast notifications with auto-dismiss and stack animation. Requires ToasterProvider.

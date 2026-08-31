@@ -1,0 +1,19 @@
+/* Base styles the SMWORKS UI KIT expects its host application to provide.
+   Components style themselves inline (CSS-in-JS design tokens), so without
+   these rules page-level text falls back to the browser default serif. */
+
+body {
+  font-family: 'Zalando Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Zalando Sans Expanded', sans-serif;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}

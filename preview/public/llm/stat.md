@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Stat
 
 Statistical value display with trend indicator. Supports loading, clickable, and helper text.

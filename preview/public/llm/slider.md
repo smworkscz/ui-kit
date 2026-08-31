@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # Slider
 
 Range slider for selecting numeric values. Supports range mode.

@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Tooltip
 
 Hover tooltip bubble.

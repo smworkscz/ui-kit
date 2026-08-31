@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Tabs / Tab / TabPanel
 
 Tabbed content switcher with underline and pills variants.

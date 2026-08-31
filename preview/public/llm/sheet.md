@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Sheet
 
 Lightweight panel sliding from any direction. Glass effect with overlay.

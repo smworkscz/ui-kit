@@ -1,3 +1,7 @@
+---
+category: Utility
+---
+
 # Stack
 
 Flex layout container for easy element alignment.

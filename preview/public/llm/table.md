@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Table
 
 Data table with sorting, loading state, custom cell rendering, clickable rows, and row actions.

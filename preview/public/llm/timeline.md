@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Timeline
 
 Vertical or horizontal timeline with dots/icons and connecting line.

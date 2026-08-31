@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Avatar
 
 User avatar showing an image or initials. Falls back to initials when the image is missing or fails to load. Forwards ref to the root element.

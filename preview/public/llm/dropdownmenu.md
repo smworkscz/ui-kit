@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # DropdownMenu
 
 Dropdown action menu with keyboard navigation.

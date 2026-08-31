@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # Modal
 
 Modal dialog with overlay, focus trap, and glass effect.

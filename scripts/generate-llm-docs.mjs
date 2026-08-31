@@ -1706,8 +1706,10 @@ function hookDoc(h) {
 // ─── Write files ────────────────────────────────────────────────────────────
 
 // Per-component files
+// Frontmatter is per-file only (never in all.md) — consumed as the group label
+// when the kit is imported into claude.ai/design.
 for (const c of components) {
-  writeFileSync(join(OUT, `${c.id}.md`), componentDoc(c));
+  writeFileSync(join(OUT, `${c.id}.md`), `---\ncategory: ${c.category}\n---\n\n${componentDoc(c)}`);
 }
 for (const h of hooks) {
   writeFileSync(join(OUT, `${h.id}.md`), hookDoc(h));

@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # OTPInput
 
 One-time password input with individual digit boxes. Supports paste, auto-advance, and separators.

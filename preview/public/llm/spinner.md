@@ -1,3 +1,7 @@
+---
+category: Feedback
+---
+
 # Spinner
 
 Rotating loading indicator.

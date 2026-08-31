@@ -1,3 +1,7 @@
+---
+category: Navigation
+---
+
 # CommandMenu
 
 Command palette with grouped commands, search, keyboard shortcuts display.

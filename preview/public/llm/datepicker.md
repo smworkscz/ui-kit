@@ -1,3 +1,7 @@
+---
+category: Forms
+---
+
 # DatePicker
 
 Date picker with calendar popup. Supports single and range mode with optional time selection, presets, and disabled dates.

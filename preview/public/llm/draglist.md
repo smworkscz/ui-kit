@@ -1,3 +1,7 @@
+---
+category: Utility
+---
+
 # DragList
 
 Drag & drop sortable list. Supports flat and tree mode with custom rendering.

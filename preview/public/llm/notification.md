@@ -1,3 +1,7 @@
+---
+category: Feedback
+---
+
 # Notification
 
 Persistent in-layout notification banner. Not an overlay — stays in document flow.

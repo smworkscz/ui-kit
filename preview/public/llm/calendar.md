@@ -1,3 +1,7 @@
+---
+category: Data Display
+---
+
 # Calendar
 
 Calendar with compact (date-picker with event dots) and full-size (month grid with spanning event bars) modes.

@@ -66,6 +66,7 @@ Fixes and additions from the 2026-09-22 consumer audits (Projektovnik, Toolbox, 
 - `onInputChange` fires also when the kit resets the text itself (blur, select, outside click)
 - `ComboboxOption` allows extra fields for `renderOption` / `filterOption`; values can be `string | number`; same typing rules as Select
 - `id` prop
+- `fullWidth` - the root becomes `display: flex; width: 100%` (same as Input), so the field fills flex columns and modals instead of shrinking to the placeholder; the dropdown keeps the field width
 
 ### Input
 - `variant: 'inline'` (no border at rest, border on hover / focus) and `onCommit` (blur / Enter, only when the value changed)
@@ -127,6 +128,10 @@ Fixes and additions from the 2026-09-22 consumer audits (Projektovnik, Toolbox, 
 
 ### FileUpload
 - Fix: `maxSize` rejects only the oversized files, the rest of the batch is accepted; `onReject(rejected)` with reason `'size' | 'duplicate'`; `dedupe` (default true) in `multiple` mode
+
+### DragList
+- `size: 'sm' | 'md'` row density. `sm` renders 36px rows with 4px gaps, 22px indent per level and 13px text for long outlines; `md` is unchanged and stays the default
+- `onExpandedChange(id, expanded, items)` - when provided, expand / collapse (chevron and auto-expand while dragging) reports through it instead of `onReorder`, so consumers can tell reorders from view changes
 
 ### Toast
 - Redesigned as a compact glass card (same surface as dropdowns): 1px border in the variant color, 12px radius, tinted 28px icon box, 13px title, 12px content, smaller close button; default `toastWidth` 380 -> 340

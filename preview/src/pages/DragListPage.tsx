@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { DragList } from '../../../src';
 import type { DragListItem } from '../../../src';
 import { Folder, File, DotsSixVertical } from '@phosphor-icons/react';
-import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, CodeBlock } from './shared';
+import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, CodeBlock, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['md', 'sm'], defaultValue: 'md' },
   { type: 'boolean', prop: 'allowNesting', label: 'Stromový režim', defaultValue: false },
   { type: 'boolean', prop: 'handleMode', label: 'Drag jen za handle', defaultValue: false },
 ];
@@ -13,10 +14,14 @@ const controls: PlaygroundControl[] = [
 const propDefs: PropDef[] = [
   { name: 'items', type: 'DragListItem[]', required: true, description: 'Seznam položek.' },
   { name: 'onReorder', type: '(items) => void', required: true, description: 'Callback změny pořadí.' },
+  { name: 'onExpandedChange', type: '(id, expanded, items) => void', description: 'Voláno při rozbalení/sbalení uzlu (chevron i auto-expand při dragu) s celým stromem s přepnutým expanded. Pokud je zadáno, onReorder se pro rozbalení nevolá.' },
   { name: 'renderItem', type: '(item, dragProps) => ReactNode', description: 'Vlastní render s přístupem k drag handle props.' },
   { name: 'allowNesting', type: 'boolean', defaultValue: 'false', description: 'Povolí stromový režim s vnořováním.' },
   { name: 'maxDepth', type: 'number', defaultValue: '3', description: 'Maximální hloubka vnoření.' },
   { name: 'dragMode', type: "'full' | 'handle'", defaultValue: "'full'", description: 'Celá karta přetahovatelná nebo jen za handle.' },
+  { name: 'size', type: "'sm' | 'md'", defaultValue: "'md'", description: 'Hustota řádků. sm = kompaktní řádky 36px s menšími mezerami a odsazením pro dlouhé osnovy. Chování drag & drop se nemění.' },
+  { name: 'className', type: 'string', description: 'CSS třída vnějšího kontejneru.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly vnějšího kontejneru.' },
 ];
 
 const handlePropDefs: PropDef[] = [
@@ -30,7 +35,7 @@ const handlePropDefs: PropDef[] = [
 
 // ── Simple demo ─────────────────────────────────────────────────────────────
 
-const FlatDemo: React.FC<{ allowNesting: boolean; handleMode: boolean }> = ({ allowNesting, handleMode }) => {
+const FlatDemo: React.FC<{ size: 'sm' | 'md'; allowNesting: boolean; handleMode: boolean }> = ({ size, allowNesting, handleMode }) => {
   const [items, setItems] = useState<DragListItem[]>([
     { id: '1', label: 'Položka 1' },
     { id: '2', label: 'Položka 2' },
@@ -44,6 +49,7 @@ const FlatDemo: React.FC<{ allowNesting: boolean; handleMode: boolean }> = ({ al
         onReorder={setItems}
         allowNesting={allowNesting}
         dragMode={handleMode ? 'handle' : 'full'}
+        size={size}
       />
     </div>
   );
@@ -89,6 +95,74 @@ const TreeDemo: React.FC = () => {
   return (
     <div style={{ width: 380 }}>
       <DragList items={items} onReorder={setItems} allowNesting maxDepth={4} />
+    </div>
+  );
+};
+
+// Density demo: same outline in md and sm
+
+const outline = (): DragListItem[] => [
+  {
+    id: 'f1',
+    label: 'Fáze 1: Analýza',
+    expanded: true,
+    children: [
+      {
+        id: 'f1k1',
+        label: 'Sběr požadavků',
+        expanded: true,
+        children: [
+          { id: 'f1k1p1', label: 'Workshop s klientem' },
+          { id: 'f1k1p2', label: 'Zápis a schválení' },
+        ],
+      },
+      { id: 'f1k2', label: 'Odhad pracnosti' },
+    ],
+  },
+  {
+    id: 'f2',
+    label: 'Fáze 2: Realizace',
+    expanded: true,
+    children: [
+      { id: 'f2k1', label: 'Vývoj' },
+      { id: 'f2k2', label: 'Testování' },
+      { id: 'f2k3', label: 'Nasazení' },
+    ],
+  },
+  { id: 'f3', label: 'Fáze 3: Předání' },
+];
+
+const DensityDemo: React.FC = () => {
+  const [md, setMd] = useState<DragListItem[]>(outline);
+  const [sm, setSm] = useState<DragListItem[]>(outline);
+  return (
+    <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <div style={{ width: 340 }} data-testid="draglist-md">
+        <DragList items={md} onReorder={setMd} allowNesting />
+      </div>
+      <div style={{ width: 340 }} data-testid="draglist-sm">
+        <DragList items={sm} onReorder={setSm} allowNesting size="sm" />
+      </div>
+    </div>
+  );
+};
+
+const ExpandDemo: React.FC = () => {
+  const [items, setItems] = useState<DragListItem[]>(outline);
+  const [reorders, setReorders] = useState(0);
+  const [expands, setExpands] = useState(0);
+  return (
+    <div style={{ width: 340, display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="draglist-expand-demo">
+      <DragList
+        items={items}
+        allowNesting
+        size="sm"
+        onReorder={(next) => { setItems(next); setReorders((n) => n + 1); }}
+        onExpandedChange={(_id, _expanded, next) => { setItems(next); setExpands((n) => n + 1); }}
+      />
+      <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: 12, opacity: 0.6 }}>
+        onReorder: <span data-testid="draglist-reorder-count">{reorders}</span>, onExpandedChange: <span data-testid="draglist-expand-count">{expands}</span>
+      </span>
     </div>
   );
 };
@@ -146,7 +220,26 @@ export const DragListPage: React.FC = () => (
       vlastní render s ovladatelným drag handlem.
     </Paragraph>
 
-    <Playground controls={controls} render={(props) => <FlatDemo allowNesting={props.allowNesting} handleMode={props.handleMode} />} />
+    <Playground controls={controls} render={(props) => <FlatDemo size={props.size as 'sm' | 'md'} allowNesting={props.allowNesting} handleMode={props.handleMode} />} />
+
+    <H2>Hustota řádků</H2>
+    <Paragraph>
+      Pro dlouhé osnovy (editor menu, fáze a kroky procesu) je <code style={{ fontSize: 12, padding: '1px 4px', borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' }}>size="sm"</code>:
+      řádky 36 px, mezery 4 px, odsazení 22 px na úroveň. Výchozí <code style={{ fontSize: 12, padding: '1px 4px', borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' }}>md</code> zůstává beze změny.
+    </Paragraph>
+    <VariantShowcase label="Stejná osnova v md (vlevo) a sm (vpravo)">
+      <DensityDemo />
+    </VariantShowcase>
+
+    <H2>Rozbalení bez změny dat</H2>
+    <Paragraph>
+      S <code style={{ fontSize: 12, padding: '1px 4px', borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' }}>onExpandedChange</code> chodí
+      rozbalení a sbalení uzlu (chevron i auto-expand při přetahování) zvlášť a <code style={{ fontSize: 12, padding: '1px 4px', borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' }}>onReorder</code> se
+      volá jen při skutečné změně pořadí. Konzument tak nemusí porovnávat strom, aby rozbalení nevypadalo jako změna dat.
+    </Paragraph>
+    <VariantShowcase label="Klikněte na chevron: počítadlo onReorder zůstane na nule">
+      <ExpandDemo />
+    </VariantShowcase>
 
     <H2>Stromový režim</H2>
     <Paragraph>

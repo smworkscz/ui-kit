@@ -36,7 +36,10 @@ Input with autocomplete dropdown. Type to filter, select from options or enter c
 | `disabled` | `boolean` | false |  | Disable input. |
 | `loading` | `boolean` | false |  | Show loading spinner instead of the search icon. The input stays editable (use disabled to lock it). |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `fullWidth` | `boolean` | false |  | Stretch to the full width of the parent (root display: flex; width: 100%), same as Input. The dropdown matches the field width. |
 | `id` | `string` | — |  | id of the native input. Auto-generated. |
+| `style` | `CSSProperties` | — |  | Inline styles of the root wrapper. |
+| `className` | `string` | — |  | CSS class of the root wrapper. |
 
 ## Usage
 

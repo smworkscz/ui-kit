@@ -715,7 +715,10 @@ Input with autocomplete dropdown. Type to filter, select from options or enter c
 | `disabled` | `boolean` | false |  | Disable input. |
 | `loading` | `boolean` | false |  | Show loading spinner instead of the search icon. The input stays editable (use disabled to lock it). |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `fullWidth` | `boolean` | false |  | Stretch to the full width of the parent (root display: flex; width: 100%), same as Input. The dropdown matches the field width. |
 | `id` | `string` | — |  | id of the native input. Auto-generated. |
+| `style` | `CSSProperties` | — |  | Inline styles of the root wrapper. |
+| `className` | `string` | — |  | CSS class of the root wrapper. |
 
 ## Usage
 
@@ -2587,10 +2590,14 @@ Drag & drop sortable list. Supports flat and tree mode with custom rendering.
 |------|------|---------|----------|-------------|
 | `items` | `DragListItem[]` | — | Yes | Items: { id, label, icon?, children?, expanded?, data? }. |
 | `onReorder` | `(items) => void` | — | Yes | Reorder callback. |
+| `onExpandedChange` | `(id: string, expanded: boolean, items: DragListItem[]) => void` | — |  | Called when a node is expanded / collapsed (chevron or auto-expand while dragging) with the whole tree carrying the toggled expanded flag. When provided, onReorder is not called for expand / collapse, so data changes can be told apart from view changes. |
 | `renderItem` | `(item, dragProps) => ReactNode` | — |  | Custom render with drag handle props. |
 | `allowNesting` | `boolean` | false |  | Enable tree mode. |
 | `maxDepth` | `number` | 3 |  | Max nesting depth. |
 | `dragMode` | `'full' | 'handle'` | 'full' |  | Full card or handle-only drag. |
+| `size` | `'sm' | 'md'` | 'md' |  | Row density. sm = compact 36px rows, 4px gaps, 22px indent per level, 13px text (long outlines: menu editors, process steps). Drag behavior is identical. |
+| `className` | `string` | — |  | CSS class of the outer container. |
+| `style` | `CSSProperties` | — |  | Inline styles of the outer container. |
 
 ## Usage
 
@@ -2614,6 +2621,8 @@ Drag & drop sortable list. Supports flat and tree mode with custom rendering.
 - renderItem receives handleProps for custom drag handle placement
 - allowNesting enables tree mode — drag to center of card to nest
 - Collapsed nodes auto-expand on hover during drag
+- Use size="sm" for outlines with dozens of rows; md is the default look
+- Without onExpandedChange, expand / collapse arrives through onReorder with the expanded flag toggled
 
 ---
 

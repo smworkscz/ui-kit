@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Combobox } from '../../../src';
+import { Combobox, Input } from '../../../src';
 import type { ComboboxOption } from '../../../src';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase, CodeBlock } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
@@ -18,6 +18,7 @@ const controls: PlaygroundControl[] = [
   { type: 'boolean', prop: 'multiple', label: 'Multiple', defaultValue: false },
   { type: 'boolean', prop: 'clearable', label: 'Clearable', defaultValue: false },
   { type: 'boolean', prop: 'allowCustom', label: 'Allow custom', defaultValue: false },
+  { type: 'boolean', prop: 'fullWidth', label: 'Full width', defaultValue: false },
 ];
 
 const propDefs: PropDef[] = [
@@ -45,16 +46,18 @@ const propDefs: PropDef[] = [
   { name: 'onFocus', type: '(event) => void', description: 'Voláno při focus.' },
   { name: 'onBlur', type: '(event) => void', description: 'Voláno při blur.' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'fullWidth', type: 'boolean', defaultValue: 'false', description: 'Roztáhne pole na celou šířku rodiče (jako Input). Rozbalený seznam má šířku pole.' },
   { name: 'id', type: 'string', description: 'id nativního inputu. Automaticky generováno.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový element.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
 
-const ComboboxDemo: React.FC<{ size: any; multiple: boolean; clearable: boolean; allowCustom: boolean }> = ({
+const ComboboxDemo: React.FC<{ size: any; multiple: boolean; clearable: boolean; allowCustom: boolean; fullWidth: boolean }> = ({
   size,
   multiple,
   clearable,
   allowCustom,
+  fullWidth,
 }) => {
   const [value, setValue] = useState<string>('');
   const [multiValue, setMultiValue] = useState<string[]>([]);
@@ -67,9 +70,10 @@ const ComboboxDemo: React.FC<{ size: any; multiple: boolean; clearable: boolean;
       clearable={clearable as any}
       size={size}
       allowCustom={allowCustom}
+      fullWidth={fullWidth}
       placeholder="Vyberte zemi…"
       label="Země"
-      style={{ width: 300 }}
+      style={fullWidth ? undefined : { width: 300 }}
     />
   );
 };
@@ -169,6 +173,19 @@ const ServerSearchDemo: React.FC = () => {
   );
 };
 
+const FullWidthDemo: React.FC = () => {
+  const [name, setName] = useState('');
+  const [dept, setDept] = useState<string | null>(null);
+  const [dept2, setDept2] = useState<string | null>(null);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 400, maxWidth: '100%' }}>
+      <Input fullWidth label="Název" placeholder="Název procesu" value={name} onChange={(e) => setName(e.target.value)} />
+      <Combobox fullWidth className="combobox-fullwidth-demo" label="Oddělení (fullWidth)" options={demoOptions} value={dept} onChange={setDept} placeholder="Vyberte…" />
+      <Combobox label="Oddělení (bez fullWidth)" options={demoOptions} value={dept2} onChange={setDept2} placeholder="Vyberte…" />
+    </div>
+  );
+};
+
 const CustomFilterDemo: React.FC = () => {
   const [value, setValue] = useState<string | null>(null);
   return (
@@ -200,6 +217,7 @@ export const ComboboxPage: React.FC = () => (
           multiple={props.multiple as boolean}
           clearable={props.clearable as boolean}
           allowCustom={props.allowCustom as boolean}
+          fullWidth={props.fullWidth as boolean}
         />
       )}
     />
@@ -215,6 +233,15 @@ export const ComboboxPage: React.FC = () => (
 
     <VariantShowcase label="Vícenásobný výběr">
       <MultiDemo />
+    </VariantShowcase>
+
+    <H2>Na celou šířku</H2>
+    <Paragraph>
+      Kořen je <code>inline-flex</code>, takže ve sloupci nebo v modalu se pole smrskne na šířku placeholderu.
+      <code> fullWidth</code> ho roztáhne na šířku rodiče stejně jako u <code>Input</code>; rozbalený seznam drží šířku pole.
+    </Paragraph>
+    <VariantShowcase label="Sloupec 400 px: Input fullWidth, Combobox fullWidth, Combobox bez fullWidth">
+      <FullWidthDemo />
     </VariantShowcase>
 
     <H2>Server-side vyhledávání</H2>

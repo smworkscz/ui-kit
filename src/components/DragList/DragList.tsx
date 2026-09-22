@@ -37,6 +37,41 @@ const tokens = {
   },
 } as const;
 
+// Size tokens: hustota radku (`sm` = kompaktni osnovy, `md` = vychozi vzhled)
+
+export type DragListSize = 'sm' | 'md';
+
+const sizeTokens = {
+  sm: {
+    rowPaddingY: 4,
+    rowPaddingX: 10,
+    rowMinHeight: '36px',
+    rowGap: '8px',
+    rowRadius: '8px',
+    fontSize: '13px',
+    fontSizeNested: '13px',
+    listGap: '4px',
+    childrenMarginTop: '4px',
+    childrenMarginLeft: '14px',
+    indent: 22,
+  },
+  md: {
+    rowPaddingY: 10,
+    rowPaddingX: 14,
+    rowMinHeight: '44px',
+    rowGap: '10px',
+    rowRadius: '10px',
+    fontSize: '14px',
+    fontSizeNested: '13px',
+    listGap: '6px',
+    childrenMarginTop: '6px',
+    childrenMarginLeft: '18px',
+    indent: 28,
+  },
+} as const;
+
+type SizeTokens = (typeof sizeTokens)[DragListSize];
+
 // ─── Keyframes ──────────────────────────────────────────────────────────────
 
 const ANIM_NAME = 'smDragListPulse';
@@ -93,6 +128,12 @@ export interface DragListProps {
   /** Callback volaný při změně pořadí položek. */
   onReorder: (items: DragListItem[]) => void;
   /**
+   * Voláno při rozbalení / sbalení uzlu (chevron i auto-expand při přetahování)
+   * s celým stromem s přepnutým `expanded`. Pokud je zadáno, `onReorder` se pro
+   * rozbalení nevolá, takže konzument odliší změnu dat od změny zobrazení.
+   */
+  onExpandedChange?: (id: string, expanded: boolean, items: DragListItem[]) => void;
+  /**
    * Vlastní vykreslovací funkce pro položku.
    * Přijímá `item`, `dragHandleProps` a další metadata.
    * Pokud není zadána, použije se výchozí vykreslení s gripem a textem.
@@ -118,6 +159,12 @@ export interface DragListProps {
    * @default 'full'
    */
   dragMode?: 'full' | 'handle';
+  /**
+   * Hustota řádků. `'sm'` = kompaktní řádky (36px, menší mezery a odsazení)
+   * pro dlouhé osnovy, `'md'` = výchozí vzhled. Chování přetahování se nemění.
+   * @default 'md'
+   */
+  size?: DragListSize;
   /** Dodatečná CSS třída. */
   className?: string;
   /** Další inline styly. */
@@ -209,18 +256,6 @@ function insertItem(
   return result;
 }
 
-function toggleExpanded(items: DragListItem[], id: string): DragListItem[] {
-  return items.map((item) => {
-    if (item.id === id) {
-      return { ...item, expanded: !item.expanded };
-    }
-    if (item.children) {
-      return { ...item, children: toggleExpanded(item.children, id) };
-    }
-    return item;
-  });
-}
-
 function setExpanded(items: DragListItem[], id: string, expanded: boolean): DragListItem[] {
   return items.map((item) => {
     if (item.id === id) {
@@ -274,6 +309,7 @@ interface DragListRowProps {
   renderItem?: (item: DragListItem, props: DragHandleProps) => React.ReactNode;
   dragMode: 'full' | 'handle';
   tokens: (typeof tokens)['dark'] | (typeof tokens)['light'];
+  sizeTokens: SizeTokens;
 }
 
 const DragListRow: React.FC<DragListRowProps> = ({
@@ -292,6 +328,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
   renderItem,
   dragMode,
   tokens: t,
+  sizeTokens: s,
 }) => {
   const [gripHover, setGripHover] = useState(false);
   const [rowHover, setRowHover] = useState(false);
@@ -322,7 +359,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
 
   return (
     <div style={{
-      paddingLeft: depth > 0 ? `${depth * 28}px` : 0,
+      paddingLeft: depth > 0 ? `${depth * s.indent}px` : 0,
       position: 'relative',
     }}>
       {/* Indikátor PŘED */}
@@ -330,7 +367,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
         <div style={{
           position: 'absolute',
           top: '-4px',
-          left: depth > 0 ? `${depth * 28 + 4}px` : '4px',
+          left: depth > 0 ? `${depth * s.indent + 4}px` : '4px',
           right: '4px',
           zIndex: 10,
           pointerEvents: 'none',
@@ -388,9 +425,9 @@ const DragListRow: React.FC<DragListRowProps> = ({
         style={{
           display: 'flex',
           alignItems: 'center',
-          padding: '10px 14px',
+          padding: `${s.rowPaddingY}px ${s.rowPaddingX}px`,
           fontFamily: "'Zalando Sans', sans-serif",
-          fontSize: '14px',
+          fontSize: s.fontSize,
           color: isDragged ? 'transparent' : t.text,
           cursor: isDragging ? 'grabbing' : isHandleMode ? 'default' : 'grab',
           opacity: isDragged ? 0.35 : 1,
@@ -398,11 +435,11 @@ const DragListRow: React.FC<DragListRowProps> = ({
           borderWidth: '1px',
           borderColor: cardBorder,
           borderStyle: isDragged ? 'dashed' : 'solid',
-          borderRadius: '10px',
+          borderRadius: s.rowRadius,
           transition: 'background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease',
           userSelect: 'none',
-          gap: '10px',
-          minHeight: '44px',
+          gap: s.rowGap,
+          minHeight: s.rowMinHeight,
           boxSizing: 'border-box',
           boxShadow: showNestHighlight
             ? `inset 0 0 0 1px ${t.nestBorder}`
@@ -437,7 +474,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
             display: 'inline-flex',
             alignItems: 'center',
             position: 'absolute',
-            right: '14px',
+            right: `${s.rowPaddingX}px`,
             opacity: 0.6,
           }}>
             <ArrowBendDownRightIcon size={16} color={t.dropIndicator} />
@@ -474,7 +511,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
         ) : null}
 
         {/* Obsah */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, visibility: isDragged ? 'hidden' : 'visible' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: s.rowGap, flex: 1, minWidth: 0, visibility: isDragged ? 'hidden' : 'visible' }}>
           {renderItem ? (
             renderItem(item, {
               handleProps: {
@@ -499,7 +536,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
                 flex: 1,
                 lineHeight: 'normal',
                 fontWeight: depth === 0 ? 500 : 400,
-                fontSize: depth === 0 ? '14px' : '13px',
+                fontSize: depth === 0 ? s.fontSize : s.fontSizeNested,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -516,7 +553,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
         <div style={{
           position: 'absolute',
           bottom: '-4px',
-          left: depth > 0 ? `${depth * 28 + 4}px` : '4px',
+          left: depth > 0 ? `${depth * s.indent + 4}px` : '4px',
           right: '4px',
           zIndex: 10,
           pointerEvents: 'none',
@@ -528,13 +565,13 @@ const DragListRow: React.FC<DragListRowProps> = ({
       {/* Potomci */}
       {hasChildren && isExpanded && (
         <div style={{
-          marginTop: '6px',
+          marginTop: s.childrenMarginTop,
           paddingLeft: '4px',
           borderLeft: `2px solid ${t.treeLine}`,
-          marginLeft: '18px',
+          marginLeft: s.childrenMarginLeft,
           display: 'flex',
           flexDirection: 'column',
-          gap: '6px',
+          gap: s.listGap,
         }}>
           {item.children!.map((child) => (
             <DragListRow
@@ -554,6 +591,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
               renderItem={renderItem}
               dragMode={dragMode}
               tokens={t}
+              sizeTokens={s}
             />
           ))}
         </div>
@@ -589,15 +627,18 @@ const DragListRow: React.FC<DragListRowProps> = ({
 export const DragList: React.FC<DragListProps> = ({
   items,
   onReorder,
+  onExpandedChange,
   renderItem,
   allowNesting = false,
   maxDepth = 3,
   dragMode = 'full',
+  size = 'md',
   className,
   style,
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
+  const s = sizeTokens[size];
 
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropState, setDropState] = useState<DragState | null>(null);
@@ -609,6 +650,15 @@ export const DragList: React.FC<DragListProps> = ({
   const handleDragStart = useCallback((id: string) => {
     setDraggedId(id);
   }, []);
+
+  const emitExpanded = useCallback(
+    (id: string, expanded: boolean) => {
+      const next = setExpanded(items, id, expanded);
+      if (onExpandedChange) onExpandedChange(id, expanded, next);
+      else onReorder(next);
+    },
+    [items, onReorder, onExpandedChange],
+  );
 
   const handleDragOver = useCallback(
     (e: React.DragEvent, targetId: string, targetDepth: number) => {
@@ -663,7 +713,7 @@ export const DragList: React.FC<DragListProps> = ({
           // Začátek hoveru na inside → nastartovat timer
           if (expandTimerRef.current) clearTimeout(expandTimerRef.current);
           expandTimerRef.current = setTimeout(() => {
-            onReorder(setExpanded(items, targetId, true));
+            emitExpanded(targetId, true);
           }, 600);
         }
       } else {
@@ -677,7 +727,7 @@ export const DragList: React.FC<DragListProps> = ({
       lastPosRef.current = newState;
       setDropState(newState);
     },
-    [draggedId, items, allowNesting, maxDepth, onReorder],
+    [draggedId, items, allowNesting, maxDepth, emitExpanded],
   );
 
   const handleDragLeave = useCallback((_e: React.DragEvent, _cardEl: HTMLElement) => {
@@ -734,9 +784,9 @@ export const DragList: React.FC<DragListProps> = ({
 
   const handleToggleExpand = useCallback(
     (id: string) => {
-      onReorder(toggleExpanded(items, id));
+      emitExpanded(id, !(findItem(items, id)?.expanded ?? false));
     },
-    [items, onReorder],
+    [items, emitExpanded],
   );
 
   useEffect(() => {
@@ -753,7 +803,7 @@ export const DragList: React.FC<DragListProps> = ({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '6px',
+        gap: s.listGap,
         ...style,
       }}
     >
@@ -764,10 +814,10 @@ export const DragList: React.FC<DragListProps> = ({
             padding: '32px 16px',
             textAlign: 'center',
             fontFamily: "'Zalando Sans', sans-serif",
-            fontSize: '14px',
+            fontSize: s.fontSize,
             color: t.textSecondary,
             backgroundColor: t.itemBg,
-            borderRadius: '10px',
+            borderRadius: s.rowRadius,
             border: `1px solid ${t.itemBorder}`,
           }}
         >
@@ -792,6 +842,7 @@ export const DragList: React.FC<DragListProps> = ({
             renderItem={renderItem}
             dragMode={dragMode}
             tokens={t}
+            sizeTokens={s}
           />
         ))
       )}

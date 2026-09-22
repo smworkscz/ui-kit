@@ -181,6 +181,12 @@ interface ComboboxBaseProps<V> {
    * @default 'md'
    */
   size?: ComboboxSize;
+  /**
+   * Roztáhne pole na celou šířku rodiče (kořen `display: flex; width: 100%`),
+   * stejně jako u `Input`. Rozbalený seznam má šířku pole.
+   * @default false
+   */
+  fullWidth?: boolean;
   /** `id` nativního inputu. Automaticky generováno, pokud chybí. */
   id?: string;
   /** Další inline styly pro obalový `<div>`. */
@@ -265,6 +271,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       notFoundContent,
       footer,
       size = 'md',
+      fullWidth = false,
       id,
       style,
       className,
@@ -763,7 +770,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
 
     return (
       <div
-        style={{ display: 'inline-flex', flexDirection: 'column', gap: '6px', ...style }}
+        style={{ display: fullWidth ? 'flex' : 'inline-flex', flexDirection: 'column', gap: '6px', width: fullWidth ? '100%' : undefined, ...style }}
         className={className}
       >
         {label && (

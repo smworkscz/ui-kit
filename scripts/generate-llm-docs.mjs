@@ -1225,10 +1225,14 @@ dismiss(id);`,
     props: [
       { name: 'items', type: 'DragListItem[]', required: true, desc: 'Items: { id, label, icon?, children?, expanded?, data? }.' },
       { name: 'onReorder', type: '(items) => void', required: true, desc: 'Reorder callback.' },
+      { name: 'onExpandedChange', type: '(id: string, expanded: boolean, items: DragListItem[]) => void', desc: 'Called when a node is expanded / collapsed (chevron or auto-expand while dragging) with the whole tree carrying the toggled expanded flag. When provided, onReorder is not called for expand / collapse, so data changes can be told apart from view changes.' },
       { name: 'renderItem', type: '(item, dragProps) => ReactNode', desc: 'Custom render with drag handle props.' },
       { name: 'allowNesting', type: 'boolean', default: 'false', desc: 'Enable tree mode.' },
       { name: 'maxDepth', type: 'number', default: '3', desc: 'Max nesting depth.' },
       { name: 'dragMode', type: "'full' | 'handle'", default: "'full'", desc: 'Full card or handle-only drag.' },
+      { name: 'size', type: "'sm' | 'md'", default: "'md'", desc: 'Row density. sm = compact 36px rows, 4px gaps, 22px indent per level, 13px text (long outlines: menu editors, process steps). Drag behavior is identical.' },
+      { name: 'className', type: 'string', desc: 'CSS class of the outer container.' },
+      { name: 'style', type: 'CSSProperties', desc: 'Inline styles of the outer container.' },
     ],
     usage: `<DragList
   items={items}
@@ -1242,7 +1246,7 @@ dismiss(id);`,
     </div>
   )}
 />`,
-    notes: ['renderItem receives handleProps for custom drag handle placement', 'allowNesting enables tree mode — drag to center of card to nest', 'Collapsed nodes auto-expand on hover during drag'],
+    notes: ['renderItem receives handleProps for custom drag handle placement', 'allowNesting enables tree mode — drag to center of card to nest', 'Collapsed nodes auto-expand on hover during drag', 'Use size="sm" for outlines with dozens of rows; md is the default look', 'Without onExpandedChange, expand / collapse arrives through onReorder with the expanded flag toggled'],
   },
   {
     id: 'sortablelist',
@@ -1356,7 +1360,10 @@ dismiss(id);`,
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable input.' },
       { name: 'loading', type: 'boolean', default: 'false', desc: 'Show loading spinner instead of the search icon. The input stays editable (use disabled to lock it).' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
+      { name: 'fullWidth', type: 'boolean', default: 'false', desc: 'Stretch to the full width of the parent (root display: flex; width: 100%), same as Input. The dropdown matches the field width.' },
       { name: 'id', type: 'string', desc: 'id of the native input. Auto-generated.' },
+      { name: 'style', type: 'CSSProperties', desc: 'Inline styles of the root wrapper.' },
+      { name: 'className', type: 'string', desc: 'CSS class of the root wrapper.' },
     ],
     usage: `<Combobox
   options={countries}

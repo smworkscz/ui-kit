@@ -131,8 +131,23 @@ const popoverInViewport = await page.evaluate(async () => {
 });
 check('popover stays inside viewport near corner', typeof popoverInViewport === 'object' && popoverInViewport.left >= 0 && popoverInViewport.right <= popoverInViewport.vw && popoverInViewport.top >= 0 && popoverInViewport.bottom <= popoverInViewport.vh, JSON.stringify(popoverInViewport));
 
+// ── 4b. DragList size + Combobox fullWidth ───────────────────────────────
+await page.goto(`${BASE}/draglist`, { waitUntil: 'networkidle' });
+const rowHeights = await page.evaluate(() => {
+  const h = (id) => { const r = document.querySelector(`[data-testid="${id}"] [draggable="true"]`); return r ? Math.round(r.getBoundingClientRect().height) : null; };
+  return { md: h('draglist-md'), sm: h('draglist-sm') };
+});
+check('draglist size sm renders 36px rows, md stays 44px', rowHeights.sm !== null && rowHeights.sm <= 36 && rowHeights.md === 44, JSON.stringify(rowHeights));
+const chevron = await page.$('[data-testid="draglist-expand-demo"] [draggable="true"] button');
+if (chevron) { await chevron.click(); await page.waitForTimeout(100); }
+const expandCounts = await page.evaluate(() => ({ reorder: document.querySelector('[data-testid="draglist-reorder-count"]')?.textContent, expand: document.querySelector('[data-testid="draglist-expand-count"]')?.textContent }));
+check('draglist onExpandedChange fires instead of onReorder', expandCounts.reorder === '0' && expandCounts.expand === '1', JSON.stringify(expandCounts));
+await page.goto(`${BASE}/combobox`, { waitUntil: 'networkidle' });
+const cbWidth = await page.evaluate(() => { const el = document.querySelector('.combobox-fullwidth-demo'); return el ? { field: Math.round(el.getBoundingClientRect().width), parent: Math.round(el.parentElement.getBoundingClientRect().width) } : null; });
+check('combobox fullWidth fills its parent', !!cbWidth && cbWidth.field === cbWidth.parent, JSON.stringify(cbWidth));
+
 // ── 5. Pages load without console errors ─────────────────────────────────
-for (const id of ['button','input','select','combobox','numberinput','checkbox','radio','switch','tag','card','table','datagrid','accordion','timeline','calendar','tooltip','popover','dropdownmenu','sidebaritem','appsidebar','breadcrumb','spotlight','toast','emptystate','linechart','datepicker','colorpicker','phoneinput','sheet','confirmdialog','slider','fileupload','iconbutton','link','textarea']) {
+for (const id of ['button','input','select','combobox','draglist','numberinput','checkbox','radio','switch','tag','card','table','datagrid','accordion','timeline','calendar','tooltip','popover','dropdownmenu','sidebaritem','appsidebar','breadcrumb','spotlight','toast','emptystate','linechart','datepicker','colorpicker','phoneinput','sheet','confirmdialog','slider','fileupload','iconbutton','link','textarea']) {
   errors.length = 0;
   await page.goto(`${BASE}/${id}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(150);

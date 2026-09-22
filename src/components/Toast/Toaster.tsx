@@ -43,8 +43,8 @@ export interface ToastOptions {
   variant?: ToastVariant;
   /** Tučný nadpis notifikace. */
   title: string;
-  /** Volitelný popis vykreslený pod nadpisem. */
-  content?: string;
+  /** Volitelný popis vykreslený pod nadpisem (text nebo ReactNode, např. s odkazem). */
+  content?: React.ReactNode;
   /**
    * Vlastní ikona nahrazující vestavěnou variantní ikonu.
    * Libovolný React uzel — SVG, obrázek, komponenta…
@@ -60,7 +60,7 @@ export interface ToastOptions {
 
 interface ToastItem extends Required<Pick<ToastOptions, 'variant' | 'title' | 'duration'>> {
   id: string;
-  content?: string;
+  content?: React.ReactNode;
   icon?: React.ReactNode;
   lifecycle: ToastLifecycle;
   /** Measured height in px — filled in after first render. */
@@ -104,7 +104,7 @@ export interface ToasterProviderProps {
   position?: ToastPosition;
   /**
    * Šířka jednotlivé notifikace v px.
-   * @default 380
+   * @default 340
    */
   toastWidth?: number;
   /**
@@ -158,7 +158,7 @@ const uid = () => `sm-toast-${++_counter}-${Date.now()}`;
 export const ToasterProvider: React.FC<ToasterProviderProps> = ({
   children,
   position = 'bottom-right',
-  toastWidth = 380,
+  toastWidth = 340,
   gap = 8,
   offset = 16,
   maxToasts = 5,
@@ -251,6 +251,8 @@ interface CardWithOverrideProps {
   isBottom: boolean;
   appeared: boolean;
   toastWidth: number;
+  /** Výška přední karty — karty vzadu se na ni ve sbaleném stavu ořežou, aby stack držel tvar i při různých výškách. */
+  frontHeight: number;
   onDismiss: (id: string) => void;
   onHeightMeasured: (id: string, h: number) => void;
   expandedTransformOverride?: string;
@@ -265,6 +267,7 @@ const CardWithOverride: React.FC<CardWithOverrideProps> = ({
   isBottom,
   appeared,
   toastWidth,
+  frontHeight,
   onDismiss,
   onHeightMeasured,
 }) => {
@@ -296,6 +299,10 @@ const CardWithOverride: React.FC<CardWithOverrideProps> = ({
   const isHiddenByDepth = !expanded && depthIndex >= MAX_VISIBLE_COLLAPSED;
   const zIndex = stackSize - depthIndex;
 
+  // Ve sbaleném stavu dostanou karty vzadu výšku přední karty: vyšší se oříznou,
+  // nižší se zarovnají k hornímu okraji, takže každá vykoukne přesně o STACK_PEEK_PX.
+  const clampToFront = !expanded && depthIndex > 0 && frontHeight > 0;
+
   const measuredRef = useCallback(
     (el: HTMLDivElement | null) => {
       if (el && item.height === 0) onHeightMeasured(item.id, el.offsetHeight);
@@ -313,6 +320,12 @@ const CardWithOverride: React.FC<CardWithOverrideProps> = ({
         top: isBottom ? 'auto' : 0,
         left: 0,
         right: 0,
+        height: clampToFront ? frontHeight : undefined,
+        overflow: clampToFront ? 'hidden' : undefined,
+        // Karta drží okraj, který vykukuje (nahoře u bottom-*, dole u top-*); přebytek se ořízne za přední kartou
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: isBottom ? 'flex-start' : 'flex-end',
         transformOrigin: isBottom ? 'bottom center' : 'top center',
         transform,
         opacity: isHiddenByDepth ? 0 : opacity,
@@ -322,9 +335,9 @@ const CardWithOverride: React.FC<CardWithOverrideProps> = ({
           `opacity ${TRANSITION_DURATION}ms ease`,
         ].join(', '),
         pointerEvents: depthIndex === 0 ? 'auto' : expanded ? 'auto' : 'none',
-        backdropFilter: 'blur(32px) saturate(1.4)',
-        WebkitBackdropFilter: 'blur(32px) saturate(1.4)',
-        borderRadius: '8px',
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+        borderRadius: '12px',
       }}
     >
       <Toast
@@ -377,13 +390,13 @@ const StackContainerWrapper: React.FC<StackContainerWrapperProps> = ({
   }, [toasts]);
 
   const frontToast = toasts[toasts.length - 1];
-  const frontHeight = frontToast?.height || 80;
+  const frontHeight = frontToast?.height || 56;
 
   const collapsedHeight =
     frontHeight + Math.min(toasts.length - 1, MAX_VISIBLE_COLLAPSED - 1) * STACK_PEEK_PX;
 
   const expandedHeight =
-    toasts.reduce((sum, t) => sum + (t.height || 80), 0) +
+    toasts.reduce((sum, t) => sum + (t.height || 56), 0) +
     Math.max(0, toasts.length - 1) * gap;
 
   const containerHeight = expanded ? expandedHeight : collapsedHeight;
@@ -423,7 +436,7 @@ const StackContainerWrapper: React.FC<StackContainerWrapperProps> = ({
           // Sum up heights of toasts that appear "after" (closer to front) this one
           const toastsInFront = toasts.slice(arrayIndex + 1);
           const offsetPx = toastsInFront.reduce(
-            (sum, t) => sum + (t.height || 80) + gap,
+            (sum, t) => sum + (t.height || 56) + gap,
             0,
           );
           // bottom positions: container anchored at bottom, older toasts must go UP → negative Y
@@ -442,6 +455,7 @@ const StackContainerWrapper: React.FC<StackContainerWrapperProps> = ({
             isBottom={isBottom}
             appeared={appeared}
             toastWidth={toastWidth}
+            frontHeight={frontToast?.height ?? 0}
             onDismiss={onDismiss}
             onHeightMeasured={onHeightMeasured}
             expandedTransformOverride={expandedTransformOverride}

@@ -11,7 +11,7 @@ const returnDefs: PropDef[] = [
 const optionsDefs: PropDef[] = [
   { name: 'variant', type: "'info' | 'success' | 'warning' | 'error'", defaultValue: "'info'", description: 'Typ notifikace.' },
   { name: 'title', type: 'string', required: true, description: 'Nadpis notifikace.' },
-  { name: 'content', type: 'string', description: 'Volitelný popis pod nadpisem.' },
+  { name: 'content', type: 'ReactNode', description: 'Volitelný popis pod nadpisem (text nebo ReactNode).' },
   { name: 'icon', type: 'ReactNode', description: 'Vlastní ikona.' },
   { name: 'duration', type: 'number', defaultValue: '4000', description: 'Auto-zavření v ms (0 = trvale).' },
 ];

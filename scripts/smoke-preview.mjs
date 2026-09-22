@@ -4,6 +4,9 @@
 //   yarn test:preview       # v druhem; PREVIEW_URL a PLAYWRIGHT_CHROMIUM (cesta k binarce) jsou volitelne
 //
 // Vyzaduje Playwright Chromium: `npx playwright install --with-deps chromium`.
+// Bez roota (WSL): chybejici knihovny jdou stahnout a rozbalit lokalne:
+//   apt-get download libnspr4 libnss3 libasound2 && for f in *.deb; do dpkg-deb -x "$f" ./chromelibs; done
+//   LD_LIBRARY_PATH=$PWD/chromelibs/usr/lib/x86_64-linux-gnu PLAYWRIGHT_CHROMIUM=~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell yarn test:preview
 import { chromium } from 'playwright';
 
 const BASE = process.env.PREVIEW_URL || 'http://127.0.0.1:3000';

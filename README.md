@@ -184,7 +184,9 @@ synchronously on first render, so there is no light-mode flash when `data-theme=
 `scripts/smoke-preview.mjs` drives the running preview app (`yarn preview`) with Playwright and checks the overlay
 stack (nested Select / Popover / ConfirmDialog in Modal and Drawer, Escape order, focus trap, placeholder color,
 Spotlight Enter). Run it with `yarn test:preview` once Playwright's Chromium and its system libraries are installed
-(`npx playwright install --with-deps chromium`).
+(`npx playwright install --with-deps chromium`). Without root access, download the missing libraries
+(`apt-get download libnspr4 libnss3 libasound2`, extract with `dpkg-deb -x`) and point `LD_LIBRARY_PATH` at them;
+`PLAYWRIGHT_CHROMIUM` and `PREVIEW_URL` override the browser binary and the preview address.
 
 ## TypeScript
 

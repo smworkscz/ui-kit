@@ -86,7 +86,7 @@ border: 1px solid rgba(0, 0, 0, 0.08);      /* light */
 - **Modal** – `rgba(24,24,24,0.97)` + `blur(20px)`
 - **DropdownMenu** – `rgba(24,24,24,0.95)` + `blur(20px)`
 - **Spotlight** – `rgba(24,24,24,0.8)` + `blur(20px)`
-- **Toast** – Má vlastní glass variantu
+- **Toast** – `rgba(24,24,24,0.95)` + `blur(20px)` jako dropdown, 1px rámeček v barvě varianty a tónovaný box ikony
 
 ---
 

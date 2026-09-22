@@ -1016,9 +1016,10 @@ const filtered = items.filter(i => i.label.toLowerCase().includes(query.toLowerC
     props: [
       { name: 'variant', type: "'info' | 'success' | 'warning' | 'error'", default: "'info'", desc: 'Notification type. warning = between success and error (saved but not deployed).' },
       { name: 'title', type: 'string', required: true, desc: 'Notification title.' },
-      { name: 'content', type: 'string', desc: 'Optional description.' },
-      { name: 'icon', type: 'ReactNode', desc: 'Custom icon.' },
+      { name: 'content', type: 'ReactNode', desc: 'Optional description below the title (text or node).' },
+      { name: 'icon', type: 'ReactNode', desc: 'Custom icon (16px, rendered in the tinted icon box).' },
       { name: 'duration', type: 'number', default: '4000', desc: 'Auto-dismiss in ms (0 = permanent).' },
+      { name: 'toastWidth (ToasterProvider)', type: 'number', default: '340', desc: 'Width of one toast in px.' },
     ],
     usage: `// 1. Wrap app in ToasterProvider
 <ToasterProvider position="bottom-right" duration={4000}>
@@ -1032,7 +1033,7 @@ toast({ variant: 'success', title: 'Saved!', content: 'Changes saved.' });
 // Manual dismiss
 const id = toast({ title: 'Loading...', duration: 0 });
 dismiss(id);`,
-    notes: ['ToasterProvider must wrap the app', 'toast() returns an ID for manual dismiss', 'duration prop on ToasterProvider sets global default', 'Toasts sit in their own layer (--sm-ui-z-toast, default 100050) above all kit overlays'],
+    notes: ['ToasterProvider must wrap the app', 'toast() returns an ID for manual dismiss', 'duration prop on ToasterProvider sets global default', 'Compact glass card (same surface as dropdowns) with a border and tinted icon box in the variant color', 'Toasts sit in their own layer (--sm-ui-z-toast, default 100050) above all kit overlays'],
   },
   {
     id: 'alert',

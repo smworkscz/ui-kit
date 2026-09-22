@@ -129,7 +129,9 @@ Fixes and additions from the 2026-09-22 consumer audits (Projektovnik, Toolbox, 
 - Fix: `maxSize` rejects only the oversized files, the rest of the batch is accepted; `onReject(rejected)` with reason `'size' | 'duplicate'`; `dedupe` (default true) in `multiple` mode
 
 ### Toast
-- `warning` variant; toasts moved to `--sm-ui-z-toast` (default 100050) so they stay above nested overlays
+- Redesigned as a compact glass card (same surface as dropdowns): 1px border in the variant color, 12px radius, tinted 28px icon box, 13px title, 12px content, smaller close button; default `toastWidth` 380 -> 340
+- `content` accepts ReactNode; `warning` variant; toasts moved to `--sm-ui-z-toast` (default 100050) so they stay above nested overlays
+- Fix: the collapsed stack keeps its shape when toasts have different heights (cards behind the front one are clipped to the front card's height), so a wrapped message no longer pokes out or hides the toast behind it
 
 ### Spotlight, CommandMenu
 - Fix: the first result is highlighted on open and whenever results change, so Enter selects it without ArrowDown
@@ -141,7 +143,7 @@ Fixes and additions from the 2026-09-22 consumer audits (Projektovnik, Toolbox, 
 - Collapsed mode: `aria-label`, tooltip with the label (`collapsedTooltip`), and a collapsed group opens a flyout with its children on click
 
 ### AppSidebar
-- `variant: 'floating'`, `floatingOffset`, `collapsible` (built-in toggle), `collapseLabel`, `header`, `footer`
+- `variant: 'floating'`, `floatingOffset`, `collapsible` (built-in toggle), `collapseLabel`, `header`, `footer`; borders use longhand properties, so switching variants at runtime does not trigger the React shorthand warning
 
 ### Breadcrumb
 - `linkComponent` for client-side routers; items without `href` render as a `<button>` instead of `href="#"`

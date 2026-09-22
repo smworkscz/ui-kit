@@ -14,9 +14,10 @@ Toast notifications with auto-dismiss and stack animation. Requires ToasterProvi
 |------|------|---------|----------|-------------|
 | `variant` | `'info' | 'success' | 'warning' | 'error'` | 'info' |  | Notification type. warning = between success and error (saved but not deployed). |
 | `title` | `string` | — | Yes | Notification title. |
-| `content` | `string` | — |  | Optional description. |
-| `icon` | `ReactNode` | — |  | Custom icon. |
+| `content` | `ReactNode` | — |  | Optional description below the title (text or node). |
+| `icon` | `ReactNode` | — |  | Custom icon (16px, rendered in the tinted icon box). |
 | `duration` | `number` | 4000 |  | Auto-dismiss in ms (0 = permanent). |
+| `toastWidth (ToasterProvider)` | `number` | 340 |  | Width of one toast in px. |
 
 ## Usage
 
@@ -40,4 +41,5 @@ dismiss(id);
 - ToasterProvider must wrap the app
 - toast() returns an ID for manual dismiss
 - duration prop on ToasterProvider sets global default
+- Compact glass card (same surface as dropdowns) with a border and tinted icon box in the variant color
 - Toasts sit in their own layer (--sm-ui-z-toast, default 100050) above all kit overlays

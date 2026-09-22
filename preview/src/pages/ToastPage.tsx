@@ -6,14 +6,14 @@ import type { PropDef } from './shared';
 const propDefs: PropDef[] = [
   { name: 'variant', type: "'info' | 'success' | 'warning' | 'error'", defaultValue: "'info'", description: 'Typ notifikace. warning = stav mezi úspěchem a chybou (uloženo, ale nenasazeno).' },
   { name: 'title', type: 'string', required: true, description: 'Nadpis notifikace.' },
-  { name: 'content', type: 'string', description: 'Volitelný popis.' },
+  { name: 'content', type: 'ReactNode', description: 'Volitelný popis pod nadpisem (text nebo ReactNode).' },
   { name: 'icon', type: 'ReactNode', description: 'Vlastní ikona.' },
   { name: 'duration', type: 'number', defaultValue: '4000', description: 'Auto-zavření v ms (0 = trvale).' },
 ];
 
 const providerPropDefs: PropDef[] = [
   { name: 'position', type: 'ToastPosition', defaultValue: "'bottom-right'", description: 'Pozice notifikací.' },
-  { name: 'toastWidth', type: 'number', defaultValue: '380', description: 'Šířka notifikace v px.' },
+  { name: 'toastWidth', type: 'number', defaultValue: '340', description: 'Šířka notifikace v px.' },
   { name: 'maxToasts', type: 'number', defaultValue: '5', description: 'Maximální počet viditelných.' },
   { name: 'duration', type: 'number', defaultValue: '4000', description: 'Globální výchozí doba trvání v ms. Přepíše se per-toast hodnotou.' },
   { name: 'gap / offset', type: 'number', defaultValue: '8 / 16', description: 'Mezera mezi rozbalenými toasty a vzdálenost od okraje obrazovky.' },
@@ -27,6 +27,7 @@ const ToastDemo: React.FC = () => {
       <Button size="sm" onClick={() => toast({ variant: 'success', title: 'Úspěch', content: 'Operace dokončena.' })}>Success</Button>
       <Button size="sm" onClick={() => toast({ variant: 'warning', title: 'Uloženo, ale nenasazeno', content: 'Router je nedosažitelný, změna se nasadí později.' })}>Warning</Button>
       <Button size="sm" onClick={() => toast({ variant: 'error', title: 'Chyba', content: 'Nastala neočekávaná chyba.' })}>Error</Button>
+      <Button size="sm" variant="outline" onClick={() => toast({ variant: 'success', title: 'Jen nadpis bez popisku' })}>Bez popisku</Button>
     </div>
   );
 };

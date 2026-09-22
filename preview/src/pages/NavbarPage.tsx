@@ -54,8 +54,8 @@ export const NavbarPage: React.FC = () => (
           logo={<span style={logoStyle}>SMWORKS</span>}
           actions={
             <>
-              <Button variant="ghost" size="sm" style={{ padding: 6 }}><MagnifyingGlassIcon size={18} /></Button>
-              <Button variant="ghost" size="sm" style={{ padding: 6 }}><BellIcon size={18} /></Button>
+              <Button variant="secondary" size="sm" style={{ padding: 6 }}><MagnifyingGlassIcon size={18} /></Button>
+              <Button variant="secondary" size="sm" style={{ padding: 6 }}><BellIcon size={18} /></Button>
               <Button size="sm">Přihlásit se</Button>
             </>
           }
@@ -76,7 +76,7 @@ export const NavbarPage: React.FC = () => (
           sticky={false}
           logo={<span style={logoStyle}>MůjApp</span>}
           actions={
-            <Button variant="ghost" size="sm" style={{ padding: 6 }}><UserIcon size={18} /></Button>
+            <Button variant="secondary" size="sm" style={{ padding: 6 }}><UserIcon size={18} /></Button>
           }
         />
       </div>

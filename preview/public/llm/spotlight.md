@@ -41,5 +41,7 @@ const filtered = items.filter(i => i.label.toLowerCase().includes(query.toLowerC
 
 - Consumer handles all filtering logic
 - Results grouped by category automatically
-- Keyboard: arrows navigate, enter selects, escape closes
+- First result is highlighted on open and whenever results change, so Enter selects it without pressing ArrowDown
+- Root has role="dialog" + aria-modal, the input role="combobox", the list role="listbox"
+- Keyboard: arrows navigate, enter selects, escape closes (only the Spotlight, not an overlay below it)
 - loading=true shows skeleton rows while fetching results

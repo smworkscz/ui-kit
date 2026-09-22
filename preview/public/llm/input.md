@@ -21,8 +21,11 @@ Text input with icon support, loading state, validation, clear button, and passw
 | `clearable` | `boolean` | false |  | Shows clear button. |
 | `passwordToggle` | `boolean` | — |  | Shows eye icon for password visibility. Auto-enabled for type="password". |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `variant` | `'default' | 'inline'` | 'default' |  | inline = no background/border at rest, border on hover/focus. For click-to-edit in table cells. |
+| `onCommit` | `(value: string) => void` | — |  | Called on blur and Enter only when the value changed since focus (click-to-edit save). |
 | `fullWidth` | `boolean` | false |  | Stretches to full width. |
 | `disabled` | `boolean` | false |  | Disables input. |
+| `inputStyle` | `CSSProperties` | — |  | Inline styles for the native <input> (style goes to the wrapper). |
 
 ## Usage
 
@@ -32,10 +35,12 @@ Text input with icon support, loading state, validation, clear button, and passw
 <Input type="password" label="Password" />
 <Input error="This field is required" />
 <Input loading clearable />
+<Input variant="inline" value={name} onChange={...} onCommit={save} />
 ```
 
 ## Notes
 
 - Extends native `<input>` HTML attributes
-- Password toggle auto-enabled for type="password"
+- Password toggle auto-enabled for type="password"; toggle and clear are real <button> elements (keyboard accessible)
+- Placeholder color follows the theme tokens (#888888 light, #ACACAC dark)
 - Forward ref supported

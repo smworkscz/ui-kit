@@ -27,29 +27,30 @@ const tokens = {
 
 export type EmptyStatePreset = 'no-data' | 'no-results' | 'no-permission' | 'error' | 'coming-soon';
 
-const presetConfig: Record<EmptyStatePreset, { icon: React.ReactNode; title: string; description: string }> = {
+// Ikony presetů bez pevné velikosti — rozměr dodá `size` při vykreslení
+const presetConfig: Record<EmptyStatePreset, { icon: React.ReactElement; title: string; description: string }> = {
   'no-data': {
-    icon: <InboxIcon size={48} />,
+    icon: <InboxIcon />,
     title: 'Žádná data',
     description: 'Zatím zde nejsou žádné záznamy.',
   },
   'no-results': {
-    icon: <SearchIcon size={48} />,
+    icon: <SearchIcon />,
     title: 'Žádné výsledky',
     description: 'Zkuste upravit filtr nebo hledaný výraz.',
   },
   'no-permission': {
-    icon: <LockIcon size={48} />,
+    icon: <LockIcon />,
     title: 'Nemáte oprávnění',
     description: 'Pro přístup kontaktujte administrátora.',
   },
   'error': {
-    icon: <WarningIcon size={48} />,
+    icon: <WarningIcon />,
     title: 'Něco se pokazilo',
     description: 'Nepodařilo se načíst data. Zkuste to znovu.',
   },
   'coming-soon': {
-    icon: <RocketIcon size={48} />,
+    icon: <RocketIcon />,
     title: 'Již brzy',
     description: 'Tato funkce je ve vývoji.',
   },
@@ -66,7 +67,7 @@ const sizeConfig = {
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface EmptyStateProps {
-  /** Ikona zobrazená nad titulkem. */
+  /** Ikona zobrazená nad titulkem. Phosphor ikona bez `size` se škáluje podle `size` komponenty. */
   icon?: React.ReactNode;
   /** Hlavní titulek prázdného stavu. */
   title?: string;
@@ -125,7 +126,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const sc = sizeConfig[size];
 
   const p = preset ? presetConfig[preset] : undefined;
-  const resolvedIcon = icon ?? p?.icon;
+  const rawIcon = icon ?? p?.icon;
+  // Ikona se škáluje podle `size` (Phosphor bere `size`, cizí SVG dostane width/height z boxu)
+  const resolvedIcon = React.isValidElement(rawIcon)
+    ? React.cloneElement(rawIcon as React.ReactElement<any>, {
+        size: (rawIcon as React.ReactElement<any>).props.size ?? sc.iconSize,
+      })
+    : rawIcon;
   const resolvedTitle = title ?? p?.title ?? '';
   const resolvedDesc = description ?? p?.description;
 
@@ -146,6 +153,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       {resolvedIcon && (
         <div
           style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: sc.iconSize,
+            height: sc.iconSize,
             lineHeight: 1,
             color: t.iconColor,
             marginBottom: '4px',

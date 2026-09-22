@@ -1,5 +1,5 @@
 import React from 'react';
-import { Timeline } from '../../../src';
+import { Timeline, Badge, Button } from '../../../src';
 import { CheckCircle, Package, Truck, MapPin } from '@phosphor-icons/react';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
@@ -16,11 +16,24 @@ const propDefs: PropDef[] = [
 ];
 
 const itemPropDefs: PropDef[] = [
-  { name: 'title', type: 'string', description: 'Nadpis události.', required: true },
-  { name: 'description', type: 'string', description: 'Volitelný popis události.' },
+  { name: 'title', type: 'ReactNode', description: 'Nadpis události (text nebo ReactNode, např. s Badge).', required: true },
+  { name: 'description', type: 'ReactNode', description: 'Volitelný popis události.' },
   { name: 'date', type: 'string', description: 'Volitelný datum / časový údaj.' },
   { name: 'icon', type: 'ReactNode', description: 'Vlastní ikona místo výchozí tečky.' },
   { name: 'color', type: 'string', defaultValue: "'#FC4F00'", description: 'Barva tečky nebo pozadí ikony.' },
+  { name: 'meta', type: 'ReactNode', description: 'Obsah vpravo od nadpisu (štítek, badge, počet). Vertikální osa.' },
+  { name: 'content', type: 'ReactNode', description: 'Libovolný obsah pod popisem (tlačítka, seznam). Vertikální osa.' },
+  { name: 'variant', type: "'dot' | 'section'", defaultValue: "'dot'", description: 'section = nadpis skupiny bez tečky, uvozuje blok položek.' },
+];
+
+const processItems = [
+  { variant: 'section' as const, title: 'Fáze 1 - Příprava', meta: <Badge label="3 kroky" size="sm" variant="neutral" /> },
+  { title: <>Analýza zadání <Badge label="Vždy" size="sm" variant="success" uppercase={false} /></>, description: 'Sběr požadavků a odhad rozsahu.', date: '1. den', color: '#00A205' },
+  { title: 'Návrh řešení', description: 'Wireframy a technický návrh.', meta: <Badge label="Volitelné" size="sm" variant="neutral" uppercase={false} />, content: <Button size="sm" variant="outline">Otevřít šablonu</Button> },
+  { title: 'Schválení', date: '3. den' },
+  { variant: 'section' as const, title: 'Fáze 2 - Realizace', meta: <Badge label="5 kroků" size="sm" variant="neutral" /> },
+  { title: 'Implementace', description: <>Vývoj podle návrhu, průběžné <strong>code review</strong>.</>, color: '#2196F3' },
+  { title: 'Testování a nasazení', content: <ul style={{ margin: 0, paddingLeft: 18 }}><li>Smoke testy</li><li>Nasazení do produkce</li></ul> },
 ];
 
 const demoItems = [
@@ -87,6 +100,11 @@ export const TimelinePage: React.FC = () => (
         orientation="horizontal"
         style={{ maxWidth: 700 }}
       />
+    </VariantShowcase>
+
+    <H2>Procesní osa</H2>
+    <VariantShowcase label="Sekce bez tečky, ReactNode nadpis s Badge, meta vpravo a content pod popisem">
+      <Timeline items={processItems} style={{ maxWidth: 520 }} />
     </VariantShowcase>
 
     <H2>Props (Timeline)</H2>

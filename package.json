@@ -1,6 +1,6 @@
 {
   "name": "@smworks-cz/ui-kit",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "SMWORKS UI KIT — component library for SMWORKS apps",
   "author": "Daniel Cvejn <cvejn@smworks.cz>",
   "license": "MIT",
@@ -18,9 +18,9 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.js"
     }
   },
   "files": [
@@ -36,7 +36,8 @@
     "dev:link": "tsup --watch --onSuccess \"yalc push\"",
     "preview": "vite --config preview/vite.config.ts",
     "build:preview": "node scripts/generate-llm-docs.mjs && vite build --config preview/vite.config.ts && cp preview/dist/index.html preview/dist/404.html",
-    "generate:llm-docs": "node scripts/generate-llm-docs.mjs"
+    "generate:llm-docs": "node scripts/generate-llm-docs.mjs",
+    "test:preview": "node scripts/smoke-preview.mjs"
   },
   "peerDependencies": {
     "@phosphor-icons/react": ">=2.1.0",

@@ -1,4 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { useTheme } from '../../hooks/useTheme';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
@@ -85,7 +86,7 @@ export function useChartWidth(explicit?: number): [React.RefObject<HTMLDivElemen
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(explicit ?? 0);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (explicit != null) { setWidth(explicit); return; }
     const el = ref.current;
     if (!el) return;

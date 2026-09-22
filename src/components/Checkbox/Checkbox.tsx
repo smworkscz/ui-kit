@@ -42,7 +42,8 @@ const sizeConfig = {
 
 export type CheckboxSize = 'sm' | 'md' | 'lg';
 
-export interface CheckboxProps {
+export interface CheckboxProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'size' | 'checked' | 'type' | 'style' | 'className'> {
   /** Stav zaškrtnutí. */
   checked?: boolean;
   /** Callback volaný při změně stavu. */
@@ -63,6 +64,16 @@ export interface CheckboxProps {
   size?: CheckboxSize;
   /** Neurčitý stav — zobrazí pomlčku místo zaškrtnutí. */
   indeterminate?: boolean;
+  /**
+   * Blokové vykreslení (`display: flex; width: fit-content`): checkboxy pod sebou
+   * se neslévají do řádku ani bez obalu (`space-y-*`). Výchozí je inline.
+   * @default false
+   */
+  block?: boolean;
+  /** Přístupný název bez viditelného popisku. */
+  'aria-label'?: string;
+  /** ID prvku s přístupným názvem. */
+  'aria-labelledby'?: string;
   /** Dodatečná CSS třída pro obalový element. */
   className?: string;
   /** Další inline styly pro obalový element. */
@@ -90,10 +101,13 @@ export interface CheckboxGroupProps {
  * Podporuje vlastní SVG zaškrtnutí, neurčitý stav,
  * chybový stav, velikostní presety a tmavý / světlý režim.
  *
+ * Nativní atributy (`name`, `value`, `aria-label`, `data-*`…) se předávají na `<input>`.
+ *
  * @example
  * ```tsx
- * <Checkbox label="Souhlasím s podmínkami" checked={agreed} onChange={setAgreed} />
+ * <Checkbox label="Souhlasím s podmínkami" checked={agreed} onChange={setAgreed} name="agree" />
  * <Checkbox indeterminate label="Vybrat vše" />
+ * <Checkbox block label="Pod sebou bez obalu" />
  * ```
  */
 export const Checkbox: React.FC<CheckboxProps> = ({
@@ -104,13 +118,17 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   error,
   size = 'md',
   indeterminate = false,
+  block = false,
   className,
   style,
+  id: idProp,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
   const sc = sizeConfig[size];
-  const id = useId();
+  const autoId = useId();
+  const id = idProp ?? autoId;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const hasError = Boolean(error);
@@ -163,7 +181,8 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   return (
     <div
       style={{
-        display: 'inline-flex',
+        display: block ? 'flex' : 'inline-flex',
+        width: block ? 'fit-content' : undefined,
         flexDirection: 'column',
         gap: '4px',
         ...style,
@@ -192,6 +211,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
           onChange={() => onChange?.(!checked)}
           style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
           aria-invalid={hasError || undefined}
+          {...rest}
         />
         <span style={boxStyle}>
           {checked && !indeterminate && (

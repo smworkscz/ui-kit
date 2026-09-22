@@ -6,6 +6,7 @@ import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
   { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'variant', label: 'Varianta', options: ['default', 'inline'], defaultValue: 'default' },
   { type: 'text', prop: 'label', label: 'Label', defaultValue: 'E-mail' },
   { type: 'text', prop: 'placeholder', label: 'Placeholder', defaultValue: 'vas@email.cz' },
   { type: 'boolean', prop: 'error', label: 'Chyba', defaultValue: false },
@@ -25,17 +26,20 @@ const propDefs: PropDef[] = [
   { name: 'clearable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí tlačítko pro vymazání obsahu.' },
   { name: 'passwordToggle', type: 'boolean', description: 'Zobrazí přepínač viditelnosti hesla. Auto pro type="password".' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'variant', type: "'default' | 'inline'", defaultValue: "'default'", description: 'inline = bez pozadí a rámečku v klidu, rámeček až na hover / focus (editace v buňce).' },
+  { name: 'onCommit', type: '(value: string) => void', description: 'Voláno na blur a Enter, jen pokud se hodnota od získání fokusu změnila (click-to-edit).' },
   { name: 'fullWidth', type: 'boolean', defaultValue: 'false', description: 'Roztáhne na celou šířku.' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže vstup.' },
   { name: 'inputStyle', type: 'CSSProperties', description: 'Inline styly pro nativní <input> element.' },
 ];
 
-const InputDemo: React.FC<{ size: string; label: string; placeholder: string; error: boolean; loading: boolean; clearable: boolean; disabled: boolean; icon: boolean }> = (props) => {
+const InputDemo: React.FC<{ size: string; variant: string; label: string; placeholder: string; error: boolean; loading: boolean; clearable: boolean; disabled: boolean; icon: boolean }> = (props) => {
   const [value, setValue] = useState('');
   return (
     <div style={{ width: 280 }}>
       <Input
         size={props.size as any}
+        variant={props.variant as any}
         label={props.label}
         placeholder={props.placeholder}
         error={props.error ? 'Toto pole je povinné' : false}
@@ -46,6 +50,24 @@ const InputDemo: React.FC<{ size: string; label: string; placeholder: string; er
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
+    </div>
+  );
+};
+
+const InlineCommitDemo: React.FC = () => {
+  const [name, setName] = useState('Klínovka - BPM projekt');
+  const [saved, setSaved] = useState<string | null>(null);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 320 }}>
+      <Input
+        variant="inline"
+        fullWidth
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onCommit={(v) => setSaved(v)}
+        aria-label="Název projektu"
+      />
+      <span style={{ fontSize: 12, opacity: 0.6 }}>onCommit: {saved ?? 'zatím nic (blur nebo Enter po změně)'}</span>
     </div>
   );
 };
@@ -72,6 +94,19 @@ export const InputPage: React.FC = () => (
       <Input error="Chyba" placeholder="S chybou" />
       <Input loading placeholder="Načítání" />
       <Input disabled placeholder="Zakázáno" />
+    </VariantShowcase>
+    <VariantShowcase label="Heslo - přepínač viditelnosti je tlačítko dostupné tabulátorem">
+      <Input type="password" label="Heslo" placeholder="Zadejte heslo" />
+      <Input type="password" label="Bez přepínače" passwordToggle={false} placeholder="Zadejte heslo" />
+    </VariantShowcase>
+
+    <H2>Inline varianta (click-to-edit)</H2>
+    <Paragraph>
+      V klidu vypadá jako text, rámeček se objeví na hover a focus. <code>onCommit</code> se volá až po dopsání (blur nebo Enter), ne na každý stisk.
+      Placeholder má v obou motivech barvu z tokenu.
+    </Paragraph>
+    <VariantShowcase label="variant=&quot;inline&quot; + onCommit">
+      <InlineCommitDemo />
     </VariantShowcase>
 
     <H2>Props</H2>

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Select } from '../../../src';
+import React, { useRef, useState } from 'react';
+import { Select, Input, Button } from '../../../src';
 import type { SelectOption } from '../../../src';
-import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
+import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase, CodeBlock } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
 
 const demoOptions = [
@@ -20,17 +20,18 @@ const colorOptions = [
   { value: 'purple', label: 'Fialová', color: '#8B5CF6' },
 ];
 
-const SelectDemo: React.FC<{ searchable: boolean; clearable: boolean; multiple: boolean; disabled: boolean; loading: boolean; error: boolean; label: string; creatable: boolean; chipDisplay: string }> = (props) => {
+const SelectDemo: React.FC<{ size: string; searchable: boolean; clearable: boolean; multiple: boolean; disabled: boolean; loading: boolean; error: boolean; label: string; creatable: boolean; chipDisplay: string }> = (props) => {
   const [value, setValue] = useState<string | string[] | null>(null);
   return (
     <div style={{ width: 280 }}>
       <Select
         options={demoOptions}
-        value={value}
-        onChange={setValue}
+        value={value as any}
+        onChange={setValue as any}
+        size={props.size as any}
         searchable={props.searchable}
-        clearable={props.clearable}
-        multiple={props.multiple}
+        clearable={props.clearable as any}
+        multiple={props.multiple as any}
         disabled={props.disabled}
         loading={props.loading}
         error={props.error ? 'Vyberte alespoň jednu položku' : false}
@@ -44,6 +45,7 @@ const SelectDemo: React.FC<{ searchable: boolean; clearable: boolean; multiple: 
 };
 
 const controls: PlaygroundControl[] = [
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
   { type: 'text', prop: 'label', label: 'Label', defaultValue: 'Framework' },
   { type: 'boolean', prop: 'searchable', label: 'Searchable', defaultValue: false },
   { type: 'boolean', prop: 'clearable', label: 'Clearable', defaultValue: false },
@@ -57,17 +59,22 @@ const controls: PlaygroundControl[] = [
 
 const propDefs: PropDef[] = [
   { name: 'label', type: 'string', description: 'Popisek zobrazený nad selectem.' },
-  { name: 'options', type: 'SelectOption[]', required: true, description: 'Dostupné položky pro výběr.' },
-  { name: 'value', type: 'string | string[] | null', description: 'Aktuální hodnota (string pro single, array pro multiple).' },
-  { name: 'onChange', type: '(value: any) => void', description: 'Callback při změně výběru.' },
+  { name: 'required', type: 'boolean', description: 'Hvězdička u popisku.' },
+  { name: 'options', type: '(SelectOption<V> | { label: string; options: SelectOption<V>[] })[]', required: true, description: 'Položky pro výběr; objekt s options = skupina (optgroup). Hodnoty string nebo number.' },
+  { name: 'value', type: 'V | null (multiple: V[])', description: 'Aktuální hodnota. V se odvodí z options.' },
+  { name: 'onChange', type: '(value: V) => void', description: 'Při změně výběru. S clearable: (value: V | null), s multiple: (value: V[]).' },
   { name: 'multiple', type: 'boolean', defaultValue: 'false', description: 'Povolí vícenásobný výběr.' },
   { name: 'searchable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí vyhledávací pole v dropdown.' },
-  { name: 'clearable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí tlačítko pro vymazání výběru.' },
+  { name: 'clearable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí tlačítko pro vymazání výběru (onChange pak může dostat null).' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže interakci.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí spinner místo šipky.' },
   { name: 'error', type: 'boolean | string', defaultValue: 'false', description: 'Chybový stav nebo zpráva.' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset shodný s Input / DatePicker / Combobox.' },
   { name: 'placeholder', type: 'string', defaultValue: "'Vyberte…'", description: 'Zástupný text.' },
   { name: 'maxDropdownHeight', type: 'number', defaultValue: '240', description: 'Maximální výška dropdown v px.' },
+  { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Voláno při otevření / zavření dropdownu.' },
+  { name: 'id', type: 'string', description: 'id triggeru pro label htmlFor. Automaticky generováno.' },
+  { name: 'ref', type: 'Ref<HTMLDivElement>', description: 'Forwardovaný ref na trigger: ref.current.focus().' },
   { name: 'onSearch', type: '(query: string) => Promise<SelectOption[]>', description: 'Async server-side vyhledávání.' },
   { name: 'creatable', type: 'boolean', defaultValue: 'false', description: 'Povolí uživateli vytvořit novou hodnotu.' },
   { name: 'onCreateOption', type: '(label: string) => void', description: 'Callback při vytvoření nové hodnoty.' },
@@ -75,6 +82,69 @@ const propDefs: PropDef[] = [
   { name: 'renderOption', type: '(option, selected) => ReactNode', description: 'Vlastní renderování položky v seznamu.' },
   { name: 'renderValue', type: '(option) => ReactNode', description: 'Vlastní renderování vybrané hodnoty.' },
 ];
+
+const monthOptions = [
+  { label: 'Jaro', options: [{ value: 3, label: 'Březen' }, { value: 4, label: 'Duben' }, { value: 5, label: 'Květen' }] },
+  { label: 'Léto', options: [{ value: 6, label: 'Červen' }, { value: 7, label: 'Červenec' }, { value: 8, label: 'Srpen' }] },
+  { label: 'Podzim', options: [{ value: 9, label: 'Září' }, { value: 10, label: 'Říjen' }, { value: 11, label: 'Listopad' }] },
+];
+
+const GroupsDemo: React.FC = () => {
+  const [month, setMonth] = useState<number | null>(6);
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16 }}>
+      <div style={{ width: 240 }}>
+        <Select label="Měsíc" options={monthOptions} value={month} onChange={setMonth} clearable searchable />
+      </div>
+      <span style={{ fontSize: 13, opacity: 0.7, paddingBottom: 10 }}>value: {month === null ? 'null' : `${month} (${typeof month})`}</span>
+    </div>
+  );
+};
+
+const actionOptions = [
+  { value: 'token', label: 'vydal pomocníkovi token na klon repozitáře' },
+  { value: 'revoke', label: 'odebral uznání instalaci GitHub App' },
+  { value: 'register', label: 'zaregistroval novou doménu do routeru' },
+  { value: 'deploy', label: 'nasadil verzi do produkčního prostředí' },
+];
+
+const LongLabelsDemo: React.FC = () => {
+  const [v, setV] = useState<string | null>(null);
+  return (
+    <div style={{ width: 180 }}>
+      <Select label="Akce" placeholder="Filtr akce" options={actionOptions} value={v} onChange={setV} clearable />
+    </div>
+  );
+};
+
+const SizesDemo: React.FC = () => {
+  const [a, setA] = useState<string | null>(null);
+  const [b, setB] = useState<string | null>(null);
+  const [c, setC] = useState<string | null>(null);
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+      <Input size="sm" label="Input sm" placeholder="Hledat" />
+      <div style={{ width: 160 }}><Select size="sm" label="Select sm" options={demoOptions} value={a} onChange={setA} /></div>
+      <div style={{ width: 160 }}><Select size="md" label="Select md" options={demoOptions} value={b} onChange={setB} /></div>
+      <div style={{ width: 160 }}><Select size="lg" label="Select lg" options={demoOptions} value={c} onChange={setC} /></div>
+    </div>
+  );
+};
+
+const RefDemo: React.FC = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [v, setV] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+      <div style={{ width: 200 }}>
+        <Select ref={ref} label="Framework" options={demoOptions} value={v} onChange={setV} onOpenChange={setOpen} />
+      </div>
+      <Button variant="outline" onClick={() => ref.current?.focus()}>Fokus přes ref</Button>
+      <span style={{ fontSize: 13, opacity: 0.7, paddingBottom: 10 }}>onOpenChange: {String(open)}</span>
+    </div>
+  );
+};
 
 export const SelectPage: React.FC = () => (
   <PageLayout>
@@ -84,7 +154,7 @@ export const SelectPage: React.FC = () => (
     <Playground
       controls={controls}
       render={(props) => (
-        <SelectDemo label={props.label} searchable={props.searchable as boolean} clearable={props.clearable as boolean} multiple={props.multiple as boolean} disabled={props.disabled as boolean} loading={props.loading as boolean} error={props.error as boolean} creatable={props.creatable as boolean} chipDisplay={props.chipDisplay as string} />
+        <SelectDemo size={props.size} label={props.label} searchable={props.searchable as boolean} clearable={props.clearable as boolean} multiple={props.multiple as boolean} disabled={props.disabled as boolean} loading={props.loading as boolean} error={props.error as boolean} creatable={props.creatable as boolean} chipDisplay={props.chipDisplay as string} />
       )}
     />
 
@@ -96,15 +166,49 @@ export const SelectPage: React.FC = () => (
       <Select options={demoOptions} searchable placeholder="Hledat..." />
     </VariantShowcase>
 
+    <H2>Velikosti</H2>
+    <VariantShowcase label="size sm / md / lg - stejná výška jako Input se stejným size">
+      <SizesDemo />
+    </VariantShowcase>
+
+    <H2>Skupiny a číselné hodnoty</H2>
+    <Paragraph>
+      Položky lze seskupit objektem <code>{'{ label, options }'}</code>. Hodnoty mohou být <code>number</code>,
+      typ <code>onChange</code> se odvodí z <code>options</code> a z <code>multiple</code> / <code>clearable</code>.
+    </Paragraph>
+    <VariantShowcase label="Optgroupy + value: number | null">
+      <GroupsDemo />
+    </VariantShowcase>
+    <CodeBlock>{`<Select
+  options={[
+    { label: 'Jaro', options: [{ value: 3, label: 'Březen' }, { value: 4, label: 'Duben' }] },
+    { label: 'Léto', options: [{ value: 6, label: 'Červen' }] },
+  ]}
+  value={month}                 // number | null
+  onChange={setMonth}           // (value: number | null) => void  (clearable)
+  clearable
+/>`}</CodeBlock>
+
+    <H2>Dlouhé popisky</H2>
+    <Paragraph>Seznam roste do obsahu (min. šířka = šířka pole, max. = viewport) a dlouhé popisky se zalamují místo utnutí.</Paragraph>
+    <VariantShowcase label="Úzké pole v řádkovém filtru">
+      <LongLabelsDemo />
+    </VariantShowcase>
+
+    <H2>Ref a stav dropdownu</H2>
+    <VariantShowcase label="forwardRef na trigger + onOpenChange">
+      <RefDemo />
+    </VariantShowcase>
+
     <H2>Creatable</H2>
-    <VariantShowcase label="Uživatel může vytvořit vlastní hodnotu — searchable + multiple + creatable">
+    <VariantShowcase label="Uživatel může vytvořit vlastní hodnotu - searchable + multiple + creatable">
       <div style={{ width: 320 }}>
         <Select options={demoOptions} searchable multiple creatable placeholder="Vyberte nebo vytvořte..." />
       </div>
     </VariantShowcase>
 
     <H2>Custom renderOption</H2>
-    <VariantShowcase label="Vlastní renderování položky — barevná tečka + label">
+    <VariantShowcase label="Vlastní renderování položky - barevná tečka + label (renderOption nahrazuje celý řádek včetně fajfky)">
       <div style={{ width: 320 }}>
         <Select
           options={colorOptions}

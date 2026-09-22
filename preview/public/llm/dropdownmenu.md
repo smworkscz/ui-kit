@@ -4,7 +4,7 @@ category: Navigation
 
 # DropdownMenu
 
-Dropdown action menu with keyboard navigation.
+Dropdown action menu with keyboard navigation, top/bottom positions, auto-flip and optional controlled state.
 
 **Import:** `import { DropdownMenu } from '@smworks-cz/ui-kit'`
 
@@ -12,9 +12,13 @@ Dropdown action menu with keyboard navigation.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `trigger` | `ReactNode` | — | Yes | Trigger element. |
-| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, onClick?, disabled?, danger?, divider?, category?, shortcut?, keepOpenOnClick?, subItems? }. |
-| `position` | `'bottom-left' | 'bottom-right'` | 'bottom-left' |  | Menu position. |
+| `trigger` | `ReactNode` | — | Yes | Trigger element. Its own onClick (even with stopPropagation) does not block opening. |
+| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, suffix?, shortcut? (ReactNode), onClick?, disabled?, danger?, divider?, category?, keepOpenOnClick?, subItems?, unstyled? }. |
+| `position` | `'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'` | 'bottom-left' |  | bottom-* opens below, top-* above; -left / -right = edge alignment. |
+| `autoFlip` | `boolean` | true |  | Flip to the other side when there is no room. |
+| `open` | `boolean` | — |  | Controlled open state. |
+| `defaultOpen` | `boolean` | false |  | Initial state for uncontrolled usage. |
+| `onOpenChange` | `(open: boolean) => void` | — |  | Called on open/close requests. |
 | `triggerOnRightClick` | `boolean` | false |  | Open on right-click instead of left. |
 
 ## Usage
@@ -31,13 +35,17 @@ Dropdown action menu with keyboard navigation.
   ]}
 />
 
-// ReactNode label without onClick — passive custom content (no padding, no hover, no close)
-// ReactNode label with onClick — clickable custom item (no padding, has hover, closes)
+// Badge next to a label, menu above a bottom tab bar
+<DropdownMenu position="top-right" trigger={<Avatar initials="JN" />} items={[
+  { label: 'Changelog', suffix: <Badge label="3" size="sm" variant="danger" />, onClick: openChangelog },
+  { unstyled: true, label: <UserCard /> },
+]} />
 ```
 
 ## Notes
 
-- label accepts ReactNode for custom content
-- ReactNode label without onClick: no padding, no hover, no close on click
-- ReactNode label with onClick: no padding, has hover, closes on click
+- label accepts ReactNode; it gets the same padding as text so it stays in the vertical grid
+- unstyled: true renders the label raw (no padding, hover or close) for fully custom rows
+- suffix renders on the right of the label (badge dot, count); shortcut is a ReactNode too
 - category: string renders an uppercase section header to group items
+- Escape closes only the menu when it is the topmost overlay

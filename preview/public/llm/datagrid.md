@@ -20,6 +20,7 @@ Advanced table with row selection, sticky header, and custom cell rendering.
 | `stickyHeader` | `boolean` | false |  | Sticky table header. |
 | `rowKey` | `string` | 'id' |  | Key for row identification. |
 | `onRowClick` | `(row: any) => void` | — |  | Row click callback. |
+| `bordered` | `boolean` | true |  | Border, radius and background. false = flush grid for use inside Card. |
 
 ## Usage
 

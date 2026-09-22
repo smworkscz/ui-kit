@@ -17,11 +17,15 @@ File upload with drag & drop zone, compact input-style, or primary button varian
 | `showFileList` | `boolean` | true |  | Show uploaded file list below component. |
 | `value` | `File[]` | — |  | Controlled file list. Pass [] to hide files (e.g. after processing upload elsewhere). |
 | `onFiles` | `(files: File[]) => void` | — |  | Callback with selected files. |
+| `onReject` | `(rejected: { file: File; reason: "size" | "duplicate" }[]) => void` | — |  | Files the kit rejected (over maxSize, duplicate in multiple). The rest of the batch is still accepted. |
 | `accept` | `string` | — |  | Allowed file types (e.g. 'image/*,.pdf'). |
 | `multiple` | `boolean` | false |  | Allow multiple files. |
-| `maxSize` | `number` | — |  | Max file size in bytes. |
+| `maxSize` | `number` | — |  | Max file size in bytes. Rejects only oversized files, not the whole batch. |
+| `dedupe` | `boolean` | true |  | In multiple mode skip files already in the list (name + size + lastModified). |
 | `disabled` | `boolean` | false |  | Disable upload. |
 | `label` | `string` | — |  | Label text. |
+| `helperText` | `string` | — |  | Helper text under the zone. |
+| `buttonLabel` | `string` | — |  | Button variant text (overrides the file name). |
 | `error` | `boolean | string` | — |  | Error state. |
 
 ## Usage

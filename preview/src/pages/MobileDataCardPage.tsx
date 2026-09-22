@@ -19,9 +19,7 @@ const demoColumns: MobileDataCardColumn[] = [
     key: 'status',
     header: 'Stav',
     render: (val: string) => (
-      <Badge variant={val === 'active' ? 'success' : 'default'}>
-        {val === 'active' ? 'Aktivní' : 'Neaktivní'}
-      </Badge>
+      <Badge variant={val === 'active' ? 'success' : 'neutral'} label={val === 'active' ? 'Aktivní' : 'Neaktivní'} size="sm" dot />
     ),
   },
 ];
@@ -94,8 +92,8 @@ const PlaygroundDemo: React.FC<{ selectable: boolean; loading: boolean; showActi
       onCardClick={(row) => alert(`Kliknuto na: ${row.name}`)}
       cardActions={showActions ? (row) => (
         <>
-          <Button size="sm" variant="ghost" onClick={() => alert(`Upravit: ${row.name}`)}>Upravit</Button>
-          <Button size="sm" variant="ghost" onClick={() => alert(`Smazat: ${row.name}`)}>Smazat</Button>
+          <Button size="sm" variant="secondary" onClick={() => alert(`Upravit: ${row.name}`)}>Upravit</Button>
+          <Button size="sm" variant="danger-outline" onClick={() => alert(`Smazat: ${row.name}`)}>Smazat</Button>
         </>
       ) : undefined}
       style={{ maxWidth: 420 }}

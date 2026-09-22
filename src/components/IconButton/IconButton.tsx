@@ -44,6 +44,8 @@ const tokens = {
     dangerBg: 'transparent',
     dangerHover: 'rgba(239,56,56,0.12)',
     dangerColor: '#EF3838',
+    activeBg: 'rgba(252,79,0,0.14)',
+    activeColor: '#FF6D2A',
   },
   light: {
     defaultBg: 'transparent',
@@ -59,6 +61,8 @@ const tokens = {
     dangerBg: 'transparent',
     dangerHover: 'rgba(239,56,56,0.08)',
     dangerColor: '#EF3838',
+    activeBg: 'rgba(252,79,0,0.1)',
+    activeColor: '#FC4F00',
   },
 } as const;
 
@@ -71,11 +75,12 @@ const sizeConfig = {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface IconButtonProps {
+export interface IconButtonProps
+  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'style' | 'className'> {
   /** Ikona. */
   icon: React.ReactNode;
   /** Callback při kliknutí. */
-  onClick?: (e: React.MouseEvent) => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   /** Povinný aria-label pro přístupnost. */
   label: string;
   /** Varianta. @default 'default' */
@@ -86,8 +91,16 @@ export interface IconButtonProps {
   disabled?: boolean;
   /** Zobrazí spinner. @default false */
   loading?: boolean;
+  /**
+   * Sepnutý stav (toggle v toolbaru — tučné písmo, filtr…). Zvýrazní pozadí
+   * a nastaví `aria-pressed`.
+   * @default false
+   */
+  active?: boolean;
   /** Automaticky obalí tooltipem. */
   tooltip?: string;
+  /** Typ nativního tlačítka. @default 'button' */
+  type?: 'button' | 'submit' | 'reset';
   /** Další inline styly. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída. */
@@ -100,15 +113,17 @@ export interface IconButtonProps {
  * Čtvercové tlačítko pro ikonu.
  *
  * Optimalizované pro akce bez textu — klikací plocha je čtvercová,
- * varianta a velikost se řídí samostatně.
+ * varianta a velikost se řídí samostatně. Forwarduje `ref` a propouští
+ * nativní atributy (`type`, `title`, `aria-*`, `data-*`, `form`…).
  *
  * @example
  * ```tsx
  * <IconButton icon={<TrashIcon />} label="Smazat" variant="danger" onClick={handleDelete} />
  * <IconButton icon={<PencilIcon />} label="Upravit" tooltip="Upravit záznam" />
+ * <IconButton icon={<TextBIcon />} label="Tučně" active={isBold} onClick={toggleBold} />
  * ```
  */
-export const IconButton: React.FC<IconButtonProps> = ({
+export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
   icon,
   onClick,
   label,
@@ -116,10 +131,15 @@ export const IconButton: React.FC<IconButtonProps> = ({
   size = 'md',
   disabled = false,
   loading = false,
+  active = false,
   tooltip,
+  type = 'button',
   style,
   className,
-}) => {
+  onMouseEnter,
+  onMouseLeave,
+  ...rest
+}, ref) => {
   const theme = useTheme();
   const t = tokens[theme];
   const sc = sizeConfig[size];
@@ -134,13 +154,16 @@ export const IconButton: React.FC<IconButtonProps> = ({
 
   const btn = (
     <button
-      type="button"
+      ref={ref}
+      type={type}
       aria-label={label}
+      aria-pressed={active || undefined}
       disabled={disabled || loading}
       onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={(e) => { setHovered(true); onMouseEnter?.(e); }}
+      onMouseLeave={(e) => { setHovered(false); onMouseLeave?.(e); }}
       className={className}
+      {...rest}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -148,8 +171,8 @@ export const IconButton: React.FC<IconButtonProps> = ({
         width: sc.size,
         height: sc.size,
         borderRadius: sc.radius,
-        backgroundColor: variantStyles.bg,
-        color: variantStyles.color,
+        backgroundColor: active && variant !== 'danger' ? t.activeBg : variantStyles.bg,
+        color: active && variant !== 'danger' ? t.activeColor : variantStyles.color,
         border: variantStyles.border,
         cursor: disabled || loading ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.4 : 1,
@@ -169,6 +192,6 @@ export const IconButton: React.FC<IconButtonProps> = ({
     return <Tooltip content={tooltip}>{btn}</Tooltip>;
   }
   return btn;
-};
+});
 
 IconButton.displayName = 'IconButton';

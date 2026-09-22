@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
+import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { createPortal } from 'react-dom';
 import {
   MagnifyingGlass as MagnifyingGlassIcon,
@@ -7,6 +8,10 @@ import {
   X as XIcon,
 } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
+import { assignRef } from '../../utils/refs';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
 
@@ -99,31 +104,37 @@ const sizeConfig = {
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type ComboboxSize = 'sm' | 'md' | 'lg';
+export type ComboboxValue = string | number;
 
-export interface ComboboxOption {
+export interface ComboboxOption<V = string> {
   /** Unikátní hodnota položky. */
-  value: string;
+  value: V;
   /** Zobrazovaný popisek. Pokud chybí, použije se `value`. */
   label?: string;
+  /** Libovolná další pole pro `renderOption` / `filterOption`. */
+  [key: string]: unknown;
 }
 
-export interface ComboboxProps {
+export type ComboboxFilter<V = string> = (input: string, option: ComboboxOption<V>) => boolean;
+
+interface ComboboxBaseProps<V> {
   /** Dostupné položky k výběru. */
-  options: ComboboxOption[];
+  options: ComboboxOption<V>[];
   /**
-   * Aktuální vybraná hodnota.
-   * - Jednoduchý výběr: `string`
-   * - Vícenásobný výběr: `string[]`
+   * Callback volaný při každé změně textu v poli — jak od uživatele, tak když
+   * kit text sám resetuje (blur, outside-click, výběr). Vhodné pro asynchronní filtrování.
    */
-  value: string | string[];
-  /**
-   * Callback volaný při výběru položky.
-   * - Jednoduchý výběr: `(value: string) => void`
-   * - Vícenásobný výběr: `(value: string[]) => void`
-   */
-  onChange: (value: any) => void;
-  /** Callback volaný při změně textu ve vyhledávacím poli. Vhodné pro asynchronní filtrování. */
   onInputChange?: (input: string) => void;
+  /**
+   * Klientský filtr položek podle napsaného textu.
+   * - `true` — filtruje podle `label` (case-insensitive `includes`), výchozí
+   * - `false` — žádný klientský filtr (server-side search přes `onInputChange`)
+   * - funkce `(input, option) => boolean` — vlastní filtr
+   * Filtr se uplatní až po prvním reálném stisku klávesy od otevření;
+   * text vybrané položky předvyplněný v poli se za filtr nepovažuje.
+   * @default true
+   */
+  filterOption?: boolean | ComboboxFilter<V>;
   /** Zástupný text zobrazený při prázdném poli. */
   placeholder?: string;
   /** Popisek zobrazený nad polem. Stylizován velkými písmeny dle SM-UI design systému. */
@@ -132,18 +143,14 @@ export interface ComboboxProps {
   error?: boolean | string;
   /** Zakáže celou komponentu. */
   disabled?: boolean;
-  /** Zobrazí spinner místo ikony vyhledávání. Vhodné při načítání položek. */
+  /** Zobrazí spinner místo ikony vyhledávání. Pole zůstává editovatelné. */
   loading?: boolean;
-  /** Umožní vybrat více položek najednou. @default false */
-  multiple?: boolean;
-  /** Zobrazí tlačítko pro vymazání výběru. @default false */
-  clearable?: boolean;
   /** Voláno při otevření/zavření dropdownu. */
   onOpenChange?: (open: boolean) => void;
   /** Voláno při výběru položky. */
-  onSelect?: (value: string, option: ComboboxOption) => void;
+  onSelect?: (value: V, option: ComboboxOption<V>) => void;
   /** Voláno při odebrání položky (multiple). */
-  onDeselect?: (value: string, option: ComboboxOption) => void;
+  onDeselect?: (value: V, option: ComboboxOption<V>) => void;
   /** Voláno při vymazání výběru (clearable). */
   onClear?: () => void;
   /** Voláno při focus. */
@@ -155,7 +162,7 @@ export interface ComboboxProps {
   /** Callback volaný při vytvoření vlastní hodnoty (Enter při `allowCustom`). */
   onCreate?: (value: string) => void;
   /** Vlastní renderování položky v seznamu. */
-  renderOption?: (option: { value: string; label?: string }, highlighted: boolean) => React.ReactNode;
+  renderOption?: (option: ComboboxOption<V>, highlighted: boolean) => React.ReactNode;
   /**
    * Obsah zobrazený když žádné výsledky neodpovídají.
    * Může být ReactNode nebo funkce `(close: () => void) => ReactNode`
@@ -174,48 +181,71 @@ export interface ComboboxProps {
    * @default 'md'
    */
   size?: ComboboxSize;
+  /** `id` nativního inputu. Automaticky generováno, pokud chybí. */
+  id?: string;
   /** Další inline styly pro obalový `<div>`. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro obalový `<div>`. */
   className?: string;
 }
 
+// `null` přichází jen z tlačítka vymazání, proto je v typu jen s `clearable`.
+// `onChange={setValue}` s `useState<string>` se tak kompiluje beze změny.
+export interface ComboboxSingleProps<V = string> extends ComboboxBaseProps<V> {
+  /** Jednoduchý výběr (výchozí). */
+  multiple?: false;
+  /** Bez tlačítka pro vymazání (výchozí). */
+  clearable?: false;
+  /** Aktuální vybraná hodnota. */
+  value: NoInfer<V> | null;
+  /** Callback volaný při výběru položky. */
+  onChange(value: NoInfer<V>): void;
+}
+
+export interface ComboboxSingleClearableProps<V = string> extends ComboboxBaseProps<V> {
+  /** Jednoduchý výběr (výchozí). */
+  multiple?: false;
+  /** Zobrazí tlačítko pro vymazání výběru — `onChange` pak může dostat `null`. */
+  clearable: true;
+  /** Aktuální vybraná hodnota. */
+  value: NoInfer<V> | null;
+  /** Callback volaný při výběru položky (`null` po vymazání). */
+  onChange(value: NoInfer<V> | null): void;
+}
+
+export interface ComboboxMultipleProps<V = string> extends ComboboxBaseProps<V> {
+  /** Umožní vybrat více položek najednou. */
+  multiple: true;
+  /** Zobrazí tlačítko pro vymazání výběru. @default false */
+  clearable?: boolean;
+  /** Aktuální vybrané hodnoty. */
+  value: NoInfer<V>[];
+  /** Callback volaný při změně výběru. */
+  onChange(value: NoInfer<V>[]): void;
+}
+
+export type ComboboxProps<V = string> =
+  | ComboboxSingleProps<V>
+  | ComboboxSingleClearableProps<V>
+  | ComboboxMultipleProps<V>;
+
+interface ComboboxInternalProps extends ComboboxBaseProps<ComboboxValue> {
+  multiple?: boolean;
+  clearable?: boolean;
+  value: ComboboxValue | ComboboxValue[] | null;
+  onChange: (value: any) => void;
+}
+
 // ─── Combobox ────────────────────────────────────────────────────────────────
 
-/**
- * Kombinované vyhledávací pole se seznamem dle SM-UI design systému.
- *
- * Uživatel zadává text pro filtrování položek. Dropdown se vykresluje
- * přes React portál. Podporuje navigaci klávesami, vlastní hodnoty,
- * vícenásobný výběr a asynchronní filtrování přes `onInputChange`.
- *
- * @example
- * ```tsx
- * // Jednoduchý výběr
- * <Combobox
- *   options={[{ value: 'cz', label: 'Česko' }, { value: 'sk', label: 'Slovensko' }]}
- *   value={zeme}
- *   onChange={setZeme}
- *   placeholder="Hledat zemi…"
- * />
- *
- * // Vícenásobný výběr
- * <Combobox
- *   multiple
- *   options={options}
- *   value={selectedCountries}
- *   onChange={setSelectedCountries}
- *   placeholder="Vyberte země…"
- * />
- * ```
- */
-export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
+const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
   (
     {
       options,
       value,
       onChange,
       onInputChange,
+      filterOption = true,
       placeholder = 'Hledat…',
       label,
       error,
@@ -235,6 +265,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       notFoundContent,
       footer,
       size = 'md',
+      id,
       style,
       className,
     },
@@ -243,38 +274,56 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     const theme = useTheme();
     const t = tokens[theme];
     const autoId = useId();
-    const inputId = autoId;
+    const inputId = id ?? autoId;
     const sc = sizeConfig[size];
+    const reducedMotion = useReducedMotion();
+    const duration = reducedMotion ? 0 : ANIM_DURATION;
+
+    ensurePlaceholderStyle();
 
     const triggerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
+    const openRef = useRef(false);
 
     const [open, setOpen] = useState(false);
     const [visible, setVisible] = useState(false);
     const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
-    const [inputValue, setInputValue] = useState('');
+    const [inputValue, setInputValueState] = useState('');
+    // Uživatel od otevření něco napsal — teprve pak se text bere jako filtr
+    const [userTyped, setUserTyped] = useState(false);
     const [highlightIndex, setHighlightIndex] = useState(-1);
     const [focused, setFocused] = useState(false);
     const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number; openAbove: boolean }>({ top: 0, left: 0, width: 0, openAbove: false });
 
-    const isDisabled = disabled || loading;
+    const isDisabled = disabled;
     const hasError = Boolean(error);
     const errorMessage = typeof error === 'string' ? error : undefined;
     const showClear = clearable && !isDisabled;
 
+    // Každá změna textu inputu (i interní reset) notifikuje konzumenta
+    const onInputChangeRef = useRef(onInputChange);
+    onInputChangeRef.current = onInputChange;
+    const setInputValue = useCallback((next: string, fromUser = false) => {
+      setInputValueState((prev) => {
+        if (prev !== next && !fromUser) onInputChangeRef.current?.(next);
+        return next;
+      });
+    }, []);
+
     // ── Derived selected values ──────────────────────────────────────────
 
-    const selectedValues: string[] = multiple
-      ? (Array.isArray(value) ? value : value ? [value] : [])
-      : (typeof value === 'string' && value ? [value] : []);
+    const selectedValues: ComboboxValue[] = multiple
+      ? (Array.isArray(value) ? value : value != null && value !== '' ? [value as ComboboxValue] : [])
+      : (value != null && value !== '' ? [value as ComboboxValue] : []);
 
-    const isSelected = (optValue: string) => selectedValues.includes(optValue);
+    const isSelected = (optValue: ComboboxValue) => selectedValues.includes(optValue);
 
-    const getLabel = (optValue: string) => {
-      const opt = options.find((o) => o.value === optValue);
-      return opt ? (opt.label ?? opt.value) : optValue;
+    const findOption = (optValue: ComboboxValue) => options.find((o) => o.value === optValue);
+    const getLabel = (optValue: ComboboxValue) => {
+      const opt = findOption(optValue);
+      return opt ? (opt.label ?? String(opt.value)) : String(optValue);
     };
 
     // ── Sync input value with selected value (single mode only) ─────────
@@ -282,25 +331,32 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     useEffect(() => {
       if (multiple) return;
       if (!focused) {
-        const selectedOpt = options.find((o) => o.value === value);
-        setInputValue(selectedOpt ? (selectedOpt.label ?? selectedOpt.value) : (typeof value === 'string' ? value : '') || '');
+        const selectedOpt = findOption(value as ComboboxValue);
+        setInputValue(selectedOpt ? (selectedOpt.label ?? String(selectedOpt.value)) : (value != null && value !== '' ? String(value) : ''));
       }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [value, options, focused, multiple]);
 
     // ── Filtered options ─────────────────────────────────────────────────
 
-    const filteredOptions = inputValue
+    const applyFilter = userTyped && inputValue && filterOption !== false;
+    const filteredOptions = applyFilter
       ? options.filter((o) =>
-          (o.label ?? o.value).toLowerCase().includes(inputValue.toLowerCase())
+          typeof filterOption === 'function'
+            ? filterOption(inputValue, o)
+            : (o.label ?? String(o.value)).toLowerCase().includes(inputValue.toLowerCase())
         )
       : options;
 
     // ── Open / close ─────────────────────────────────────────────────────
 
     const doOpen = useCallback(() => {
+      if (openRef.current) return;
+      openRef.current = true;
       setOpen(true);
       setVisible(true);
       setAnimState('opening');
+      setUserTyped(false);
       onOpenChange?.(true);
       requestAnimationFrame(() => {
         requestAnimationFrame(() => setAnimState('open'));
@@ -308,15 +364,24 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     }, [onOpenChange]);
 
     const doClose = useCallback(() => {
+      if (!openRef.current) return;
+      openRef.current = false;
       setOpen(false);
       setAnimState('closing');
       onOpenChange?.(false);
       const timer = setTimeout(() => {
         setVisible(false);
         setAnimState('idle');
-      }, ANIM_DURATION);
+      }, duration);
       return () => clearTimeout(timer);
-    }, [onOpenChange]);
+    }, [onOpenChange, duration]);
+
+    const { zIndex, contextValue, contains } = useOverlay({
+      open,
+      kind: 'popover',
+      onEscape: doClose,
+      getNodes: () => [triggerRef.current, dropdownRef.current],
+    });
 
     // ── Position dropdown ────────────────────────────────────────────────
 
@@ -335,7 +400,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       });
     }, []);
 
-    useEffect(() => {
+    useIsomorphicLayoutEffect(() => {
       if (!visible) return;
       updatePosition();
       window.addEventListener('scroll', updatePosition, true);
@@ -351,22 +416,19 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     useEffect(() => {
       if (!open) return;
       const handler = (e: MouseEvent) => {
-        const target = e.target as Node;
-        if (!triggerRef.current?.contains(target) && !dropdownRef.current?.contains(target)) {
-          doClose();
-          if (multiple) {
-            setInputValue('');
-          } else {
-            const selectedOpt = options.find((o) => o.value === value);
-            if (!allowCustom) {
-              setInputValue(selectedOpt ? (selectedOpt.label ?? selectedOpt.value) : '');
-            }
-          }
+        if (contains(e.target)) return;
+        doClose();
+        if (multiple) {
+          setInputValue('');
+        } else if (!allowCustom) {
+          const selectedOpt = findOption(value as ComboboxValue);
+          setInputValue(selectedOpt ? (selectedOpt.label ?? String(selectedOpt.value)) : '');
         }
       };
       document.addEventListener('mousedown', handler);
       return () => document.removeEventListener('mousedown', handler);
-    }, [open, doClose, value, options, allowCustom, multiple]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, doClose, value, options, allowCustom, multiple, contains]);
 
     // ── Scroll highlighted into view ─────────────────────────────────────
 
@@ -381,15 +443,16 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
 
     const handleInputChangeInternal = (e: React.ChangeEvent<HTMLInputElement>) => {
       const val = e.target.value;
-      setInputValue(val);
+      setInputValue(val, true);
+      setUserTyped(true);
       onInputChange?.(val);
       setHighlightIndex(0);
       if (!open) doOpen();
     };
 
     const selectOption = useCallback(
-      (optValue: string) => {
-        const opt = options.find((o) => o.value === optValue) || { value: optValue };
+      (optValue: ComboboxValue) => {
+        const opt = findOption(optValue) || { value: optValue };
         if (multiple) {
           if (isSelected(optValue)) {
             const next = selectedValues.filter((v) => v !== optValue);
@@ -401,11 +464,12 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
             onSelect?.(optValue, opt);
           }
           setInputValue('');
+          setUserTyped(false);
           // Keep dropdown open in multi mode
         } else {
           onChange(optValue);
           onSelect?.(optValue, opt);
-          setInputValue(opt.label ?? opt.value);
+          setInputValue(opt.label ?? String(opt.value));
           doClose();
         }
       },
@@ -414,24 +478,26 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     );
 
     const removeTag = useCallback(
-      (optValue: string) => {
+      (optValue: ComboboxValue) => {
         if (!multiple) return;
-        const opt = options.find((o) => o.value === optValue) || { value: optValue };
+        const opt = findOption(optValue) || { value: optValue };
         const next = selectedValues.filter((v) => v !== optValue);
         onChange(next);
         onDeselect?.(optValue, opt);
       },
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       [multiple, selectedValues, onChange, options, onDeselect]
     );
 
     const handleClear = useCallback(
       (e: React.MouseEvent) => {
         e.stopPropagation();
-        onChange(multiple ? [] : '');
+        onChange(multiple ? [] : null);
         setInputValue('');
+        setUserTyped(false);
         onClear?.();
       },
-      [multiple, onChange, onClear]
+      [multiple, onChange, onClear, setInputValue]
     );
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -475,7 +541,10 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
           }
           break;
         case 'Escape':
-          doClose();
+          if (open) {
+            e.preventDefault();
+            doClose();
+          }
           break;
         case 'Tab':
           if (open) doClose();
@@ -515,7 +584,9 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       const slideIn = above ? 'translateY(8px)' : 'translateY(-8px)';
       const slideOut = above ? 'translateY(6px)' : 'translateY(-6px)';
       const base: React.CSSProperties = {
-        transition: `opacity ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+        transition: duration
+          ? `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1)`
+          : 'none',
       };
       if (animState === 'opening' || animState === 'idle') {
         return { ...base, opacity: 0, transform: `${slideIn} scale(0.97)` };
@@ -556,6 +627,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       lineHeight: 'normal',
       color: t.text,
       cursor: isDisabled ? 'not-allowed' : 'text',
+      ...placeholderVar(t.placeholder),
     };
 
     const labelStyle: React.CSSProperties = {
@@ -573,6 +645,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
 
     const dropdown = visible
       ? createPortal(
+          <OverlayContext.Provider value={contextValue}>
           <div
             ref={dropdownRef}
             style={{
@@ -589,7 +662,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                 : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
-              zIndex: 'var(--sm-ui-z-popover, 99999)',
+              zIndex,
               overflow: 'hidden',
               boxSizing: 'border-box',
               transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',
@@ -631,7 +704,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
 
                 return (
                   <div
-                    key={opt.value}
+                    key={String(opt.value)}
                     role="option"
                     aria-selected={selected}
                     style={{
@@ -665,7 +738,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                     ) : (
                       <>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {opt.label ?? opt.value}
+                          {opt.label ?? String(opt.value)}
                         </span>
                         {selected && <CheckIcon size={16} color={t.optionSelectedText} />}
                       </>
@@ -682,7 +755,8 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                 {typeof footer === 'function' ? footer(doClose) : footer}
               </div>
             )}
-          </div>,
+          </div>
+          </OverlayContext.Provider>,
           document.body
         )
       : null;
@@ -708,7 +782,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
             {/* Multi-select tags */}
             {multiple && selectedValues.map((v) => (
               <span
-                key={v}
+                key={String(v)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -746,11 +820,14 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
             <input
               ref={(node) => {
                 (inputRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
-                if (typeof ref === 'function') ref(node);
-                else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
+                assignRef(ref, node);
               }}
               id={inputId}
               type="text"
+              role="combobox"
+              aria-expanded={open}
+              aria-autocomplete="list"
+              className={PLACEHOLDER_CLASS}
               value={inputValue}
               onChange={handleInputChangeInternal}
               onFocus={handleFocus}
@@ -758,7 +835,6 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
               onKeyDown={handleKeyDown}
               placeholder={multiple && selectedValues.length > 0 ? '' : placeholder}
               disabled={disabled}
-              readOnly={loading}
               style={nativeStyle}
             />
           </div>
@@ -798,5 +874,37 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     );
   }
 );
+
+ComboboxInner.displayName = 'Combobox';
+
+/**
+ * Kombinované vyhledávací pole se seznamem dle SM-UI design systému.
+ *
+ * Uživatel zadává text pro filtrování položek. Dropdown se vykresluje
+ * přes React portál. Podporuje navigaci klávesami, vlastní hodnoty,
+ * vícenásobný výběr a asynchronní filtrování přes `onInputChange`
+ * (s `filterOption={false}` kit klientský filtr vypne). Hodnoty mohou být
+ * `string` i `number`; typ `onChange` je odvozený z `multiple`.
+ *
+ * @example
+ * ```tsx
+ * // Jednoduchý výběr
+ * <Combobox
+ *   options={[{ value: 'cz', label: 'Česko' }, { value: 'sk', label: 'Slovensko' }]}
+ *   value={zeme}
+ *   onChange={setZeme}
+ *   placeholder="Hledat zemi…"
+ * />
+ *
+ * // Server-side search bez klientského filtru
+ * <Combobox options={results} value={op} onChange={setOp} onInputChange={search} filterOption={false} loading={loading} />
+ *
+ * // Vícenásobný výběr
+ * <Combobox multiple options={options} value={selected} onChange={setSelected} />
+ * ```
+ */
+export const Combobox = ComboboxInner as unknown as (<V = string>(
+  props: ComboboxProps<V> & React.RefAttributes<HTMLInputElement>,
+) => React.ReactElement | null) & { displayName?: string };
 
 Combobox.displayName = 'Combobox';

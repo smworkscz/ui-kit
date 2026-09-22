@@ -12,8 +12,9 @@ Breadcrumb navigation showing page hierarchy.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `items` | `{ label: string; href?: string }[]` | — | Yes | Navigation items. |
+| `items` | `{ label: string; href?: string; onClick?; icon? }[]` | — | Yes | Navigation items. Items without href render as a <button> (no href="#"). |
 | `separator` | `ReactNode` | '/' |  | Separator between items. |
+| `linkComponent` | `ElementType` | 'a' |  | Component used for items with href (Inertia / react-router Link). Receives href, onClick, style, children. |
 
 ## Usage
 
@@ -23,4 +24,7 @@ Breadcrumb navigation showing page hierarchy.
   { label: 'Projects', href: '/projects' },
   { label: 'Current' },
 ]} />
+
+// Client-side router
+<Breadcrumb linkComponent={Link} items={items} />
 ```

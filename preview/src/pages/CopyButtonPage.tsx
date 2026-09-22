@@ -28,14 +28,14 @@ const CopyWithToast: React.FC<{ text: string; variant?: 'icon' | 'button'; size?
   size = 'md',
   label,
 }) => {
-  const toast = useToast();
+  const { toast } = useToast();
   return (
     <CopyButton
       text={text}
       variant={variant}
       size={size}
       label={label}
-      onCopy={() => toast.success('Zkopírováno do schránky')}
+      onCopy={() => toast({ variant: 'success', title: 'Zkopírováno do schránky' })}
     />
   );
 };

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Eyedropper as EyedropperIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -154,6 +155,13 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
     return () => clearTimeout(timer);
   }, []);
 
+  const { zIndex, contextValue, contains } = useOverlay({
+    open,
+    kind: 'popover',
+    onEscape: doClose,
+    getNodes: () => [triggerRef.current, popoverRef.current],
+  });
+
   // ── Position popover ───────────────────────────────────────────────
 
   const updatePosition = useCallback(() => {
@@ -185,14 +193,11 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!triggerRef.current?.contains(target) && !popoverRef.current?.contains(target)) {
-        doClose();
-      }
+      if (!contains(e.target)) doClose();
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, doClose]);
+  }, [open, doClose, contains]);
 
   // ── Handlers ───────────────────────────────────────────────────────
 
@@ -279,6 +284,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
 
   const popover = visible
     ? createPortal(
+        <OverlayContext.Provider value={contextValue}>
         <div
           ref={popoverRef}
           style={{
@@ -294,7 +300,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
               : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 'var(--sm-ui-z-popover, 99999)',
+            zIndex,
             padding: '12px',
             boxSizing: 'border-box',
             transformOrigin: popoverPos.openAbove ? 'bottom left' : 'top left',
@@ -331,7 +337,8 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
               />
             ))}
           </div>
-        </div>,
+        </div>
+        </OverlayContext.Provider>,
         document.body
       )
     : null;

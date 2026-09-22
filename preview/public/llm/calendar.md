@@ -24,12 +24,14 @@ Calendar with compact (date-picker with event dots) and full-size (month grid wi
 | `initialDate` | `Date` | — |  | Initial navigation date. |
 | `minDate` | `Date` | — |  | Minimum selectable date. |
 | `maxDate` | `Date` | — |  | Maximum selectable date. |
+| `size` | `'sm' | 'md'` | 'md' |  | Compact calendar size: sm = 28px cells (popovers, narrow columns), md = 36px. |
 
 ## Usage
 
 ```tsx
 // Compact
 <Calendar value={date} onChange={setDate} events={events} />
+<Calendar size="sm" value={date} onChange={setDate} />
 
 // Full-size with event bars
 <Calendar fullSize events={events} onEventClick={(ev) => console.log(ev)} />

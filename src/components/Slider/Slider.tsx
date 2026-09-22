@@ -39,8 +39,13 @@ export type SliderSize = 'sm' | 'md' | 'lg';
 export interface SliderProps {
   /** Aktuální hodnota. Při `range` je to `[number, number]`. */
   value: number | [number, number];
-  /** Callback volaný při změně hodnoty. */
+  /** Callback volaný při změně hodnoty (během tažení na každý krok). */
   onChange?: (value: number | [number, number]) => void;
+  /**
+   * Voláno jednou po dokončení tažení (uvolnění myši) s finální hodnotou.
+   * Vhodné pro uložení / request bez debounce.
+   */
+  onChangeEnd?: (value: number | [number, number]) => void;
   /**
    * Minimální hodnota.
    * @default 0
@@ -103,11 +108,13 @@ function snapToStep(val: number, min: number, step: number) {
  * ```tsx
  * <Slider label="Hlasitost" value={volume} onChange={setVolume} showValue />
  * <Slider range value={[20, 80]} onChange={setRange} label="Cenový rozsah" />
+ * <Slider value={density} onChange={setDensity} onChangeEnd={savePreference} />
  * ```
  */
 export const Slider: React.FC<SliderProps> = ({
   value,
   onChange,
+  onChangeEnd,
   min = 0,
   max = 100,
   step = 1,
@@ -125,6 +132,8 @@ export const Slider: React.FC<SliderProps> = ({
   const id = useId();
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingThumb = useRef<'start' | 'end' | null>(null);
+  const lastValueRef = useRef<number | [number, number]>(value);
+  lastValueRef.current = value;
 
   const rangeValue = range
     ? (value as [number, number])
@@ -152,6 +161,7 @@ export const Slider: React.FC<SliderProps> = ({
       e.preventDefault();
       const val = getValueFromEvent(e.clientX);
 
+      let latest: number | [number, number];
       if (range) {
         const rv = value as [number, number];
         const distStart = Math.abs(val - rv[0]);
@@ -160,22 +170,25 @@ export const Slider: React.FC<SliderProps> = ({
         draggingThumb.current = which;
         const next: [number, number] =
           which === 'start' ? [Math.min(val, rv[1]), rv[1]] : [rv[0], Math.max(val, rv[0])];
+        latest = next;
         onChange?.(next);
       } else {
         draggingThumb.current = 'end';
+        latest = val;
         onChange?.(val);
       }
 
       const handleMouseMove = (ev: MouseEvent) => {
         const v = getValueFromEvent(ev.clientX);
         if (range) {
-          const rv = value as [number, number];
-          if (draggingThumb.current === 'start') {
-            onChange?.([Math.min(v, rv[1]), rv[1]]);
-          } else {
-            onChange?.([rv[0], Math.max(v, rv[0])]);
-          }
+          const rv = lastValueRef.current as [number, number];
+          const next: [number, number] = draggingThumb.current === 'start'
+            ? [Math.min(v, rv[1]), rv[1]]
+            : [rv[0], Math.max(v, rv[0])];
+          latest = next;
+          onChange?.(next);
         } else {
+          latest = v;
           onChange?.(v);
         }
       };
@@ -184,12 +197,13 @@ export const Slider: React.FC<SliderProps> = ({
         draggingThumb.current = null;
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
+        onChangeEnd?.(latest);
       };
 
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
     },
-    [disabled, getValueFromEvent, onChange, range, value]
+    [disabled, getValueFromEvent, onChange, onChangeEnd, range, value]
   );
 
   const labelStyle: React.CSSProperties = {

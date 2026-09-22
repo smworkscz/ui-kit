@@ -76,6 +76,12 @@ export interface DataGridProps {
   stickyHeader?: boolean;
   /** Text zobrazený při prázdných datech. @default 'Žádná data' */
   emptyText?: string;
+  /**
+   * Rámeček, zaoblení a pozadí mřížky. `false` = bez rámu a s průhledným
+   * pozadím, vhodné do `Card`.
+   * @default true
+   */
+  bordered?: boolean;
   /** Další inline styly. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída. */
@@ -190,6 +196,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
   onRowClick,
   stickyHeader = false,
   emptyText = 'Žádná data',
+  bordered = true,
   style,
   className,
 }) => {
@@ -233,7 +240,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
     fontFamily: "'Zalando Sans', sans-serif",
     fontSize: '14px',
     color: t.text,
-    backgroundColor: t.background,
+    backgroundColor: bordered ? t.background : 'transparent',
   };
 
   const thStyle = (col: DataGridColumn): React.CSSProperties => ({
@@ -298,8 +305,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
       className={className}
       style={{
         overflow: stickyHeader ? 'auto' : 'hidden',
-        borderRadius: '12px',
-        border: `1px solid ${t.border}`,
+        borderRadius: bordered ? '12px' : 0,
+        border: bordered ? `1px solid ${t.border}` : 'none',
         ...style,
       }}
     >

@@ -1,5 +1,5 @@
 import React from 'react';
-import { DataGrid } from '../../../src';
+import { DataGrid, Card } from '../../../src';
 import type { DataGridColumn } from '../../../src';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
@@ -27,7 +27,7 @@ const controls: PlaygroundControl[] = [
 
 const propDefs: PropDef[] = [
   { name: 'columns', type: 'DataGridColumn[]', description: 'Definice sloupců.', required: true },
-  { name: 'data', type: 'any[]', description: 'Data k zobrazení — pole objektů.', required: true },
+  { name: 'data', type: 'any[]', description: 'Data k zobrazení - pole objektů.', required: true },
   { name: 'selectable', type: 'boolean', defaultValue: 'false', description: 'Povolí výběr řádků pomocí zaškrtávacích políček.' },
   { name: 'onSelectionChange', type: '(ids: string[]) => void', description: 'Callback při změně výběru řádků.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí skeleton řádky.' },
@@ -35,6 +35,7 @@ const propDefs: PropDef[] = [
   { name: 'onRowClick', type: '(row: any) => void', description: 'Callback při kliknutí na řádek.' },
   { name: 'stickyHeader', type: 'boolean', defaultValue: 'false', description: 'Fixní záhlaví při scrollování.' },
   { name: 'emptyText', type: 'string', defaultValue: "'Žádná data'", description: 'Text zobrazený při prázdných datech.' },
+  { name: 'bordered', type: 'boolean', defaultValue: 'true', description: 'Rám, zaoblení a pozadí mřížky. false = bez rámu a s průhledným pozadím (do Card).' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
@@ -86,6 +87,14 @@ export const DataGridPage: React.FC = () => (
     <VariantShowcase label="Prázdný stav">
       <div style={{ width: '100%' }}>
         <DataGrid columns={sampleColumns} data={[]} emptyText="Žádní uživatelé nenalezeni" />
+      </div>
+    </VariantShowcase>
+
+    <VariantShowcase label="V kartě - bordered={false}">
+      <div style={{ width: '100%' }}>
+        <Card title="Uživatelé" padding="none">
+          <DataGrid columns={sampleColumns} data={sampleData} bordered={false} selectable />
+        </Card>
       </div>
     </VariantShowcase>
 

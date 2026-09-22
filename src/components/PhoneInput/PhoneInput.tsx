@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect, useCallback, useMemo, useId } from 
 import { createPortal } from 'react-dom';
 import { CaretDown as CaretDownIcon, MagnifyingGlass as SearchIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -246,6 +248,15 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
     return () => clearTimeout(timer);
   }, []);
 
+  ensurePlaceholderStyle();
+
+  const { zIndex, contextValue, contains } = useOverlay({
+    open,
+    kind: 'popover',
+    onEscape: doClose,
+    getNodes: () => [triggerRef.current, dropdownRef.current],
+  });
+
   // ── Position ────────────────────────────────────────────────────────────
 
   const updatePosition = useCallback(() => {
@@ -279,14 +290,11 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!triggerRef.current?.contains(target) && !dropdownRef.current?.contains(target)) {
-        doClose();
-      }
+      if (!contains(e.target)) doClose();
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, doClose]);
+  }, [open, doClose, contains]);
 
   // ── Handlers ────────────────────────────────────────────────────────────
 
@@ -378,6 +386,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
 
   const dropdown = visible
     ? createPortal(
+        <OverlayContext.Provider value={contextValue}>
         <div
           ref={dropdownRef}
           style={{
@@ -392,7 +401,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
             boxShadow: t.shadow,
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 'var(--sm-ui-z-popover, 99999)',
+            zIndex,
             overflow: 'hidden',
             boxSizing: 'border-box',
             transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',
@@ -407,6 +416,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
               <input
                 ref={searchRef}
                 type="text"
+                className={PLACEHOLDER_CLASS}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setHighlightIndex(0); }}
                 placeholder="Hledat..."
@@ -418,6 +428,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
                   fontFamily: "'Zalando Sans', sans-serif",
                   fontSize: '13px',
                   color: t.text,
+                  ...placeholderVar(t.placeholder),
                 }}
               />
             </div>
@@ -461,7 +472,8 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
               );
             })}
           </div>
-        </div>,
+        </div>
+        </OverlayContext.Provider>,
         document.body
       )
     : null;
@@ -519,6 +531,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
           onBlur={() => setFocused(false)}
           placeholder={placeholder}
           disabled={disabled}
+          className={PLACEHOLDER_CLASS}
           style={{
             flex: 1,
             minWidth: 0,
@@ -530,6 +543,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
             color: t.text,
             padding: sc.padding,
             paddingLeft: '8px',
+            ...placeholderVar(t.placeholder),
           }}
         />
       </div>

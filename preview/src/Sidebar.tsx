@@ -49,6 +49,7 @@ const menu: MenuCategory[] = [
           { id: 'datepicker', label: 'DatePicker' },
           { id: 'fileupload', label: 'FileUpload' },
           { id: 'formfield', label: 'FormField' },
+          { id: 'fieldlabel', label: 'FieldLabel' },
           { id: 'iconbutton', label: 'IconButton' },
           { id: 'input', label: 'Input' },
           { id: 'numberinput', label: 'NumberInput' },
@@ -150,6 +151,7 @@ const menu: MenuCategory[] = [
         items: [
           { id: 'useTheme', label: 'useTheme' },
           { id: 'useToast', label: 'useToast' },
+          { id: 'useOverlayState', label: 'useOverlayState' },
         ],
       },
     ],
@@ -311,7 +313,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeId, onSelect }) => {
 const SidebarItem: React.FC<{
   item: MenuItem;
   isActive: boolean;
-  tokens: (typeof tokens)['dark'];
+  tokens: (typeof tokens)[keyof typeof tokens];
   onClick: () => void;
 }> = ({ item, isActive, tokens: t, onClick }) => {
   return (

@@ -1,7 +1,12 @@
-import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId, useMemo } from 'react';
+import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { createPortal } from 'react-dom';
 import { CaretDown as CaretDownIcon, X as XIcon, Check as CheckIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
+import { assignRef } from '../../utils/refs';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
 
@@ -53,6 +58,7 @@ const tokens = {
     optionHover: 'rgba(255,255,255,0.06)',
     optionSelected: 'rgba(232,97,45,0.12)',
     optionSelectedText: '#E8612D',
+    groupText: 'rgba(255,255,255,0.4)',
     tagBg: 'rgba(255,255,255,0.12)',
     tagText: '#eaeaea',
     divider: 'rgba(255,255,255,0.08)',
@@ -72,6 +78,7 @@ const tokens = {
     optionHover: 'rgba(0,0,0,0.04)',
     optionSelected: 'rgba(232,97,45,0.08)',
     optionSelectedText: '#E8612D',
+    groupText: 'rgba(0,0,0,0.4)',
     tagBg: 'rgba(0,0,0,0.08)',
     tagText: '#1a1a1a',
     divider: 'rgba(0,0,0,0.06)',
@@ -83,44 +90,46 @@ const tokens = {
 
 const ANIM_DURATION = 180; // ms
 
+// ─── Size config ─────────────────────────────────────────────────────────────
+
+const sizeConfig = {
+  sm: { padding: '6px 10px', fontSize: '14px', iconSize: 14, gap: '8px', tagFont: '12px' },
+  md: { padding: '8px 12px', fontSize: '16px', iconSize: 16, gap: '10px', tagFont: '13px' },
+  lg: { padding: '10px 14px', fontSize: '18px', iconSize: 18, gap: '12px', tagFont: '14px' },
+} as const;
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface SelectOption {
+export type SelectSize = 'sm' | 'md' | 'lg';
+export type SelectValue = string | number;
+
+export interface SelectOption<V = string> {
   /** Unikátní hodnota položky. */
-  value: string;
+  value: V;
   /** Zobrazovaný popisek. Pokud chybí, použije se `value`. */
   label?: string;
   /** Při `true` nelze položku vybrat. */
   disabled?: boolean;
 }
 
-export interface SelectProps {
-  /** Dostupné položky k výběru. */
-  options: SelectOption[];
+/** Skupina položek (optgroup) — nadpis + vlastní položky. */
+export interface SelectOptionGroup<V = string> {
+  /** Nadpis skupiny. */
+  label: string;
+  /** Položky skupiny. */
+  options: SelectOption<V>[];
+}
 
-  // ── Hodnota ────────────────────────────────────────────────────────────
+export type SelectOptions<V = string> = (SelectOption<V> | SelectOptionGroup<V>)[];
 
-  /**
-   * Aktuální hodnota.
-   * - Jednoduchý výběr: `string | null`
-   * - Vícenásobný výběr: `string[]`
-   */
-  value?: string | string[] | null;
-  /**
-   * Voláno při změně výběru.
-   * - Jednoduchý výběr: `(value: string | null) => void`
-   * - Vícenásobný výběr: `(value: string[]) => void`
-   */
-  onChange?: (value: any) => void;
+interface SelectBaseProps<V> {
+  /** Dostupné položky k výběru. Položky lze seskupit: `{ label: 'Skupina', options: [...] }`. */
+  options: SelectOptions<V>;
 
   // ── Chování ────────────────────────────────────────────────────────────
 
-  /** Umožní vybrat více položek najednou. @default false */
-  multiple?: boolean;
   /** Zobrazí textové pole pro filtrování položek. @default false */
   searchable?: boolean;
-  /** Zobrazí tlačítko pro vymazání výběru. @default false */
-  clearable?: boolean;
   /** Zakáže celý select. @default false */
   disabled?: boolean;
   /**
@@ -136,7 +145,7 @@ export interface SelectProps {
    * Async vyhledávání — když zadáno, filtrace nejede client-side.
    * Voláno s textem hledání, vrací Promise s novými options.
    */
-  onSearch?: (query: string) => Promise<SelectOption[]>;
+  onSearch?: (query: string) => Promise<SelectOption<V>[]>;
   /** Povolí uživateli vytvořit novou hodnotu. @default false */
   creatable?: boolean;
   /** Callback při vytvoření nové hodnoty. */
@@ -148,10 +157,12 @@ export interface SelectProps {
    * @default 'inline'
    */
   chipDisplay?: 'inline' | 'count';
-  /** Vlastní renderování položky v seznamu. */
-  renderOption?: (option: SelectOption, selected: boolean) => React.ReactNode;
+  /** Vlastní renderování položky v seznamu (nahrazuje celý obsah řádku včetně fajfky). */
+  renderOption?: (option: SelectOption<V>, selected: boolean) => React.ReactNode;
   /** Vlastní renderování vybrané hodnoty v triggeru. */
-  renderValue?: (option: SelectOption) => React.ReactNode;
+  renderValue?: (option: SelectOption<V>) => React.ReactNode;
+  /** Voláno při otevření / zavření dropdownu. */
+  onOpenChange?: (open: boolean) => void;
 
   // ── Zobrazení ──────────────────────────────────────────────────────────
 
@@ -164,12 +175,67 @@ export interface SelectProps {
   required?: boolean;
   /** Zástupný text zobrazený při prázdném výběru. */
   placeholder?: string;
+  /**
+   * Velikostní preset (shodný s Input / DatePicker / Combobox).
+   * @default 'md'
+   */
+  size?: SelectSize;
   /** Maximální výška (px) rozbalovacího seznamu před scrollováním. @default 240 */
   maxDropdownHeight?: number;
+  /** `id` triggeru (pro `<label htmlFor>`). Automaticky generováno, pokud chybí. */
+  id?: string;
   /** Další inline styly pro kořenový obal. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro kořenový obal. */
   className?: string;
+}
+
+// `null` přichází jen z tlačítka vymazání, proto je v typu jen s `clearable`.
+// `onChange={setValue}` s `useState<string>` se tak kompiluje beze změny.
+export interface SelectSingleProps<V = string> extends SelectBaseProps<V> {
+  /** Jednoduchý výběr (výchozí). */
+  multiple?: false;
+  /** Bez tlačítka pro vymazání (výchozí). */
+  clearable?: false;
+  /** Aktuální hodnota. */
+  value?: NoInfer<V> | null;
+  /** Voláno při změně výběru. */
+  onChange?(value: NoInfer<V>): void;
+}
+
+export interface SelectSingleClearableProps<V = string> extends SelectBaseProps<V> {
+  /** Jednoduchý výběr (výchozí). */
+  multiple?: false;
+  /** Zobrazí tlačítko pro vymazání výběru — `onChange` pak může dostat `null`. */
+  clearable: true;
+  /** Aktuální hodnota. */
+  value?: NoInfer<V> | null;
+  /** Voláno při změně výběru (`null` po vymazání). */
+  onChange?(value: NoInfer<V> | null): void;
+}
+
+export interface SelectMultipleProps<V = string> extends SelectBaseProps<V> {
+  /** Umožní vybrat více položek najednou. */
+  multiple: true;
+  /** Zobrazí tlačítko pro vymazání výběru. @default false */
+  clearable?: boolean;
+  /** Aktuální hodnoty. */
+  value?: NoInfer<V>[] | null;
+  /** Voláno při změně výběru. */
+  onChange?(value: NoInfer<V>[]): void;
+}
+
+export type SelectProps<V = string> =
+  | SelectSingleProps<V>
+  | SelectSingleClearableProps<V>
+  | SelectMultipleProps<V>;
+
+/** Interní, netypované sjednocení (implementace pracuje s oběma režimy). */
+interface SelectInternalProps extends SelectBaseProps<SelectValue> {
+  multiple?: boolean;
+  clearable?: boolean;
+  value?: SelectValue | SelectValue[] | null;
+  onChange?: (value: any) => void;
 }
 
 export interface SelectGroupProps {
@@ -187,40 +253,21 @@ export interface SelectGroupProps {
   className?: string;
 }
 
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const isGroup = (o: SelectOption<SelectValue> | SelectOptionGroup<SelectValue>): o is SelectOptionGroup<SelectValue> =>
+  (o as SelectOptionGroup<SelectValue>).options !== undefined;
+
+const flattenOptions = (options: SelectOptions<SelectValue>): SelectOption<SelectValue>[] =>
+  options.flatMap((o) => (isGroup(o) ? o.options : [o]));
+
+type Row =
+  | { kind: 'group'; label: string }
+  | { kind: 'option'; option: SelectOption<SelectValue>; index: number };
+
 // ─── Select ──────────────────────────────────────────────────────────────────
 
-/**
- * Vlastní rozbalovací výběr dle SM-UI design systému.
- *
- * Podporuje jednoduchý / vícenásobný výběr, fulltextové vyhledávání,
- * vymazání hodnoty, chybový stav a tmavý / světlý režim přes `useTheme`.
- *
- * Dropdown se vykresluje přes React portál, takže ho neořízne
- * rodičovský kontejner s `overflow: hidden`.
- *
- * @example
- * ```tsx
- * // Jednoduchý výběr
- * <Select
- *   options={[{ value: 'cz', label: 'Česko' }, { value: 'sk', label: 'Slovensko' }]}
- *   value={zeme}
- *   onChange={setZeme}
- *   placeholder="Vyberte zemi"
- *   clearable
- * />
- *
- * // Vícenásobný výběr s vyhledáváním
- * <Select
- *   options={tagy}
- *   value={vybraneTaxy}
- *   onChange={setVybraneTaxy}
- *   multiple
- *   searchable
- *   placeholder="Vyberte tagy…"
- * />
- * ```
- */
-export const Select: React.FC<SelectProps> = ({
+const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
   options,
   value,
   onChange,
@@ -236,66 +283,91 @@ export const Select: React.FC<SelectProps> = ({
   chipDisplay = 'inline',
   renderOption,
   renderValue,
+  onOpenChange,
   label,
   required,
   placeholder = 'Vyberte…',
+  size = 'md',
   maxDropdownHeight = 240,
+  id,
   style,
   className,
-}) => {
+}, ref) => {
   const theme = useTheme();
   const t = tokens[theme];
-  const selectId = useId();
+  const autoId = useId();
+  const selectId = id ?? autoId;
+  const sc = sizeConfig[size];
+  const reducedMotion = useReducedMotion();
+  const duration = reducedMotion ? 0 : ANIM_DURATION;
+
+  ensurePlaceholderStyle();
 
   const triggerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef(false);
 
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false); // controls portal mount
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
   const [search, setSearch] = useState('');
   const [highlightIndex, setHighlightIndex] = useState(-1);
-  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number; openAbove: boolean }>({ top: 0, left: 0, width: 0, openAbove: false });
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number; maxWidth: number; openAbove: boolean }>({ top: 0, left: 0, width: 0, maxWidth: 0, openAbove: false });
 
   const isDisabled = disabled || loading;
   const hasError = Boolean(error);
   const errorMessage = typeof error === 'string' ? error : undefined;
 
+  const flatOptions = useMemo(() => flattenOptions(options), [options]);
+
   // ── Open / close with animation ────────────────────────────────────────
 
   const doOpen = useCallback(() => {
+    if (openRef.current) return;
+    openRef.current = true;
     setOpen(true);
     setVisible(true);
     setAnimState('opening');
+    onOpenChange?.(true);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setAnimState('open'));
     });
-  }, []);
+  }, [onOpenChange]);
 
   const doClose = useCallback(() => {
+    if (!openRef.current) return;
+    openRef.current = false;
     setOpen(false);
     setAnimState('closing');
     setSearch('');
+    onOpenChange?.(false);
     const timer = setTimeout(() => {
       setVisible(false);
       setAnimState('idle');
-    }, ANIM_DURATION);
+    }, duration);
     return () => clearTimeout(timer);
-  }, []);
+  }, [onOpenChange, duration]);
+
+  const { zIndex, contextValue, contains } = useOverlay({
+    open,
+    kind: 'popover',
+    onEscape: doClose,
+    getNodes: () => [triggerRef.current, dropdownRef.current],
+  });
 
   // ── Normalise value ────────────────────────────────────────────────────
 
-  const selectedValues: string[] = multiple
+  const selectedValues: SelectValue[] = multiple
     ? Array.isArray(value) ? value : []
-    : value != null && value !== '' ? [value as string] : [];
+    : value != null && value !== '' ? [value as SelectValue] : [];
 
-  const isSelected = (v: string) => selectedValues.includes(v);
+  const isSelected = (v: SelectValue) => selectedValues.includes(v);
 
   // ── Async search ────────────────────────────────────────────────────────
 
-  const [asyncOptions, setAsyncOptions] = useState<SelectOption[] | null>(null);
+  const [asyncOptions, setAsyncOptions] = useState<SelectOption<SelectValue>[] | null>(null);
   const [asyncLoading, setAsyncLoading] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -318,15 +390,36 @@ export const Select: React.FC<SelectProps> = ({
     return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
   }, [search, onSearch]);
 
-  // ── Filtered options ───────────────────────────────────────────────────
+  // ── Filtered rows (skupiny + položky) ──────────────────────────────────
 
-  const filteredOptions = onSearch
-    ? (asyncOptions ?? options)
-    : search
-      ? options.filter((o) =>
-          (o.label ?? o.value).toLowerCase().includes(search.toLowerCase())
-        )
-      : options;
+  const matches = (o: SelectOption<SelectValue>) =>
+    !search || (o.label ?? String(o.value)).toLowerCase().includes(search.toLowerCase());
+
+  const rows: Row[] = useMemo(() => {
+    const out: Row[] = [];
+    let index = 0;
+    if (onSearch && asyncOptions) {
+      asyncOptions.forEach((o) => out.push({ kind: 'option', option: o, index: index++ }));
+      return out;
+    }
+    for (const entry of options) {
+      if (isGroup(entry)) {
+        const visibleOpts = entry.options.filter(matches);
+        if (visibleOpts.length === 0) continue;
+        out.push({ kind: 'group', label: entry.label });
+        visibleOpts.forEach((o) => out.push({ kind: 'option', option: o, index: index++ }));
+      } else if (matches(entry)) {
+        out.push({ kind: 'option', option: entry, index: index++ });
+      }
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options, search, onSearch, asyncOptions]);
+
+  const filteredOptions = useMemo(
+    () => rows.filter((r): r is Extract<Row, { kind: 'option' }> => r.kind === 'option').map((r) => r.option),
+    [rows],
+  );
 
   // ── Position the portal dropdown ───────────────────────────────────────
 
@@ -334,18 +427,23 @@ export const Select: React.FC<SelectProps> = ({
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     const dropdownHeight = dropdownRef.current?.offsetHeight ?? maxDropdownHeight + 60;
+    const dropdownWidth = Math.max(dropdownRef.current?.offsetWidth ?? 0, rect.width);
     const spaceBelow = window.innerHeight - rect.bottom - 6;
     const spaceAbove = rect.top - 6;
     const openAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+    // Seznam roste do obsahu: min = šířka pole, max = viewport; posun doleva při přetečení
+    const maxWidth = Math.min(window.innerWidth - 16, Math.max(rect.width, 560));
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - dropdownWidth - 8));
     setDropdownPos({
       top: openAbove ? rect.top - 6 : rect.bottom + 6,
-      left: rect.left,
+      left,
       width: rect.width,
+      maxWidth,
       openAbove,
     });
   }, [maxDropdownHeight]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!visible) return;
     updatePosition();
     window.addEventListener('scroll', updatePosition, true);
@@ -354,12 +452,12 @@ export const Select: React.FC<SelectProps> = ({
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };
-  }, [visible, updatePosition]);
+  }, [visible, updatePosition, rows.length]);
 
   // ── Handlers ───────────────────────────────────────────────────────────
 
   const toggleOption = useCallback(
-    (optValue: string) => {
+    (optValue: SelectValue) => {
       if (!onChange) return;
       if (multiple) {
         const next = isSelected(optValue)
@@ -416,6 +514,7 @@ export const Select: React.FC<SelectProps> = ({
         break;
       case 'Enter':
       case ' ':
+        if (e.key === ' ' && searchable && open) return; // mezera patří do hledání
         e.preventDefault();
         if (open && highlightIndex >= 0 && filteredOptions[highlightIndex] && !filteredOptions[highlightIndex].disabled) {
           toggleOption(filteredOptions[highlightIndex].value);
@@ -425,7 +524,10 @@ export const Select: React.FC<SelectProps> = ({
         }
         break;
       case 'Escape':
-        doClose();
+        if (open) {
+          e.preventDefault();
+          doClose();
+        }
         break;
       case 'Tab':
         doClose();
@@ -437,26 +539,21 @@ export const Select: React.FC<SelectProps> = ({
 
   useEffect(() => {
     if (highlightIndex >= 0 && listRef.current) {
-      const child = listRef.current.children[highlightIndex] as HTMLElement | undefined;
+      const child = listRef.current.querySelector<HTMLElement>(`[data-option-index="${highlightIndex}"]`);
       child?.scrollIntoView({ block: 'nearest' });
     }
   }, [highlightIndex]);
 
-  // ── Close on outside click ─────────────────────────────────────────────
+  // ── Close on outside click (kliky do vnořených portálů se ignorují) ────
 
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const inTrigger = triggerRef.current?.contains(target);
-      const inDropdown = dropdownRef.current?.contains(target);
-      if (!inTrigger && !inDropdown) {
-        doClose();
-      }
+      if (!contains(e.target)) doClose();
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, doClose]);
+  }, [open, doClose, contains]);
 
   // ── Focus search on open ───────────────────────────────────────────────
 
@@ -468,10 +565,8 @@ export const Select: React.FC<SelectProps> = ({
 
   // ── Display value ──────────────────────────────────────────────────────
 
-  const getLabel = (v: string) => {
-    const opt = options.find((o) => o.value === v);
-    return opt?.label ?? v;
-  };
+  const findOption = (v: SelectValue) => flatOptions.find((o) => o.value === v);
+  const getLabel = (v: SelectValue) => findOption(v)?.label ?? String(v);
 
   const showClear = clearable && selectedValues.length > 0 && !isDisabled;
 
@@ -482,7 +577,9 @@ export const Select: React.FC<SelectProps> = ({
     const slideIn = above ? 'translateY(8px)' : 'translateY(-8px)';
     const slideOut = above ? 'translateY(6px)' : 'translateY(-6px)';
     const base: React.CSSProperties = {
-      transition: `opacity ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+      transition: duration
+        ? `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1)`
+        : 'none',
     };
     if (animState === 'opening' || animState === 'idle') {
       return { ...base, opacity: 0, transform: `${slideIn} scale(0.97)` };
@@ -499,11 +596,11 @@ export const Select: React.FC<SelectProps> = ({
   const triggerStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px',
+    gap: sc.gap,
     backgroundColor: isDisabled ? t.backgroundDisabled : t.background,
     border: `1px solid ${hasError ? t.borderError : open ? t.borderFocus : t.border}`,
     borderRadius: '8px',
-    padding: '8px 12px',
+    padding: sc.padding,
     boxSizing: 'border-box',
     transition: 'border-color 0.15s ease',
     opacity: isDisabled ? 0.6 : 1,
@@ -512,10 +609,35 @@ export const Select: React.FC<SelectProps> = ({
     outline: 'none',
   };
 
+  const optionRowStyle = (selected: boolean, highlighted: boolean, optDisabled?: boolean): React.CSSProperties => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '10px',
+    padding: '9px 10px',
+    borderRadius: '6px',
+    fontFamily: "'Zalando Sans', sans-serif",
+    fontSize: '14px',
+    fontWeight: selected ? 500 : 400,
+    lineHeight: 1.35,
+    color: selected ? t.optionSelectedText : optDisabled ? t.placeholder : t.text,
+    backgroundColor: highlighted
+      ? t.optionHover
+      : selected
+        ? t.optionSelected
+        : 'transparent',
+    cursor: optDisabled ? 'not-allowed' : 'pointer',
+    opacity: optDisabled ? 0.45 : 1,
+    transition: 'background-color 0.12s ease, color 0.12s ease',
+    userSelect: 'none',
+    marginBottom: '2px',
+  });
+
   // ── Dropdown (rendered via portal) ─────────────────────────────────────
 
   const dropdown = visible
     ? createPortal(
+        <OverlayContext.Provider value={contextValue}>
         <div
           ref={dropdownRef}
           style={{
@@ -523,7 +645,9 @@ export const Select: React.FC<SelectProps> = ({
             ...(dropdownPos.openAbove
               ? { bottom: window.innerHeight - dropdownPos.top, left: dropdownPos.left }
               : { top: dropdownPos.top, left: dropdownPos.left }),
-            width: dropdownPos.width,
+            width: 'max-content',
+            minWidth: dropdownPos.width,
+            maxWidth: dropdownPos.maxWidth || undefined,
             backgroundColor: t.dropdownBg,
             border: `1px solid ${t.dropdownBorder}`,
             borderRadius: '12px',
@@ -532,7 +656,7 @@ export const Select: React.FC<SelectProps> = ({
               : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 'var(--sm-ui-z-popover, 99999)',
+            zIndex,
             overflow: 'hidden',
             boxSizing: 'border-box',
             transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',
@@ -548,6 +672,7 @@ export const Select: React.FC<SelectProps> = ({
               <input
                 ref={searchRef}
                 type="text"
+                className={PLACEHOLDER_CLASS}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setHighlightIndex(0); }}
                 onKeyDown={handleKeyDown}
@@ -562,6 +687,7 @@ export const Select: React.FC<SelectProps> = ({
                   color: t.text,
                   boxSizing: 'border-box',
                   padding: 0,
+                  ...placeholderVar(t.placeholder),
                 }}
               />
             </div>
@@ -572,7 +698,7 @@ export const Select: React.FC<SelectProps> = ({
             ref={listRef}
             role="listbox"
             aria-multiselectable={multiple}
-            className={`sm-select-list-${selectId}`}
+            className={`sm-select-list-${selectId.replace(/[^a-zA-Z0-9_-]/g, '')}`}
             style={{
               maxHeight: maxDropdownHeight,
               overflowY: 'auto',
@@ -581,13 +707,13 @@ export const Select: React.FC<SelectProps> = ({
           >
             {/* Custom scrollbar styles */}
             <style>{`
-              .sm-select-list-${selectId}::-webkit-scrollbar {
+              .sm-select-list-${selectId.replace(/[^a-zA-Z0-9_-]/g, '')}::-webkit-scrollbar {
                 width: 6px;
               }
-              .sm-select-list-${selectId}::-webkit-scrollbar-track {
+              .sm-select-list-${selectId.replace(/[^a-zA-Z0-9_-]/g, '')}::-webkit-scrollbar-track {
                 background: transparent;
               }
-              .sm-select-list-${selectId}::-webkit-scrollbar-thumb {
+              .sm-select-list-${selectId.replace(/[^a-zA-Z0-9_-]/g, '')}::-webkit-scrollbar-thumb {
                 background: ${t.scrollbarThumb};
                 border-radius: 3px;
               }
@@ -641,39 +767,43 @@ export const Select: React.FC<SelectProps> = ({
               </div>
             )}
 
-            {!asyncLoading && filteredOptions.map((opt, idx) => {
+            {!asyncLoading && rows.map((row, rowIdx) => {
+              if (row.kind === 'group') {
+                return (
+                  <div
+                    key={`g-${rowIdx}`}
+                    role="presentation"
+                    style={{
+                      padding: `${rowIdx > 0 ? '10px' : '4px'} 10px 4px`,
+                      fontFamily: "'Zalando Sans Expanded', sans-serif",
+                      fontSize: '10px',
+                      fontWeight: 500,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      color: t.groupText,
+                      userSelect: 'none',
+                    }}
+                  >
+                    {row.label}
+                  </div>
+                );
+              }
+
+              const opt = row.option;
+              const idx = row.index;
               const selected = isSelected(opt.value);
               const highlighted = idx === highlightIndex;
+              const optLabel = opt.label ?? String(opt.value);
 
               return (
                 <div
-                  key={opt.value}
+                  key={String(opt.value)}
                   role="option"
                   aria-selected={selected}
                   aria-disabled={opt.disabled}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    padding: '9px 10px',
-                    borderRadius: '6px',
-                    fontFamily: "'Zalando Sans', sans-serif",
-                    fontSize: '14px',
-                    fontWeight: selected ? 500 : 400,
-                    lineHeight: 'normal',
-                    color: selected ? t.optionSelectedText : opt.disabled ? t.placeholder : t.text,
-                    backgroundColor: highlighted
-                      ? t.optionHover
-                      : selected
-                        ? t.optionSelected
-                        : 'transparent',
-                    cursor: opt.disabled ? 'not-allowed' : 'pointer',
-                    opacity: opt.disabled ? 0.45 : 1,
-                    transition: 'background-color 0.12s ease, color 0.12s ease',
-                    userSelect: 'none',
-                    marginBottom: idx < filteredOptions.length - 1 ? '2px' : 0,
-                  }}
+                  data-option-index={idx}
+                  title={renderOption ? undefined : optLabel}
+                  style={optionRowStyle(selected, highlighted, opt.disabled)}
                   onClick={() => {
                     if (!opt.disabled) toggleOption(opt.value);
                   }}
@@ -682,17 +812,18 @@ export const Select: React.FC<SelectProps> = ({
                 >
                   {renderOption ? renderOption(opt, selected) : (
                     <>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {opt.label ?? opt.value}
+                      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                        {optLabel}
                       </span>
-                      {selected && <CheckIcon size={16} color={t.optionSelectedText} />}
+                      {selected && <CheckIcon size={16} color={t.optionSelectedText} style={{ flexShrink: 0 }} />}
                     </>
                   )}
                 </div>
               );
             })}
           </div>
-        </div>,
+        </div>
+        </OverlayContext.Provider>,
         document.body
       )
     : null;
@@ -724,10 +855,15 @@ export const Select: React.FC<SelectProps> = ({
 
       {/* Trigger */}
       <div
-        ref={triggerRef}
+        ref={(node) => {
+          (triggerRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+          assignRef(ref, node);
+        }}
+        id={selectId}
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-disabled={isDisabled || undefined}
         tabIndex={isDisabled ? -1 : 0}
         style={triggerStyle}
         onClick={handleTriggerClick}
@@ -738,9 +874,10 @@ export const Select: React.FC<SelectProps> = ({
           {selectedValues.length === 0 && (
             <span style={{
               fontFamily: "'Zalando Sans', sans-serif",
-              fontSize: '16px',
+              fontSize: sc.fontSize,
               color: t.placeholder,
               lineHeight: 'normal',
+              whiteSpace: 'nowrap',
             }}>
               {placeholder}
             </span>
@@ -751,7 +888,7 @@ export const Select: React.FC<SelectProps> = ({
               ? (
                 <span style={{
                   fontFamily: "'Zalando Sans', sans-serif",
-                  fontSize: '14px',
+                  fontSize: sc.fontSize,
                   color: t.text,
                   lineHeight: 'normal',
                 }}>
@@ -759,10 +896,10 @@ export const Select: React.FC<SelectProps> = ({
                 </span>
               )
               : selectedValues.map((v) => {
-                  const opt = options.find((o) => o.value === v);
+                  const opt = findOption(v);
                   return (
                     <span
-                      key={v}
+                      key={String(v)}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -772,7 +909,7 @@ export const Select: React.FC<SelectProps> = ({
                         borderRadius: '4px',
                         padding: '2px 8px',
                         fontFamily: "'Zalando Sans', sans-serif",
-                        fontSize: '13px',
+                        fontSize: sc.tagFont,
                         lineHeight: 'normal',
                         flexShrink: 0,
                         whiteSpace: 'nowrap',
@@ -798,11 +935,11 @@ export const Select: React.FC<SelectProps> = ({
                   );
                 })
             : selectedValues.length > 0 && (() => {
-                const opt = options.find((o) => o.value === selectedValues[0]);
+                const opt = findOption(selectedValues[0]);
                 return (
                   <span style={{
                     fontFamily: "'Zalando Sans', sans-serif",
-                    fontSize: '16px',
+                    fontSize: sc.fontSize,
                     color: t.text,
                     lineHeight: 'normal',
                     overflow: 'hidden',
@@ -825,12 +962,12 @@ export const Select: React.FC<SelectProps> = ({
               style={{ cursor: 'pointer', display: 'flex', padding: '2px' }}
               onClick={handleClear}
             >
-              <XIcon size={14} color={t.placeholder} />
+              <XIcon size={sc.iconSize - 2} color={t.placeholder} />
             </span>
           )}
           {loading
-            ? <Spinner size={16} color={t.placeholder} />
-            : <CaretDownIcon size={16} color={t.placeholder} style={{ transition: 'transform 0.2s ease', transform: open ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }} />
+            ? <Spinner size={sc.iconSize} color={t.placeholder} />
+            : <CaretDownIcon size={sc.iconSize} color={t.placeholder} style={{ transition: 'transform 0.2s ease', transform: open ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }} />
           }
         </div>
       </div>
@@ -851,7 +988,50 @@ export const Select: React.FC<SelectProps> = ({
       {dropdown}
     </div>
   );
-};
+});
+
+SelectInner.displayName = 'Select';
+
+/**
+ * Vlastní rozbalovací výběr dle SM-UI design systému.
+ *
+ * Podporuje jednoduchý / vícenásobný výběr, fulltextové vyhledávání,
+ * skupiny položek (optgroup), vymazání hodnoty, chybový stav a tmavý / světlý
+ * režim přes `useTheme`. Hodnoty mohou být `string` i `number`; typ `onChange`
+ * je odvozený z `multiple`.
+ *
+ * Dropdown se vykresluje přes React portál, takže ho neořízne
+ * rodičovský kontejner s `overflow: hidden`. Funguje i uvnitř Popoveru / Sheetu.
+ * Forwarduje `ref` na trigger (`ref.current.focus()`).
+ *
+ * @example
+ * ```tsx
+ * // Jednoduchý výběr
+ * <Select
+ *   options={[{ value: 'cz', label: 'Česko' }, { value: 'sk', label: 'Slovensko' }]}
+ *   value={zeme}
+ *   onChange={setZeme}
+ *   placeholder="Vyberte zemi"
+ *   clearable
+ * />
+ *
+ * // Skupiny + číselné hodnoty
+ * <Select
+ *   options={[
+ *     { label: 'Jaro', options: [{ value: 3, label: 'Březen' }, { value: 4, label: 'Duben' }] },
+ *     { label: 'Léto', options: [{ value: 6, label: 'Červen' }] },
+ *   ]}
+ *   value={mesic}
+ *   onChange={(v) => setMesic(v)}
+ * />
+ *
+ * // Vícenásobný výběr s vyhledáváním
+ * <Select options={tagy} value={vybrane} onChange={setVybrane} multiple searchable />
+ * ```
+ */
+export const Select = SelectInner as unknown as (<V = string>(
+  props: SelectProps<V> & React.RefAttributes<HTMLDivElement>,
+) => React.ReactElement | null) & { displayName?: string };
 
 Select.displayName = 'Select';
 
@@ -897,7 +1077,7 @@ export const SelectGroup: React.FC<SelectGroupProps> = ({
         {label}
         {required && <span style={{ color: tokens[theme].borderError, marginLeft: '3px' }}>*</span>}
       </label>
-      {children ?? <Select options={[]} />}
+      {children ?? <Select options={[]} id={labelFor} />}
     </div>
   );
 };

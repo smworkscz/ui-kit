@@ -1,6 +1,8 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { acceptsRef, measureTrigger } from '../../utils/refs';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -18,8 +20,12 @@ const tokens = {
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface TooltipProps {
-  /** Obsah tooltipu — text nebo ReactNode. */
-  content: string | React.ReactNode;
+  /**
+   * Obsah tooltipu — text nebo ReactNode.
+   * Při `undefined` / `null` / `''` / `false` se bublina nezobrazí vůbec
+   * (podmíněná nápověda bez nutnosti podmíněně obalovat).
+   */
+  content?: string | React.ReactNode;
   /** Trigger element obalený tooltipem. */
   children: React.ReactElement;
   /**
@@ -106,6 +112,17 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const [resolvedPosition, setResolvedPosition] = useState(position);
   const triggerRef = useRef<HTMLElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+
+  // Prázdný obsah = žádná bublina (podmíněná nápověda `content={ok ? undefined : 'proč'}`)
+  const hasContent = content !== undefined && content !== null && content !== false && content !== '';
+
+  // z-index nad nadřazeným overlayem (tooltip v modalu); bez Escape handleru
+  const { zIndex, contextValue } = useOverlay({
+    open: visible && hasContent,
+    kind: 'popover',
+    passive: true,
+    getNodes: () => [tooltipRef.current],
+  });
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mouseRef = useRef({ x: 0, y: 0 });
@@ -150,7 +167,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
     const tooltip = tooltipRef.current;
     if (!trigger || !tooltip) return;
 
-    const rect = trigger.getBoundingClientRect();
+    const rect = measureTrigger(trigger);
+    if (!rect) return;
     const tRect = tooltip.getBoundingClientRect();
     const pos = getFlippedPosition(position, rect, tRect);
     setResolvedPosition(pos);
@@ -313,16 +331,18 @@ export const Tooltip: React.FC<TooltipProps> = ({
 
   // ── Render ──────────────────────────────────────────────────────────────
 
-  const tooltipEl = visible
+  const tooltipEl = visible && hasContent
     ? createPortal(
+        <OverlayContext.Provider value={contextValue}>
         <div
           ref={tooltipRef}
           className={className}
+          role="tooltip"
           style={{
             position: 'fixed',
             top: coords.top,
             left: coords.left,
-            zIndex: 'var(--sm-ui-z-popover, 99999)',
+            zIndex,
             padding: '6px 12px',
             backgroundColor: t.background,
             color: t.text,
@@ -340,28 +360,40 @@ export const Tooltip: React.FC<TooltipProps> = ({
         >
           {content}
           <div style={arrowStyle} />
-        </div>,
+        </div>
+        </OverlayContext.Provider>,
         document.body,
       )
     : null;
 
+  const canRef = acceptsRef(children);
+  const triggerProps = {
+    onMouseEnter: (e: React.MouseEvent) => {
+      handleEnter(e);
+      if (canRef) children.props.onMouseEnter?.(e);
+    },
+    onMouseLeave: (e: React.MouseEvent) => {
+      handleLeave();
+      if (canRef) children.props.onMouseLeave?.(e);
+    },
+    onMouseMove: (e: React.MouseEvent) => {
+      handleMouseMove(e);
+      if (canRef) children.props.onMouseMove?.(e);
+    },
+  };
+
+  // Komponenta bez forwardRef: obal `display: contents` (bez vlivu na layout)
+  const triggerEl = canRef
+    ? React.cloneElement(children, { ref: triggerRef, ...triggerProps } as any)
+    : (
+      <span ref={triggerRef as React.RefObject<HTMLSpanElement>} style={{ display: 'contents' }} {...triggerProps}>
+        {children}
+      </span>
+    );
+
   return (
     <>
-      {React.cloneElement(children, {
-        ref: triggerRef,
-        onMouseEnter: (e: React.MouseEvent) => {
-          handleEnter(e);
-          children.props.onMouseEnter?.(e);
-        },
-        onMouseLeave: (e: React.MouseEvent) => {
-          handleLeave();
-          children.props.onMouseLeave?.(e);
-        },
-        onMouseMove: (e: React.MouseEvent) => {
-          handleMouseMove(e);
-          children.props.onMouseMove?.(e);
-        },
-      } as any)}
+      {triggerEl}
       {tooltipEl}
     </>
   );

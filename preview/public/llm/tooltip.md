@@ -12,8 +12,8 @@ Hover tooltip bubble.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `content` | `string | ReactNode` | — | Yes | Tooltip content. |
-| `children` | `ReactElement` | — | Yes | Trigger element. |
+| `content` | `string | ReactNode` | — |  | Tooltip content. undefined / null / "" / false renders no bubble (conditional hint pattern). |
+| `children` | `ReactElement` | — | Yes | Trigger element. Components without forwardRef are wrapped in a display: contents span automatically. |
 | `position` | `'top' | 'bottom' | 'left' | 'right'` | 'top' |  | Position. |
 | `delay` | `number` | 0 |  | Show delay in ms. |
 | `mode` | `'anchor' | 'cursor'` | 'anchor' |  | Positioning mode. cursor follows mouse. |
@@ -28,4 +28,14 @@ Hover tooltip bubble.
 <Tooltip content="Delete this item" position="top">
   <Button variant="outline">Delete</Button>
 </Tooltip>
+
+// Conditional hint: no bubble when there is no reason
+<Tooltip content={canBuild ? undefined : 'No server assigned'}>
+  <Button disabled={!canBuild}>Build</Button>
+</Tooltip>
 ```
+
+## Notes
+
+- Clamped to the viewport in both axes, also in cursor mode
+- Renders above the overlay it is inside (Modal, Drawer)

@@ -1,5 +1,6 @@
 import React, { useId, useState, useRef, useEffect, useCallback } from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -15,6 +16,7 @@ const tokens = {
     label: '#ffffff',
     helperText: '#ACACAC',
     counter: '#ACACAC',
+    inlineHoverBorder: 'rgba(255,255,255,0.15)',
   },
   light: {
     background: 'rgba(255,255,255,0.85)',
@@ -27,6 +29,7 @@ const tokens = {
     label: '#1a1a1a',
     helperText: '#888888',
     counter: '#888888',
+    inlineHoverBorder: 'rgba(0,0,0,0.12)',
   },
 } as const;
 
@@ -42,9 +45,23 @@ const sizeConfig = {
 
 export type TextareaSize = 'sm' | 'md' | 'lg';
 export type TextareaResize = 'none' | 'vertical' | 'both';
+export type TextareaVariant = 'default' | 'inline';
 
 export interface TextareaProps
   extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
+  /**
+   * Vizuální varianta.
+   * - `'default'` — pole s pozadím a rámečkem
+   * - `'inline'` — bez pozadí a rámečku v klidu (vypadá jako text), rámeček až na hover / focus.
+   *   Pro editaci přímo v buňce tabulky nebo kartě. Doporučeno s `autoHeight`.
+   * @default 'default'
+   */
+  variant?: TextareaVariant;
+  /**
+   * Voláno při potvrzení hodnoty — na blur a na Ctrl/Cmd+Enter — jen pokud se hodnota
+   * od získání fokusu změnila.
+   */
+  onCommit?: (value: string) => void;
   /**
    * Popisek zobrazený nad textovým polem.
    * Stylizován velkými písmeny dle SM-UI design systému.
@@ -127,6 +144,7 @@ export interface TextareaProps
  * ```tsx
  * <Textarea label="Poznámka" placeholder="Napište poznámku…" rows={5} />
  * <Textarea label="Bio" maxLength={200} helperText="Krátký popis" />
+ * <Textarea variant="inline" autoHeight value={note} onChange={...} onCommit={save} />
  * ```
  */
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
@@ -146,12 +164,15 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       autoHeight = false,
       minRows,
       maxRows,
+      variant = 'default',
+      onCommit,
       className,
       style,
       value,
       onChange,
       onFocus,
       onBlur,
+      onKeyDown,
       ...rest
     },
     ref
@@ -162,7 +183,20 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const autoId = useId();
     const textareaId = rest.id ?? autoId;
     const [focused, setFocused] = useState(false);
+    const [hovered, setHovered] = useState(false);
     const internalRef = useRef<HTMLTextAreaElement | null>(null);
+    const focusValueRef = useRef<string | undefined>(undefined);
+    const isInline = variant === 'inline';
+
+    ensurePlaceholderStyle();
+
+    const commit = (el: HTMLTextAreaElement) => {
+      if (!onCommit) return;
+      if (focusValueRef.current !== el.value) {
+        focusValueRef.current = el.value;
+        onCommit(el.value);
+      }
+    };
 
     // ── Auto-height logic ───────────────────────────────────────────────
 
@@ -216,13 +250,23 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     const currentLength = typeof value === 'string' ? value.length : 0;
 
+    const inlineBorder = hasError
+      ? t.borderError
+      : focused
+        ? t.borderFocus
+        : hovered && !isDisabled
+          ? t.inlineHoverBorder
+          : 'transparent';
+
     const wrapperStyle: React.CSSProperties = {
-      backgroundColor: isDisabled ? t.backgroundDisabled : t.background,
-      border: `1px solid ${hasError ? t.borderError : focused ? t.borderFocus : t.border}`,
-      borderRadius: '8px',
-      padding: sc.padding,
+      backgroundColor: isInline
+        ? (focused ? t.background : 'transparent')
+        : (isDisabled ? t.backgroundDisabled : t.background),
+      border: `1px solid ${isInline ? inlineBorder : (hasError ? t.borderError : focused ? t.borderFocus : t.border)}`,
+      borderRadius: isInline ? '6px' : '8px',
+      padding: isInline ? '2px 6px' : sc.padding,
       boxSizing: 'border-box',
-      transition: 'border-color 0.15s ease',
+      transition: 'border-color 0.15s ease, background-color 0.15s ease',
       opacity: isDisabled ? 0.6 : 1,
       cursor: isDisabled ? 'not-allowed' : 'text',
     };
@@ -243,6 +287,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       resize: effectiveResize,
       boxSizing: 'border-box',
       overflow: autoHeight ? 'hidden' : undefined,
+      display: 'block',
+      ...placeholderVar(t.placeholder),
     };
 
     const labelStyle: React.CSSProperties = {
@@ -280,7 +326,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           </label>
         )}
 
-        <div style={wrapperStyle}>
+        <div
+          style={wrapperStyle}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+        >
           <textarea
             ref={setRefs}
             id={textareaId}
@@ -291,13 +341,20 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             readOnly={loading || rest.readOnly}
             value={value}
             onChange={onChange}
+            className={PLACEHOLDER_CLASS}
             style={nativeStyle}
-            onFocus={(e) => { setFocused(true); onFocus?.(e); }}
-            onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+            onFocus={(e) => { setFocused(true); focusValueRef.current = e.currentTarget.value; onFocus?.(e); }}
+            onBlur={(e) => { setFocused(false); commit(e.currentTarget); onBlur?.(e); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) commit(e.currentTarget);
+              onKeyDown?.(e);
+            }}
             {...rest}
           />
         </div>
 
+        {/* Inline varianta bez nápovědy nespotřebuje spodní řádek (editace v buňce); výchozí varianta beze změny */}
+        {(!isInline || errorMessage || helperText || maxLength !== undefined) && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ flex: 1 }}>
             {errorMessage && (
@@ -317,6 +374,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             </span>
           )}
         </div>
+        )}
       </div>
     );
   }

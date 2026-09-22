@@ -7,7 +7,9 @@
 |-------|---------|---------|
 | Primary | `#FC4F00` | Hlavní akcentová barva, tlačítka, aktivní stavy |
 | Primary Hover | `#FF6D2A` | Hover stav primární barvy |
-| Primary Alpha | `rgba(246,84,14,0.8)` | Badge pozadí |
+| Primary Alpha | `rgba(246,84,14,0.8)` | Badge pozadí (`brand` / `default`) |
+| Info | `#2D7FF9` | Badge info, grafy |
+| Warning | `#F5A623` | Badge / Toast warning |
 
 ### Neutrální – Dark mode
 | Token | Hodnota | Použití |
@@ -162,25 +164,60 @@ const t = tokens[theme];
 
 ---
 
-## Vrstvení (z-index)
+## Vrstvení (z-index) a overlay stack
 
 Overlay komponenty čerpají z-index z CSS proměnných, takže aplikace může vrstvení
 přenastavit globálně (a skládat vlastní overlaye deterministicky bez magic numbers).
 
 | Proměnná | Výchozí (fallback) | Použití |
 |----------|--------------------|---------|
-| `--sm-ui-z-overlay` | `99998` | Backdrop overlaye: Modal, Drawer, Sheet, Spotlight, CommandMenu |
-| `--sm-ui-z-popover` | `99999` | Plovoucí prvky: DropdownMenu, Popover, Tooltip, Select/Combobox/DatePicker/ColorPicker/PhoneInput dropdown, Toast |
+| `--sm-ui-z-overlay` | `99998` | Backdrop overlaye: Modal, Drawer, Sheet, Spotlight, CommandMenu, ConfirmDialog |
+| `--sm-ui-z-popover` | `99999` | Plovoucí prvky: DropdownMenu, Popover, Tooltip, Select/Combobox/DatePicker/ColorPicker/PhoneInput dropdown |
+| `--sm-ui-z-toast` | `100050` | Toasty, vždy nad overlayi kitu |
 
 ```css
 /* Přenastavení vrstvení v aplikaci */
 :root {
   --sm-ui-z-overlay: 1000;
   --sm-ui-z-popover: 1100;
+  --sm-ui-z-toast: 1200;
 }
 ```
 
-`Modal` a `Drawer` navíc přijímají prop `zIndex?: number` pro override jedné instance.
+Všechny overlaye sdílejí jeden stack (`src/hooks/useOverlayStack.ts`, hook `useOverlay`):
+
+- vnořený overlay dostane `z-index rodiče + 1`; nový modální overlay jde nad vše právě otevřené,
+  takže kit může nad základ vystoupat o počet současně otevřených vrstev,
+- Escape zavře jen nejvyšší overlay (Select v Modalu se zavře první, Modal zůstane),
+- outside-click rodiče ignoruje kliky do portálů potomků (Select v Popoveru / Sheetu),
+- vlastní vrstva aplikace se zaregistruje přes `useOverlay({ open, kind, onEscape, getNodes })`
+  a obalí obsah `OverlayContext.Provider`; stav stacku vrací `useOverlayState()`.
+
+`Modal`, `Drawer`, `Sheet` a `ConfirmDialog` přijímají prop `zIndex?: number` pro override jedné instance.
+JS konstanty: `Z_INDEX`, `getZIndexBase(kind)` z `src/tokens.ts`.
+
+### Focus a pohyb
+
+- `Modal`, `Drawer`, `Sheet` používají `useFocusTrap` (Tab cyklí uvnitř, skryté prvky se přeskakují,
+  po zavření se fokus vrací na původní prvek; `initialFocus: 'container' | 'first' | ref`).
+- `useReducedMotion()` vrací `prefers-reduced-motion`; overlaye pak animace vynechají (`duration = 0`).
+
+---
+
+## Placeholder
+
+Nativní `<input>` / `<textarea>` nejde placeholderem obarvit inline stylem. Kit jednou injektuje pravidlo
+`.sm-ui-input::placeholder { color: var(--sm-ui-placeholder) }` (`src/utils/placeholderStyle.ts`) a každé pole
+nastaví proměnnou inline z tokenu `placeholder` (`#888888` light / `#ACACAC` dark). Nová pole s placeholderem
+použijí `className={PLACEHOLDER_CLASS}` + `...placeholderVar(t.placeholder)`.
+
+---
+
+## Exportované tokeny
+
+`src/tokens.ts` exportuje `tokens` (colors, theme, glass, shadows, radius, fonts, fieldLabel, animation, zIndex),
+`Z_INDEX` a `getZIndexBase()`. Komponenty dál používají lokální `const tokens = { dark, light }`; sdílený modul
+slouží konzumentům (Tailwind config, vlastní glass prvky) a `FieldLabel` komponentě.
 
 ---
 

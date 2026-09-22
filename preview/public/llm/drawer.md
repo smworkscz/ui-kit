@@ -15,16 +15,20 @@ Side panel that slides in from left or right.
 | `open` | `boolean` | — | Yes | Controls visibility. |
 | `onClose` | `() => void` | — | Yes | Close callback. |
 | `position` | `'left' | 'right'` | 'right' |  | Slide direction. |
+| `variant` | `'edge' | 'floating'` | 'edge' |  | edge = attached to the viewport edge; floating = card with offset, radius and full border. |
+| `floatingOffset` | `number` | 16 |  | Offset from the viewport edges for variant floating. |
 | `title` | `string` | — |  | Header title. |
 | `children` | `ReactNode` | — | Yes | Body content. |
 | `footer` | `ReactNode` | — |  | Footer content. |
 | `width` | `string | number` | 400 |  | Panel width. |
 | `showClose` | `boolean` | true |  | Show close button. |
 | `closeOnOverlay` | `boolean` | true |  | Close on overlay click. |
+| `closeOnEscape` | `boolean` | true |  | Close on Escape (only when the drawer is the topmost overlay). |
+| `initialFocus` | `'container' | 'first' | RefObject` | 'container' |  | Where focus goes on open; focus trap; focus returns on close. |
 | `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px) for custom layouts. |
 | `bodyStyle` | `CSSProperties` | — |  | Inline styles for the scrollable body. |
 | `bodyClassName` | `string` | — |  | Class for the scrollable body. |
-| `zIndex` | `number` | — |  | Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998). |
+| `zIndex` | `number` | — |  | Override overlay z-index (default reads --sm-ui-z-overlay, fallback 99998, and rises above the parent overlay). |
 
 ## Usage
 
@@ -37,4 +41,11 @@ Side panel that slides in from left or right.
 <Drawer open={open} onClose={close} disableBodyPadding>
   <nav>...</nav>
 </Drawer>
+
+// Floating panel
+<Drawer open={open} onClose={close} variant="floating" width={360}>...</Drawer>
 ```
+
+## Notes
+
+- A ConfirmDialog or Modal opened from a Drawer renders above it without a zIndex prop

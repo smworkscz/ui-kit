@@ -17,9 +17,7 @@ const barPropDefs: PropDef[] = [
   { name: 'max', type: 'number', defaultValue: '100', description: 'Maximální hodnota.' },
   { name: 'size', type: "'xs' | 'sm' | 'md'", defaultValue: "'md'", description: 'Velikost.' },
   { name: 'variant', type: "'default' | 'success' | 'warning' | 'danger'", defaultValue: "'default'", description: 'Barevná varianta.' },
-  { name: 'color', type: 'string', defaultValue: "'#E8612D'", description: 'Barva (přepíše variantu).' },
-  { name: 'showValue', type: 'boolean', defaultValue: 'false', description: 'Zobrazí procenta.' },
-  { name: 'label', type: 'string', description: 'Popisek.' },
+  { name: 'label', type: 'string | boolean', defaultValue: 'false', description: 'Popisek nad lištou: true = procenta ("65%"), string = vlastní text.' },
   { name: 'striped', type: 'boolean', defaultValue: 'false', description: 'Pruhovaný efekt.' },
   { name: 'animated', type: 'boolean', defaultValue: 'false', description: 'Animace pruhů.' },
   { name: 'thresholds', type: 'Array<{ value: number; variant: string }>', description: 'Prahy pro automatickou změnu varianty dle hodnoty.' },
@@ -49,7 +47,7 @@ export const ProgressPage: React.FC = () => (
       controls={controls}
       render={(props) => (
         <div style={{ width: 300 }}>
-          <ProgressBar value={65} size={props.size} variant={props.variant} showValue={props.showValue} striped={props.striped} animated={props.animated} indeterminate={props.indeterminate} label="Nahrávání" />
+          <ProgressBar value={65} size={props.size} variant={props.variant} striped={props.striped} animated={props.animated} indeterminate={props.indeterminate} label={props.showValue ? true : 'Nahrávání'} />
         </div>
       )}
     />
@@ -65,16 +63,16 @@ export const ProgressPage: React.FC = () => (
     <H2>Thresholds</H2>
     <VariantShowcase label="Automatická změna varianty dle hodnoty">
       <div style={{ width: 300, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <ProgressBar value={20} showValue thresholds={[{ value: 30, variant: 'danger' }, { value: 60, variant: 'warning' }, { value: 100, variant: 'success' }]} label="Nízká" />
-        <ProgressBar value={50} showValue thresholds={[{ value: 30, variant: 'danger' }, { value: 60, variant: 'warning' }, { value: 100, variant: 'success' }]} label="Střední" />
-        <ProgressBar value={85} showValue thresholds={[{ value: 30, variant: 'danger' }, { value: 60, variant: 'warning' }, { value: 100, variant: 'success' }]} label="Vysoká" />
+        <ProgressBar value={20} thresholds={[{ value: 30, variant: 'danger' }, { value: 60, variant: 'warning' }, { value: 100, variant: 'success' }]} label="Nízká (20 %)" />
+        <ProgressBar value={50} thresholds={[{ value: 30, variant: 'danger' }, { value: 60, variant: 'warning' }, { value: 100, variant: 'success' }]} label="Střední (50 %)" />
+        <ProgressBar value={85} thresholds={[{ value: 30, variant: 'danger' }, { value: 60, variant: 'warning' }, { value: 100, variant: 'success' }]} label="Vysoká (85 %)" />
       </div>
     </VariantShowcase>
 
     <H2>Indeterminate</H2>
     <VariantShowcase label="Nekonečná animace bez konkrétní hodnoty">
       <div style={{ width: 300 }}>
-        <ProgressBar indeterminate label="Načítání..." />
+        <ProgressBar value={0} indeterminate label="Načítání..." />
       </div>
     </VariantShowcase>
 

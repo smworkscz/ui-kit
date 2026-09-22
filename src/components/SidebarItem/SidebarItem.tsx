@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { Tooltip } from '../Tooltip/Tooltip';
+import { Popover } from '../Popover/Popover';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
@@ -9,31 +11,43 @@ const tokens = {
     text: 'rgba(255,255,255,0.7)',
     textHover: '#ffffff',
     textActive: '#ffffff',
+    textDisabled: 'rgba(255,255,255,0.3)',
     icon: 'rgba(255,255,255,0.4)',
     iconHover: 'rgba(255,255,255,0.8)',
     iconActive: '#FC4F00',
+    iconDisabled: 'rgba(255,255,255,0.18)',
     hoverBg: 'rgba(255,255,255,0.06)',
     activeBg: 'rgba(232,97,45,0.1)',
     chevron: 'rgba(255,255,255,0.3)',
     chevronHover: 'rgba(255,255,255,0.7)',
+    flyoutTitle: 'rgba(255,255,255,0.45)',
   },
   light: {
     text: 'rgba(0,0,0,0.6)',
     textHover: '#1a1a1a',
     textActive: '#1a1a1a',
+    textDisabled: 'rgba(0,0,0,0.28)',
     icon: 'rgba(0,0,0,0.35)',
     iconHover: 'rgba(0,0,0,0.7)',
     iconActive: '#FC4F00',
+    iconDisabled: 'rgba(0,0,0,0.16)',
     hoverBg: 'rgba(0,0,0,0.04)',
     activeBg: 'rgba(232,97,45,0.07)',
     chevron: 'rgba(0,0,0,0.25)',
     chevronHover: 'rgba(0,0,0,0.6)',
+    flyoutTitle: 'rgba(0,0,0,0.4)',
   },
+} as const;
+
+const sizeConfig = {
+  sm: { fontSize: 13, padding: '8px 10px', iconGap: 10, collapsedHeight: 40 },
+  md: { fontSize: 14, padding: '10px 12px', iconGap: 12, collapsedHeight: 44 },
 } as const;
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export interface SidebarItemProps {
+export interface SidebarItemProps
+  extends Omit<React.HTMLAttributes<HTMLElement>, 'onClick' | 'style' | 'className' | 'children'> {
   /** Textový popisek položky. */
   label: string;
   /** Volitelná ikona zobrazená před textem. */
@@ -47,13 +61,32 @@ export interface SidebarItemProps {
   /** Callback při změně rozbalení. */
   onExpandedChange?: (expanded: boolean) => void;
   /** Callback při kliknutí na položku (ne na chevron). */
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLElement>) => void;
+  /**
+   * URL — položka se vykreslí jako `<a href>` (middle-click, kopírování adresy).
+   * S klientským routerem předejte i `as` (např. Inertia `Link`).
+   */
+  href?: string;
+  /** Komponenta pro vykreslení položky s `href` (Inertia / react-router `Link`). @default 'a' */
+  as?: React.ElementType;
   /** Potomci — vnořené SidebarItem komponenty. Přítomnost aktivuje rozbalovací režim. */
   children?: React.ReactNode;
   /** Zda je sidebar sbalený (jen ikona). @default false */
   collapsed?: boolean;
+  /**
+   * Ve sbaleném režimu zobrazit tooltip s popiskem vpravo od ikony.
+   * @default true
+   */
+  collapsedTooltip?: boolean;
   /** Zakáže interakci. @default false */
   disabled?: boolean;
+  /**
+   * Velikost položky.
+   * - `'sm'` — 13px písmo, výchozí
+   * - `'md'` — 14px písmo, větší odsazení
+   * @default 'sm'
+   */
+  size?: 'sm' | 'md';
   /** Další inline styly. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída. */
@@ -66,11 +99,13 @@ export interface SidebarItemProps {
  * Položka navigace pro AppSidebar.
  *
  * Podporuje ikonu, aktivní stav, hover efekt a vnořené položky
- * s animovaným rozbalováním/sbalováním.
+ * s animovaným rozbalováním/sbalováním. Ve sbaleném sidebaru má položka
+ * přístupný název, tooltip a skupina se otevírá jako flyout vpravo.
  *
  * @example
  * ```tsx
  * <SidebarItem label="Dashboard" icon={<HouseIcon size={18} />} active onClick={...} />
+ * <SidebarItem label="Projekty" icon={<FolderIcon size={18} />} href="/projekty" as={Link} />
  *
  * <SidebarItem label="Settings" icon={<GearIcon size={18} />} defaultExpanded>
  *   <SidebarItem label="General" onClick={...} />
@@ -79,7 +114,7 @@ export interface SidebarItemProps {
  * </SidebarItem>
  * ```
  */
-export const SidebarItem: React.FC<SidebarItemProps> = ({
+export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
   label,
   icon,
   active = false,
@@ -87,14 +122,20 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
   expanded: controlledExpanded,
   onExpandedChange,
   onClick,
+  href,
+  as,
   children,
   collapsed = false,
+  collapsedTooltip = true,
   disabled = false,
+  size = 'sm',
   style,
   className,
-}) => {
+  ...rest
+}, ref) => {
   const theme = useTheme();
   const t = tokens[theme];
+  const sc = sizeConfig[size];
 
   const hasChildren = React.Children.count(children) > 0;
   const isControlled = controlledExpanded !== undefined;
@@ -103,6 +144,7 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
   const isExpanded = isControlled ? controlledExpanded : internalExpanded;
 
   const [hovered, setHovered] = useState(false);
+  const [flyoutOpen, setFlyoutOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState(0);
 
@@ -130,20 +172,23 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
 
   // ── Handle click ─────────────────────────────────────────────────────
 
-  const handleClick = useCallback(() => {
-    if (disabled) return;
+  const handleClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    if (disabled) {
+      e.preventDefault();
+      return;
+    }
 
-    if (hasChildren) {
+    if (hasChildren && !collapsed) {
       toggleExpand();
     }
 
-    onClick?.();
-  }, [disabled, hasChildren, toggleExpand, onClick]);
+    onClick?.(e);
+  }, [disabled, hasChildren, collapsed, toggleExpand, onClick]);
 
   // ── Colors ───────────────────────────────────────────────────────────
 
   const textColor = disabled
-    ? `${t.text}66`
+    ? t.textDisabled
     : active
       ? t.textActive
       : hovered
@@ -151,7 +196,7 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
         : t.text;
 
   const iconColor = disabled
-    ? `${t.icon}66`
+    ? t.iconDisabled
     : active
       ? t.iconActive
       : hovered
@@ -164,22 +209,32 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
       ? t.hoverBg
       : 'transparent';
 
+  // Element: <a> / vlastní Link pro href, jinak <button>
+  const isLink = Boolean(href) && !disabled;
+  const Tag: React.ElementType = isLink ? (as ?? 'a') : 'button';
+  const tagProps = isLink
+    ? { href }
+    : { type: 'button' as const, disabled };
+
   // ── Collapsed mode — icon only ───────────────────────────────────────
 
   if (collapsed) {
-    return (
-      <button
-        type="button"
+    const iconButton = (
+      <Tag
+        {...tagProps}
+        ref={ref as any}
         onClick={handleClick}
-        disabled={disabled}
-        title={label}
+        aria-label={label}
+        aria-current={active ? 'page' : undefined}
+        aria-haspopup={hasChildren ? 'menu' : undefined}
+        aria-expanded={hasChildren ? flyoutOpen : undefined}
         className={className}
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           width: '100%',
-          height: 40,
+          height: sc.collapsedHeight,
           border: '0 none',
           borderStyle: 'none',
           outline: 'none',
@@ -189,30 +244,89 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
           cursor: disabled ? 'not-allowed' : 'pointer',
           transition: 'background-color 0.12s ease, color 0.12s ease',
           flexShrink: 0,
+          textDecoration: 'none',
+          boxSizing: 'border-box',
+          padding: 0,
           ...style,
         }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
+        {...rest}
       >
         {icon || <span style={{ fontSize: 13, fontWeight: 600, color: textColor }}>{label[0]}</span>}
-      </button>
+      </Tag>
+    );
+
+    // Tooltip jen dokud není otevřený flyout
+    const withTooltip = collapsedTooltip && !flyoutOpen
+      ? <Tooltip content={label} position="right">{iconButton}</Tooltip>
+      : iconButton;
+
+    if (!hasChildren || disabled) return withTooltip;
+
+    // Skupina: klik otevře flyout s podpoložkami vpravo
+    return (
+      <Popover
+        open={flyoutOpen}
+        onOpenChange={setFlyoutOpen}
+        position="right"
+        align="start"
+        offset={12}
+        disablePadding
+        content={(close) => (
+          <div style={{ minWidth: 200, padding: 6 }}>
+            <div
+              style={{
+                padding: '8px 10px 6px',
+                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontSize: 10,
+                fontWeight: 500,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                color: t.flyoutTitle,
+                userSelect: 'none',
+              }}
+            >
+              {label}
+            </div>
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+              onClick={(e) => {
+                // Zavřít po výběru položky (ne po rozbalení vnořené skupiny)
+                const target = e.target as HTMLElement;
+                const item = target.closest('[aria-expanded]');
+                if (!item) close();
+              }}
+            >
+              {React.Children.map(children, (child) =>
+                React.isValidElement(child)
+                  ? React.cloneElement(child as React.ReactElement<SidebarItemProps>, { collapsed: false, size })
+                  : child,
+              )}
+            </div>
+          </div>
+        )}
+      >
+        {withTooltip}
+      </Popover>
     );
   }
 
   // ── Full mode ────────────────────────────────────────────────────────
 
   return (
-    <div className={className} style={style}>
-      <button
-        type="button"
+    <div className={className} style={style} ref={ref as React.Ref<HTMLDivElement>}>
+      <Tag
+        {...tagProps}
         onClick={handleClick}
-        disabled={disabled}
+        aria-current={active ? 'page' : undefined}
+        aria-expanded={hasChildren ? isExpanded : undefined}
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 10,
+          gap: sc.iconGap,
           width: '100%',
-          padding: '8px 10px',
+          padding: sc.padding,
           border: '0 none',
           borderStyle: 'none',
           outline: 'none',
@@ -221,15 +335,18 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
           color: textColor,
           cursor: disabled ? 'not-allowed' : 'pointer',
           fontFamily: "'Zalando Sans', sans-serif",
-          fontSize: 13,
+          fontSize: sc.fontSize,
           fontWeight: active ? 500 : 400,
           textAlign: 'left',
+          textDecoration: 'none',
           transition: 'background-color 0.12s ease, color 0.12s ease',
           lineHeight: 'normal',
           userSelect: 'none',
+          boxSizing: 'border-box',
         }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
+        {...rest}
       >
         {/* Icon */}
         {icon && (
@@ -270,7 +387,7 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
             }}
           />
         )}
-      </button>
+      </Tag>
 
       {/* Children — collapsible */}
       {hasChildren && (
@@ -290,6 +407,6 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
       )}
     </div>
   );
-};
+});
 
 SidebarItem.displayName = 'SidebarItem';

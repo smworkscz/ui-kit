@@ -1,5 +1,5 @@
 import React from 'react';
-import { Table } from '../../../src';
+import { Table, Card } from '../../../src';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
 
@@ -31,6 +31,8 @@ const propDefs: PropDef[] = [
   { name: 'hoverable', type: 'boolean', defaultValue: 'true', description: 'Zvýraznění řádku při hoveru.' },
   { name: 'onRowClick', type: '(row: any, index: number) => void', description: 'Callback kliknutí na řádek.' },
   { name: 'rowActions', type: '(row: any) => ReactNode', description: 'Render akčních tlačítek pro řádek.' },
+  { name: 'bordered', type: 'boolean', defaultValue: 'true', description: 'Rám, zaoblení a pozadí tabulky. false = bez rámu a s průhledným pozadím (do Card).' },
+  { name: 'sortKey / sortDirection', type: "string / 'asc' | 'desc'", description: 'Vizuální indikátor aktuálního řazení (řazení dat dělá konzument).' },
 ];
 
 export const TablePage: React.FC = () => (
@@ -46,6 +48,15 @@ export const TablePage: React.FC = () => (
         </div>
       )}
     />
+
+    <H2>V kartě</H2>
+    <VariantShowcase label="bordered={false} - tabulka bez vlastního rámu a pozadí uvnitř Card padding=none">
+      <div style={{ width: '100%' }}>
+        <Card title="Tým" padding="none">
+          <Table columns={demoCols} data={demoData} bordered={false} />
+        </Card>
+      </div>
+    </VariantShowcase>
 
     <H2>Klikatelné řádky</H2>
     <VariantShowcase label="Řádky s onRowClick callbackem">

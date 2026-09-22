@@ -21,6 +21,8 @@ Data table with sorting, loading state, custom cell rendering, clickable rows, a
 | `hoverable` | `boolean` | true |  | Row hover highlight. |
 | `onRowClick` | `(row, index) => void` | — |  | Row click callback. |
 | `rowActions` | `(row) => ReactNode` | — |  | Render action buttons for each row. |
+| `bordered` | `boolean` | true |  | Border, radius and background. false = flush table for use inside Card (no double frame). |
+| `sortKey / sortDirection` | `string / 'asc' | 'desc'` | — |  | Visual sort indicator (sorting itself is done by the consumer). |
 
 ## Usage
 

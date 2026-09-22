@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useFocusTrap, FocusTrapInitialFocus } from '../../hooks/useFocusTrap';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
@@ -51,6 +54,28 @@ export interface SheetProps {
   title?: string;
   /** Zobrazí zavírací tlačítko. @default true */
   showClose?: boolean;
+  /** Zavře sheet kliknutím na překryvnou vrstvu. @default true */
+  closeOnOverlay?: boolean;
+  /** Zavře sheet stisknutím klávesy Escape. @default true */
+  closeOnEscape?: boolean;
+  /**
+   * Kam přesunout fokus po otevření: na panel (`'container'`), první
+   * fokusovatelný prvek (`'first'`) nebo konkrétní ref.
+   * @default 'container'
+   */
+  initialFocus?: FocusTrapInitialFocus;
+  /** Vypne výchozí vnitřní padding těla (`20px 24px`). @default false */
+  disableBodyPadding?: boolean;
+  /** Vlastní inline styly pro tělo (scrollovací oblast). */
+  bodyStyle?: React.CSSProperties;
+  /** Dodatečná CSS třída pro tělo (scrollovací oblast). */
+  bodyClassName?: string;
+  /**
+   * z-index kořenového overlay kontejneru.
+   * Výchozí hodnota čerpá z CSS proměnné `--sm-ui-z-overlay` (fallback 99998)
+   * a u vnořených overlayů se automaticky zvedá nad rodiče.
+   */
+  zIndex?: number;
   /** Další inline styly. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída. */
@@ -79,15 +104,34 @@ export const Sheet: React.FC<SheetProps> = ({
   side = 'bottom',
   title,
   showClose = true,
+  closeOnOverlay = true,
+  closeOnEscape = true,
+  initialFocus = 'container',
+  disableBodyPadding = false,
+  bodyStyle,
+  bodyClassName,
+  zIndex: zIndexProp,
   style,
   className,
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
+  const reducedMotion = useReducedMotion();
+  const duration = reducedMotion ? 0 : ANIM_DURATION;
 
   const [visible, setVisible] = useState(false);
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
   const panelRef = useRef<HTMLDivElement>(null);
+
+  const { zIndex, contextValue } = useOverlay({
+    open: visible,
+    kind: 'modal',
+    onEscape: closeOnEscape ? onClose : () => {},
+    getNodes: () => [panelRef.current],
+    zIndex: zIndexProp,
+  });
+
+  useFocusTrap(panelRef, { active: visible, initialFocus });
 
   const isVertical = side === 'left' || side === 'right';
   const isHorizontal = side === 'top' || side === 'bottom';
@@ -109,9 +153,10 @@ export const Sheet: React.FC<SheetProps> = ({
         setVisible(false);
         setAnimState('idle');
         document.body.style.overflow = '';
-      }, ANIM_DURATION);
+      }, duration);
       return () => clearTimeout(timer);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {
@@ -119,17 +164,6 @@ export const Sheet: React.FC<SheetProps> = ({
       document.body.style.overflow = '';
     };
   }, []);
-
-  // ── Escape key ─────────────────────────────────────────────────────────
-
-  useEffect(() => {
-    if (!visible) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [visible, onClose]);
 
   // ── Animation styles ───────────────────────────────────────────────────
 
@@ -189,11 +223,12 @@ export const Sheet: React.FC<SheetProps> = ({
   if (!visible) return null;
 
   return createPortal(
+    <OverlayContext.Provider value={contextValue}>
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 'var(--sm-ui-z-overlay, 99998)',
+        zIndex,
       }}
     >
       {/* Překryvná vrstva */}
@@ -205,10 +240,10 @@ export const Sheet: React.FC<SheetProps> = ({
           backdropFilter: 'blur(8px)',
           WebkitBackdropFilter: 'blur(8px)',
           opacity: getOverlayOpacity(),
-          transition: `opacity ${ANIM_DURATION}ms ease`,
+          transition: duration ? `opacity ${duration}ms ease` : 'none',
           ...(animState === 'closing' ? { pointerEvents: 'none' as const } : {}),
         }}
-        onClick={onClose}
+        onClick={closeOnOverlay ? onClose : undefined}
         aria-hidden="true"
       />
 
@@ -218,6 +253,7 @@ export const Sheet: React.FC<SheetProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        tabIndex={-1}
         className={className}
         style={{
           position: 'absolute',
@@ -228,7 +264,7 @@ export const Sheet: React.FC<SheetProps> = ({
           backdropFilter: 'blur(32px) saturate(1.4)',
           WebkitBackdropFilter: 'blur(32px) saturate(1.4)',
           transform: getTranslate(animState),
-          transition: `transform ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+          transition: duration ? `transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1)` : 'none',
           boxSizing: 'border-box',
           outline: 'none',
           ...panelPosition,
@@ -318,20 +354,23 @@ export const Sheet: React.FC<SheetProps> = ({
 
         {/* Tělo */}
         <div
+          className={bodyClassName}
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '20px 24px',
+            padding: disableBodyPadding ? 0 : '20px 24px',
             fontFamily: "'Zalando Sans', sans-serif",
             fontSize: '14px',
             lineHeight: '1.6',
             color: t.bodyText,
+            ...bodyStyle,
           }}
         >
           {children}
         </div>
       </div>
-    </div>,
+    </div>
+    </OverlayContext.Provider>,
     document.body,
   );
 };

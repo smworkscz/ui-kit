@@ -1,7 +1,10 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useContext } from 'react';
+import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { createPortal } from 'react-dom';
 import { CaretRight as CaretRightIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
@@ -33,8 +36,11 @@ const tokens = {
 // ─── Animation duration ─────────────────────────────────────────────────────
 
 const ANIM_DURATION = 180; // ms
+const GAP = 6;
 
 // ─── Types ──────────────────────────────────────────────────────────────────
+
+export type DropdownMenuPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
 
 export interface DropdownMenuItem {
   /** Zobrazovaný popisek položky. Může být text nebo ReactNode pro vlastní obsah. */
@@ -51,12 +57,20 @@ export interface DropdownMenuItem {
   divider?: boolean;
   /** Text kategorie — zobrazí se jako malý nadpis sekce (uppercase label). */
   category?: string;
-  /** Klávesová zkratka zobrazená vpravo (např. '⌘S', '⌘⌫'). */
-  shortcut?: string;
+  /** Klávesová zkratka nebo jiný obsah zobrazený vpravo (např. '⌘S', badge). */
+  shortcut?: React.ReactNode;
+  /** Obsah vpravo za popiskem (badge, tečka, počet). Zobrazí se i u položek se `subItems`. */
+  suffix?: React.ReactNode;
   /** Při `true` se dropdown po kliknutí nezavře. Pro toggle položky. @default false */
   keepOpenOnClick?: boolean;
   /** Kaskádové submenu. Když nastaveno, klik/hover otevře submenu místo zavření. */
   subItems?: DropdownMenuItem[];
+  /**
+   * Vykreslí `label` bez paddingu a hoveru položky (plně vlastní řádek).
+   * Výchozí je ReactNode label vykreslen se stejným paddingem jako text.
+   * @default false
+   */
+  unstyled?: boolean;
 }
 
 export interface DropdownMenuProps {
@@ -64,10 +78,25 @@ export interface DropdownMenuProps {
   trigger: React.ReactNode;
   /** Seznam položek nabídky. */
   items: DropdownMenuItem[];
-  /** Pozice rozbalovací nabídky vůči triggeru. @default 'bottom-left' */
-  position?: 'bottom-left' | 'bottom-right';
+  /**
+   * Pozice rozbalovací nabídky vůči triggeru.
+   * `bottom-*` otevírá pod trigger, `top-*` nad něj; `-left` / `-right` = zarovnání okraje.
+   * @default 'bottom-left'
+   */
+  position?: DropdownMenuPosition;
+  /**
+   * Když se nabídka na zvolené straně nevejde, otočí se na protilehlou.
+   * @default true
+   */
+  autoFlip?: boolean;
   /** Otevřít nabídku pravým kliknutím místo levým. @default false */
   triggerOnRightClick?: boolean;
+  /** Řízený stav otevření. Když zadáno, kit stav sám nemění a volá jen `onOpenChange`. */
+  open?: boolean;
+  /** Výchozí stav pro neřízený režim. @default false */
+  defaultOpen?: boolean;
+  /** Voláno při požadavku na otevření / zavření. */
+  onOpenChange?: (open: boolean) => void;
   /** Dodatečná CSS třída pro obalový element. */
   className?: string;
   /** Další inline styly pro obalový element. */
@@ -87,6 +116,7 @@ const SubMenu: React.FC<{
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const [hlIdx, setHlIdx] = useState(-1);
+  const parentOverlay = useContext(OverlayContext);
 
   useEffect(() => {
     if (!parentRef.current) return;
@@ -120,7 +150,7 @@ const SubMenu: React.FC<{
         boxShadow: t.shadow,
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
-        zIndex: 100000,
+        zIndex: (parentOverlay?.zIndex ?? 99999) + 1,
         overflow: 'hidden',
         boxSizing: 'border-box',
         padding: '6px',
@@ -154,6 +184,7 @@ const SubMenu: React.FC<{
           >
             {item.icon && <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{item.icon}</span>}
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{item.label}</span>
+            {item.suffix && <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{item.suffix}</span>}
             {item.shortcut && <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '11px', color: t.textDisabled, flexShrink: 0, marginLeft: 'auto', paddingLeft: '16px' }}>{item.shortcut}</span>}
           </div>
         );
@@ -170,7 +201,7 @@ const SubMenu: React.FC<{
  *
  * Otevírá se kliknutím na trigger element, zavírá se kliknutím
  * mimo nebo klávesou Escape. Používá React portál
- * s chytrým pozicováním (otevře se nad triggerem, pokud pod ním není místo).
+ * s chytrým pozicováním (otočí se na druhou stranu, pokud není místo).
  *
  * @example
  * ```tsx
@@ -189,49 +220,82 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   trigger,
   items,
   position = 'bottom-left',
+  autoFlip = true,
   triggerOnRightClick = false,
+  open: controlledOpen,
+  defaultOpen = false,
+  onOpenChange,
   className,
   style,
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
+  const reducedMotion = useReducedMotion();
+  const duration = reducedMotion ? 0 : ANIM_DURATION;
 
   const triggerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const [open, setOpen] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
+  const isControlled = controlledOpen !== undefined;
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const open = isControlled ? controlledOpen : internalOpen;
+
+  const [visible, setVisible] = useState(open);
+  const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>(open ? 'open' : 'idle');
   const [dropdownPos, setDropdownPos] = useState<{
     top: number;
     left: number;
     openAbove: boolean;
-  }>({ top: 0, left: 0, openAbove: false });
+  }>({ top: 0, left: 0, openAbove: position.startsWith('top') });
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const [openSubmenu, setOpenSubmenu] = useState<number | null>(null);
   const submenuTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  // ── Open / close with animation ─────────────────────────────────────────
+  // ── Open / close ────────────────────────────────────────────────────────
 
-  const doOpen = useCallback(() => {
-    setOpen(true);
-    setVisible(true);
-    setAnimState('opening');
-    setHighlightIndex(-1);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setAnimState('open'));
-    });
-  }, []);
+  const setOpenState = useCallback((next: boolean) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  }, [isControlled, onOpenChange]);
 
-  const doClose = useCallback(() => {
-    setOpen(false);
-    setAnimState('closing');
-    const timer = setTimeout(() => {
-      setVisible(false);
-      setAnimState('idle');
-    }, ANIM_DURATION);
-    return () => clearTimeout(timer);
-  }, []);
+  const doOpen = useCallback(() => setOpenState(true), [setOpenState]);
+  const doClose = useCallback(() => setOpenState(false), [setOpenState]);
+
+  const { zIndex, contextValue, contains } = useOverlay({
+    open,
+    kind: 'popover',
+    onEscape: doClose,
+    getNodes: () => [triggerRef.current, dropdownRef.current],
+  });
+
+  useEffect(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = undefined;
+    }
+    if (open) {
+      setVisible(true);
+      setAnimState('opening');
+      setHighlightIndex(-1);
+      const raf = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setAnimState('open'));
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+    if (visible) {
+      setAnimState('closing');
+      setOpenSubmenu(null);
+      closeTimerRef.current = setTimeout(() => {
+        setVisible(false);
+        setAnimState('idle');
+      }, duration);
+      return () => {
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // ── Position the portal dropdown ────────────────────────────────────────
 
@@ -240,31 +304,33 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     const rect = triggerRef.current.getBoundingClientRect();
     const dropdownHeight = dropdownRef.current?.offsetHeight ?? 200;
     const dropdownWidth = dropdownRef.current?.offsetWidth ?? 200;
-    const spaceBelow = window.innerHeight - rect.bottom - 6;
-    const spaceAbove = rect.top - 6;
-    const openAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+    const spaceBelow = window.innerHeight - rect.bottom - GAP;
+    const spaceAbove = rect.top - GAP;
 
-    let left: number;
-    if (position === 'bottom-right') {
-      left = rect.right - dropdownWidth;
-      // Zajistit, aby nepřesáhl levý okraj
-      if (left < 4) left = 4;
-    } else {
-      left = rect.left;
-      // Zajistit, aby nepřesáhl pravý okraj
-      if (left + dropdownWidth > window.innerWidth - 4) {
-        left = window.innerWidth - dropdownWidth - 4;
-      }
+    const wantAbove = position.startsWith('top');
+    let openAbove = wantAbove;
+    if (autoFlip) {
+      if (wantAbove && spaceAbove < dropdownHeight && spaceBelow > spaceAbove) openAbove = false;
+      if (!wantAbove && spaceBelow < dropdownHeight && spaceAbove > spaceBelow) openAbove = true;
     }
 
+    let left: number;
+    if (position.endsWith('right')) {
+      left = rect.right - dropdownWidth;
+    } else {
+      left = rect.left;
+    }
+    // Clamp do viewportu
+    left = Math.max(4, Math.min(left, window.innerWidth - dropdownWidth - 4));
+
     setDropdownPos({
-      top: openAbove ? rect.top - 6 : rect.bottom + 6,
+      top: openAbove ? rect.top - GAP : rect.bottom + GAP,
       left,
       openAbove,
     });
-  }, [position]);
+  }, [position, autoFlip]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!visible) return;
     updatePosition();
     window.addEventListener('scroll', updatePosition, true);
@@ -280,14 +346,11 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const inTrigger = triggerRef.current?.contains(target);
-      const inDropdown = dropdownRef.current?.contains(target);
-      if (!inTrigger && !inDropdown) doClose();
+      if (!contains(e.target)) doClose();
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, doClose]);
+  }, [open, doClose, contains]);
 
   // ── Keyboard ────────────────────────────────────────────────────────────
 
@@ -295,14 +358,10 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     if (!open) return;
     const actionableItems = items
       .map((item, idx) => ({ item, idx }))
-      .filter(({ item }) => !item.divider && !item.disabled);
+      .filter(({ item }) => !item.divider && !item.category && !item.disabled && !(item.unstyled && !item.onClick));
 
     const handler = (e: KeyboardEvent) => {
       switch (e.key) {
-        case 'Escape':
-          e.preventDefault();
-          doClose();
-          break;
         case 'ArrowDown': {
           e.preventDefault();
           const currentActionIdx = actionableItems.findIndex(({ idx }) => idx === highlightIndex);
@@ -324,7 +383,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
             const item = items[highlightIndex];
             if (item && !item.divider && !item.disabled) {
               item.onClick?.();
-              doClose();
+              if (!item.keepOpenOnClick) doClose();
             }
           }
           break;
@@ -341,7 +400,9 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     const slideIn = above ? 'translateY(8px)' : 'translateY(-8px)';
     const slideOut = above ? 'translateY(6px)' : 'translateY(-6px)';
     const base: React.CSSProperties = {
-      transition: `opacity ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+      transition: duration
+        ? `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1)`
+        : 'none',
     };
     if (animState === 'opening' || animState === 'idle') {
       return { ...base, opacity: 0, transform: `${slideIn} scale(0.97)` };
@@ -356,6 +417,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
 
   const dropdown = visible
     ? createPortal(
+        <OverlayContext.Provider value={contextValue}>
         <div
           ref={dropdownRef}
           role="menu"
@@ -365,13 +427,14 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
               ? { bottom: window.innerHeight - dropdownPos.top, left: dropdownPos.left }
               : { top: dropdownPos.top, left: dropdownPos.left }),
             minWidth: '180px',
+            maxWidth: 'calc(100vw - 8px)',
             backgroundColor: t.dropdownBg,
             border: `1px solid ${t.dropdownBorder}`,
             borderRadius: '12px',
             boxShadow: t.shadow,
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 'var(--sm-ui-z-popover, 99999)',
+            zIndex,
             overflow: 'hidden',
             boxSizing: 'border-box',
             padding: '6px',
@@ -418,7 +481,6 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
             const isDisabled = item.disabled;
             const isHighlighted = idx === highlightIndex;
             const isCustomNode = typeof item.label !== 'string';
-            const isPassive = isCustomNode && !item.onClick;
             const textColor = isDisabled
               ? t.textDisabled
               : isDanger
@@ -426,11 +488,12 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                 : t.text;
             const hoverBg = isDanger ? t.dangerHover : t.hoverBg;
 
-            // Custom ReactNode without onClick — no padding, no hover, no close
-            if (isPassive) {
+            // Plně vlastní řádek — bez paddingu, hoveru a zavření
+            if (item.unstyled) {
               return (
                 <div
                   key={idx}
+                  role={item.onClick ? 'menuitem' : undefined}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -442,7 +505,9 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                     lineHeight: 'normal',
                     color: t.text,
                     userSelect: 'none',
+                    cursor: item.onClick ? 'pointer' : undefined,
                   }}
+                  onClick={item.onClick ? () => { item.onClick?.(); if (!item.keepOpenOnClick) doClose(); } : undefined}
                 >
                   {item.label}
                 </div>
@@ -458,7 +523,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  padding: isCustomNode ? '0' : '9px 10px',
+                  padding: '9px 10px',
                   borderRadius: '6px',
                   fontFamily: "'Zalando Sans', sans-serif",
                   fontSize: '14px',
@@ -502,12 +567,19 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                     {item.icon}
                   </span>
                 )}
-                {typeof item.label === 'string' ? (
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                {isCustomNode ? (
+                  <span style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 0 }}>
                     {item.label}
                   </span>
                 ) : (
-                  item.label
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                    {item.label}
+                  </span>
+                )}
+                {item.suffix && (
+                  <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                    {item.suffix}
+                  </span>
                 )}
                 {item.shortcut && !item.subItems && (
                   <span style={{
@@ -517,6 +589,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                     flexShrink: 0,
                     marginLeft: 'auto',
                     paddingLeft: '16px',
+                    display: 'flex',
+                    alignItems: 'center',
                   }}>
                     {item.shortcut}
                   </span>
@@ -531,26 +605,29 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
               </div>
             );
           })}
-        </div>,
+        </div>
+        </OverlayContext.Provider>,
         document.body
       )
     : null;
+
+  const toggle = () => {
+    if (open) doClose();
+    else doOpen();
+  };
 
   return (
     <div
       className={className}
       style={{ display: 'inline-flex', position: 'relative', ...style }}
     >
+      {/* Capture fáze: vlastní onClick triggeru (i se stopPropagation) otevření nezablokuje */}
       <div
         ref={triggerRef}
-        onClick={triggerOnRightClick ? undefined : () => {
-          if (open) doClose();
-          else doOpen();
-        }}
+        onClickCapture={triggerOnRightClick ? undefined : toggle}
         onContextMenu={triggerOnRightClick ? (e) => {
           e.preventDefault();
-          if (open) doClose();
-          else doOpen();
+          toggle();
         } : undefined}
         style={{ display: 'inline-flex', cursor: 'pointer' }}
       >

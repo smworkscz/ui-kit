@@ -71,7 +71,7 @@ const controls: PlaygroundControl[] = [
 const propDefs: PropDef[] = [
   { name: 'value', type: 'Date | null', description: 'Aktuálně vybraný datum.' },
   { name: 'onChange', type: '(date: Date) => void', description: 'Callback při výběru data.' },
-  { name: 'view', type: "'month' | 'week'", defaultValue: "'month'", description: 'Režim zobrazení — měsíční nebo týdenní (kompaktní).' },
+  { name: 'view', type: "'month' | 'week'", defaultValue: "'month'", description: 'Režim zobrazení - měsíční nebo týdenní (kompaktní).' },
   { name: 'fullSize', type: 'boolean', defaultValue: 'false', description: 'Plnohodnotný kalendář s event bary místo teček.' },
   { name: 'showHeader', type: 'boolean', defaultValue: 'true', description: 'Zobrazit navigační hlavičku (měsíc + šipky).' },
   { name: 'events', type: 'CalendarEvent[]', description: 'Události zobrazené v kalendáři.' },
@@ -83,6 +83,7 @@ const propDefs: PropDef[] = [
   { name: 'initialDate', type: 'Date', description: 'Počáteční datum pro navigaci.' },
   { name: 'minDate', type: 'Date', description: 'Minimální povolený datum.' },
   { name: 'maxDate', type: 'Date', description: 'Maximální povolený datum.' },
+  { name: 'size', type: "'sm' | 'md'", defaultValue: "'md'", description: 'Velikost kompaktního kalendáře: sm = buňka 28px (do popoverů), md = 36px.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
@@ -130,15 +131,16 @@ const CalendarDemo: React.FC<{ fullSize: boolean; showHeader: boolean; locale: s
   );
 };
 
-const CompactDemo: React.FC<{ view: 'month' | 'week' }> = ({ view }) => {
+const CompactDemo: React.FC<{ view: 'month' | 'week'; size?: 'sm' | 'md' }> = ({ view, size = 'md' }) => {
   const [date, setDate] = useState<Date | null>(today);
   return (
     <Calendar
       value={date}
       onChange={setDate}
       view={view}
+      size={size}
       events={demoEvents}
-      style={{ width: 340 }}
+      style={{ width: size === 'sm' ? 260 : 340 }}
     />
   );
 };
@@ -188,6 +190,11 @@ export const CalendarPage: React.FC = () => (
 
     <VariantShowcase label="Týdenní zobrazení">
       <CompactDemo view="week" />
+    </VariantShowcase>
+
+    <VariantShowcase label="size=&quot;sm&quot; vedle md - do popoverů a úzkých sloupců">
+      <CompactDemo view="month" size="sm" />
+      <CompactDemo view="month" size="md" />
     </VariantShowcase>
 
     <H2>Props</H2>

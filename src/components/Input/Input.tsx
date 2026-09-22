@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { X as XIcon, Eye as EyeIcon, EyeSlash as EyeSlashIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
 
@@ -48,6 +49,7 @@ const tokens = {
     placeholder: '#ACACAC',
     label: '#ffffff',
     helperText: '#ACACAC',
+    inlineHoverBorder: 'rgba(255,255,255,0.15)',
   },
   light: {
     background: 'rgba(255,255,255,0.85)',
@@ -59,6 +61,7 @@ const tokens = {
     placeholder: '#888888',
     label: '#1a1a1a',
     helperText: '#888888',
+    inlineHoverBorder: 'rgba(0,0,0,0.12)',
   },
 } as const;
 
@@ -73,9 +76,23 @@ const sizeConfig = {
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type InputSize = 'sm' | 'md' | 'lg';
+export type InputVariant = 'default' | 'inline';
 
 export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
+  /**
+   * Vizuální varianta.
+   * - `'default'` — pole s pozadím a rámečkem
+   * - `'inline'` — bez pozadí a rámečku v klidu (vypadá jako text), rámeček až na hover / focus.
+   *   Pro editaci přímo v buňce tabulky nebo kartě (click-to-edit).
+   * @default 'default'
+   */
+  variant?: InputVariant;
+  /**
+   * Voláno při potvrzení hodnoty — na blur a na Enter — jen pokud se hodnota
+   * od získání fokusu změnila. Vzor click-to-edit: uložení až po dopsání, ne na každý stisk.
+   */
+  onCommit?: (value: string) => void;
   /**
    * Popisek zobrazený nad vstupním polem.
    * Stylizován velkými písmeny dle SM-UI design systému.
@@ -186,6 +203,7 @@ export interface InputGroupProps {
  * <Input icon={<SearchIcon />} placeholder="Hledat…" clearable />
  * <Input error="Toto pole je povinné" value="" />
  * <Input label="Heslo" type="password" helperText="Min. 8 znaků" />
+ * <Input variant="inline" value={name} onChange={...} onCommit={save} />
  * ```
  */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
@@ -201,6 +219,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       passwordToggle,
       size = 'md',
       fullWidth = false,
+      variant = 'default',
+      onCommit,
       style,
       className,
       inputStyle,
@@ -210,6 +230,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       onChange,
       onFocus,
       onBlur,
+      onKeyDown,
       type,
       ...rest
     },
@@ -220,7 +241,20 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const autoId = useId();
     const inputId = rest.id ?? autoId;
     const [focused, setFocused] = useState(false);
+    const [hovered, setHovered] = useState(false);
     const [passwordVisible, setPasswordVisible] = useState(false);
+    const focusValueRef = useRef<string | undefined>(undefined);
+    const isInline = variant === 'inline';
+
+    ensurePlaceholderStyle();
+
+    const commit = (el: HTMLInputElement) => {
+      if (!onCommit) return;
+      if (focusValueRef.current !== el.value) {
+        focusValueRef.current = el.value;
+        onCommit(el.value);
+      }
+    };
 
     const isPassword = type === 'password';
     const showPasswordToggle = passwordToggle ?? isPassword;
@@ -258,26 +292,43 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     // ── Right-side slot (loading > password toggle > clear > icon-right)
 
+    // Skutečná tlačítka: dostupná tabulátorem, Enter / mezerník je aktivují
+    const actionButtonStyle: React.CSSProperties = {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      cursor: 'pointer',
+      color: t.placeholder,
+      padding: '2px',
+      margin: 0,
+      background: 'transparent',
+      border: 'none',
+      borderRadius: '4px',
+      outline: 'none',
+    };
+    const focusRing = (e: React.FocusEvent<HTMLButtonElement>) => {
+      e.currentTarget.style.boxShadow = `0 0 0 2px ${t.borderFocus}`;
+    };
+    const blurRing = (e: React.FocusEvent<HTMLButtonElement>) => {
+      e.currentTarget.style.boxShadow = 'none';
+    };
+
     const passwordToggleEl = showPasswordToggle && !isDisabled ? (
-      <span
-        role="button"
-        tabIndex={-1}
+      <button
+        type="button"
         aria-label={passwordVisible ? 'Skrýt heslo' : 'Zobrazit heslo'}
+        aria-pressed={passwordVisible}
         onClick={() => setPasswordVisible((v) => !v)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          flexShrink: 0,
-          cursor: 'pointer',
-          color: t.placeholder,
-          padding: '2px',
-        }}
+        onFocus={focusRing}
+        onBlur={blurRing}
+        style={actionButtonStyle}
       >
         {passwordVisible
           ? <EyeSlashIcon color={t.placeholder} size={sc.iconSize} />
           : <EyeIcon color={t.placeholder} size={sc.iconSize} />
         }
-      </span>
+      </button>
     ) : null;
 
     const rightSlot = loading ? (
@@ -286,38 +337,42 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       </span>
     ) : passwordToggleEl ? passwordToggleEl
     : showClear ? (
-      <span
-        role="button"
-        tabIndex={-1}
+      <button
+        type="button"
         aria-label="Vymazat pole"
         onClick={handleClear}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          flexShrink: 0,
-          cursor: 'pointer',
-          color: t.placeholder,
-          padding: '2px',
-        }}
+        onFocus={focusRing}
+        onBlur={blurRing}
+        style={actionButtonStyle}
       >
         <XIcon size={sc.iconSize - 2} color={t.placeholder} />
-      </span>
+      </button>
     ) : (iconPosition === 'right' && iconEl) ? iconEl : null;
 
     const leftSlot = iconPosition === 'left' ? iconEl : null;
 
     // ── Styles ───────────────────────────────────────────────────────────
 
+    const inlineBorder = hasError
+      ? t.borderError
+      : focused
+        ? t.borderFocus
+        : hovered && !isDisabled
+          ? t.inlineHoverBorder
+          : 'transparent';
+
     const wrapperStyle: React.CSSProperties = {
       display: 'flex',
       alignItems: 'center',
       gap: sc.gap,
-      backgroundColor: isDisabled ? t.backgroundDisabled : t.background,
-      border: `1px solid ${hasError ? t.borderError : focused ? t.borderFocus : t.border}`,
-      borderRadius: '8px',
-      padding: sc.padding,
+      backgroundColor: isInline
+        ? (focused ? t.background : 'transparent')
+        : (isDisabled ? t.backgroundDisabled : t.background),
+      border: `1px solid ${isInline ? inlineBorder : (hasError ? t.borderError : focused ? t.borderFocus : t.border)}`,
+      borderRadius: isInline ? '6px' : '8px',
+      padding: isInline ? '2px 6px' : sc.padding,
       boxSizing: 'border-box',
-      transition: 'border-color 0.15s ease',
+      transition: 'border-color 0.15s ease, background-color 0.15s ease',
       opacity: isDisabled ? 0.6 : 1,
       cursor: isDisabled ? 'not-allowed' : 'text',
     };
@@ -335,6 +390,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       lineHeight: 'normal',
       color: t.text,
       cursor: isDisabled ? 'not-allowed' : 'text',
+      ...placeholderVar(t.placeholder),
       ...inputStyle,
     };
 
@@ -373,7 +429,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </label>
         )}
 
-        <label htmlFor={inputId} style={wrapperStyle}>
+        <label
+          htmlFor={inputId}
+          style={wrapperStyle}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+        >
           {leftSlot}
           <input
             ref={ref}
@@ -384,9 +445,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             readOnly={loading || rest.readOnly}
             value={value}
             onChange={onChange}
+            className={PLACEHOLDER_CLASS}
             style={nativeStyle}
-            onFocus={(e) => { setFocused(true); onFocus?.(e); }}
-            onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+            onFocus={(e) => { setFocused(true); focusValueRef.current = e.currentTarget.value; onFocus?.(e); }}
+            onBlur={(e) => { setFocused(false); commit(e.currentTarget); onBlur?.(e); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit(e.currentTarget);
+              onKeyDown?.(e);
+            }}
             {...rest}
           />
           {rightSlot}

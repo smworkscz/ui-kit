@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarBlank as CalendarBlankIcon, X as XIcon, CaretLeft as CaretLeftIcon, CaretRight as CaretRightIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
 
@@ -495,6 +496,14 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const doOpen = useCallback(() => setOpen(true), [setOpen]);
   const doClose = useCallback(() => setOpen(false), [setOpen]);
 
+  // Overlay stack: Escape jen pro nejvyšší overlay, z-index nad rodičem (Modal / Popover)
+  const { zIndex, contextValue, contains } = useOverlay({
+    open,
+    kind: 'popover',
+    onEscape: doClose,
+    getNodes: () => [triggerRef.current, dropdownRef.current],
+  });
+
   // Drive mount + open/close animation from the `open` flag, so it works
   // identically for controlled (`open` prop) and uncontrolled usage.
   useEffect(() => {
@@ -571,16 +580,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const inTrigger = triggerRef.current?.contains(target);
-      const inDropdown = dropdownRef.current?.contains(target);
-      if (!inTrigger && !inDropdown) {
-        doClose();
-      }
+      if (!contains(e.target)) doClose();
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, doClose]);
+  }, [open, doClose, contains]);
 
   // ── Keyboard ──────────────────────────────────────────────────────────
 
@@ -872,6 +876,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const dropdown = visible
     ? createPortal(
+      <OverlayContext.Provider value={contextValue}>
       <div
         ref={dropdownRef}
         style={{
@@ -888,7 +893,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             : '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          zIndex: 'var(--sm-ui-z-popover, 99999)',
+          zIndex,
           overflow: 'hidden',
           boxSizing: 'border-box',
           transformOrigin: dropdownPos.openAbove ? 'bottom center' : 'top center',
@@ -1193,7 +1198,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             )}
           </div>{/* end flex-1 content */}
         </div>{/* end flex row */}
-      </div>,
+      </div>
+      </OverlayContext.Provider>,
       document.body
     )
     : null;

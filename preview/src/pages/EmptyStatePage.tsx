@@ -1,5 +1,5 @@
 import React from 'react';
-import { EmptyState, Button } from '../../../src';
+import { EmptyState, Button, Card } from '../../../src';
 import { Tray } from '@phosphor-icons/react';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
@@ -16,10 +16,10 @@ const controls: PlaygroundControl[] = [
 const propDefs: PropDef[] = [
   { name: 'title', type: 'string', description: 'Hlavní nadpis. Preset poskytuje výchozí hodnotu.' },
   { name: 'description', type: 'string', description: 'Volitelný popis.' },
-  { name: 'icon', type: 'ReactNode', description: 'Ilustrační ikona.' },
+  { name: 'icon', type: 'ReactNode', description: 'Ilustrační ikona. Phosphor ikona bez size se škáluje podle size komponenty.' },
   { name: 'action', type: 'ReactNode', description: 'Akční prvek (tlačítko).' },
   { name: 'preset', type: "'no-data' | 'no-results' | 'no-permission' | 'error' | 'coming-soon'", description: 'Přednastavený stav s výchozí ikonou, titulkem a popisem.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost.' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost odsazení, písma i ikony (32 / 48 / 64 px), včetně ikon presetů.' },
 ];
 
 export const EmptyStatePage: React.FC = () => (
@@ -33,13 +33,23 @@ export const EmptyStatePage: React.FC = () => (
         <EmptyState
           title={props.preset ? undefined : props.title}
           description={props.preset ? undefined : props.description}
-          icon={!props.preset && props.icon ? <Tray size={48} /> : undefined}
+          icon={!props.preset && props.icon ? <Tray /> : undefined}
           action={props.action ? <Button size="sm">Přidat položku</Button> : undefined}
           preset={props.preset || undefined}
           size={props.size as 'sm' | 'md' | 'lg'}
         />
       )}
     />
+
+    <H2>Velikosti</H2>
+    <Paragraph>Ikona se škáluje se <code>size</code> i u presetů, takže <code>sm</code> sedí do karty.</Paragraph>
+    <VariantShowcase label="sm v kartě / md / lg">
+      <div style={{ width: 260 }}>
+        <Card padding="none"><EmptyState preset="no-results" size="sm" /></Card>
+      </div>
+      <EmptyState preset="no-results" size="md" />
+      <EmptyState preset="no-results" size="lg" />
+    </VariantShowcase>
 
     <H2>Presety</H2>
     <VariantShowcase label="no-data">

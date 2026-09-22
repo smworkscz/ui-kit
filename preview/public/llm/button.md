@@ -12,12 +12,12 @@ Button for primary actions, secondary operations, and outline variants. Supports
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'` | 'primary' |  | Visual style. Danger is filled red (#EF3838); danger-outline is a red outline with red text. |
+| `variant` | `'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'` | 'primary' |  | Visual style. secondary has a subtle tinted background, outline only a border. Danger is filled red (#EF3838); danger-outline is a red outline with red text. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `icon` | `ReactNode` | — |  | Optional icon (SVG or component). |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position relative to text. |
 | `loading` | `boolean` | false |  | Shows spinner and disables interaction. |
-| `fullWidth` | `boolean` | false |  | Stretches button to full container width. |
+| `fullWidth` | `boolean` | false |  | Fills the available width (flex: 1 1 auto, min-width: 0). In a flex row next to other buttons it fills the remainder without overflowing. |
 | `disabled` | `boolean` | false |  | Disables interaction. |
 | `onClick` | `() => void` | — |  | Click callback. Inherited from native HTML attributes. |
 | `href` | `string` | — |  | If provided, renders as <a> instead of <button>. |
@@ -37,4 +37,5 @@ Button for primary actions, secondary operations, and outline variants. Supports
 
 - Renders as `<a>` when `href` is provided, otherwise `<button>`
 - Icon-only mode (square) when no children provided
+- An icon passed as a child (`<Button><PlusIcon /> Add</Button>`) stays on one line; prefer the `icon` prop
 - Uses `@phosphor-icons/react` for icons

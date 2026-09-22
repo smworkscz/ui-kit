@@ -6,8 +6,12 @@ import { useTheme } from '../../hooks/useTheme';
 const colors = {
   primary: '#FC4F00',
   primaryHover: '#FF6D2A',
-  secondaryHoverDark: 'rgba(0,0,0,0.7)',
-  secondaryHoverLight: 'rgba(0,0,0,0.05)',
+  secondaryBgDark: 'rgba(255,255,255,0.08)',
+  secondaryBgLight: 'rgba(0,0,0,0.05)',
+  secondaryHoverDark: 'rgba(255,255,255,0.14)',
+  secondaryHoverLight: 'rgba(0,0,0,0.09)',
+  outlineHoverDark: 'rgba(0,0,0,0.7)',
+  outlineHoverLight: 'rgba(0,0,0,0.05)',
   borderDark: 'rgba(255,255,255,0.3)',
   borderLight: 'rgba(0,0,0,0.2)',
   white: '#ffffff',
@@ -71,8 +75,8 @@ interface ButtonBaseProps {
   /**
    * Vizuální varianta tlačítka.
    * - `primary`   — oranžové vyplnění (#FC4F00)
-   * - `secondary` — průhledné, bez okraje
-   * - `outline`   — průhledné s bílým okrajem
+   * - `secondary` — jemné tónované pozadí bez okraje (viditelné i na kartě)
+   * - `outline`   — průhledné s okrajem
    * - `danger`    — červené vyplnění (#EF3838)
    * - `danger-outline` — průhledné s červeným okrajem a červeným textem
    * @default 'primary'
@@ -107,7 +111,8 @@ interface ButtonBaseProps {
    */
   loadingPosition?: 'replace' | 'after-text';
   /**
-   * Roztáhne tlačítko na celou šířku kontejneru.
+   * Roztáhne tlačítko na dostupnou šířku. Ve flex řádku vedle jiných prvků
+   * vyplní zbytek (`flex: 1 1 auto`, `min-width: 0`), nepřeteče rodiče.
    */
   fullWidth?: boolean;
   /**
@@ -183,9 +188,12 @@ export const Button = React.forwardRef<
     const base: React.CSSProperties = {
       display: fullWidth ? 'flex' : 'inline-flex',
       width: fullWidth ? '100%' : undefined,
+      // fullWidth = "vyplň dostupný prostor", ne "100 % rodiče a nikdy se nezmenši"
+      flex: fullWidth ? '1 1 auto' : undefined,
+      minWidth: fullWidth ? 0 : undefined,
       alignItems: 'center',
       justifyContent: 'center',
-      flexShrink: 0,
+      flexShrink: fullWidth ? undefined : 0,
       gap: hasText && (hasIcon || loading) ? gap : undefined,
       padding: isSquare ? paddingSquare : paddingText,
       height: isSquare ? height : height,
@@ -220,14 +228,14 @@ export const Button = React.forwardRef<
           return {
             backgroundColor: hovered
               ? (isDark ? colors.secondaryHoverDark : colors.secondaryHoverLight)
-              : 'transparent',
+              : (isDark ? colors.secondaryBgDark : colors.secondaryBgLight),
             color: isDark ? colors.white : colors.black,
             border: '1px solid transparent',
           };
         case 'outline':
           return {
             backgroundColor: hovered
-              ? (isDark ? colors.secondaryHoverDark : colors.secondaryHoverLight)
+              ? (isDark ? colors.outlineHoverDark : colors.outlineHoverLight)
               : 'transparent',
             color: isDark ? colors.white : colors.black,
             border: `1px solid ${hovered
@@ -266,17 +274,22 @@ export const Button = React.forwardRef<
     const showIconSlot = (loading && !isAfterText) || hasIcon;
 
     // ── Content layout ────────────────────────────────────────────────────────
+    // Text span je inline-flex: ikona vložená jako potomek (<Button><Icon/> Text</Button>)
+    // zůstane v řádku i s CSS resetem `svg { display: block }`.
+    const textEl = hasText && (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap, minWidth: 0 }}>{children}</span>
+    );
     const content =
       iconPosition === 'right' ? (
         <>
-          {hasText && <span>{children}</span>}
+          {textEl}
           {afterTextSpinner}
           {showIconSlot && iconSlot}
         </>
       ) : (
         <>
           {showIconSlot && iconSlot}
-          {hasText && <span>{children}</span>}
+          {textEl}
           {afterTextSpinner}
         </>
       );

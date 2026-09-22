@@ -4,7 +4,7 @@ category: Navigation
 
 # AppSidebar
 
-Collapsible application sidebar with glass effect. No built-in toggle — consumer provides their own.
+Collapsible application sidebar with glass effect, edge or floating variant, optional built-in collapse toggle and header/footer slots.
 
 **Import:** `import { AppSidebar } from '@smworks-cz/ui-kit'`
 
@@ -17,16 +17,22 @@ Collapsible application sidebar with glass effect. No built-in toggle — consum
 | `onCollapse` | `(collapsed: boolean) => void` | — |  | Collapse change callback. |
 | `width` | `number` | 260 |  | Expanded width in px. |
 | `collapsedWidth` | `number` | 64 |  | Collapsed width in px. |
+| `variant` | `'edge' | 'floating'` | 'edge' |  | edge = attached to the layout edge; floating = card with offset, radius and shadow. |
+| `floatingOffset` | `number` | 16 |  | Offset of the floating panel in px. |
+| `collapsible` | `boolean` | false |  | Built-in collapse/expand button in the footer (calls onCollapse). |
+| `collapseLabel` | `{ collapse: string; expand: string }` | — |  | Labels of the built-in button. |
+| `header` | `ReactNode` | — |  | Non-scrolling header above the navigation (logo). |
+| `footer` | `ReactNode` | — |  | Non-scrolling footer below the navigation (profile). |
 
 ## Usage
 
 ```tsx
-<AppSidebar collapsed={collapsed} onCollapse={setCollapsed}>
-  <nav>...</nav>
+<AppSidebar collapsed={collapsed} onCollapse={setCollapsed} variant="floating" collapsible header={<Logo />}>
+  <SidebarItem label="Dashboard" icon={<HouseIcon />} collapsed={collapsed} />
 </AppSidebar>
 ```
 
 ## Notes
 
-- No built-in collapse button — add your own
+- Without collapsible add your own toggle
 - Icons center horizontally when collapsed

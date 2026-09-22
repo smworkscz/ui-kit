@@ -105,11 +105,23 @@ export interface CalendarProps {
   minDate?: Date;
   /** Maximální povolený datum. */
   maxDate?: Date;
+  /**
+   * Velikost kompaktního kalendáře (buňky, písmo, odsazení).
+   * - `'md'` — výchozí (buňka 36px)
+   * - `'sm'` — do popoverů a úzkých sloupců (buňka 28px)
+   * @default 'md'
+   */
+  size?: 'sm' | 'md';
   /** Další inline styly. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída. */
   className?: string;
 }
+
+const compactSizeConfig = {
+  sm: { cell: 28, cellMinHeight: 32, cellFont: '12px', headerPad: '8px 10px', headerFont: '12px', navBtn: 26, dayLabelFont: '9px', dayLabelPad: '4px 0 4px', gridPad: '0 8px 8px', labelsPad: '6px 8px 0', dot: 4 },
+  md: { cell: 36, cellMinHeight: 44, cellFont: '13px', headerPad: '12px 16px', headerFont: '14px', navBtn: 32, dayLabelFont: '10px', dayLabelPad: '6px 0 8px', gridPad: '0 12px 12px', labelsPad: '8px 12px 0', dot: 5 },
+} as const;
 
 // ─── Locale data ───────────────────────────────────────────────────────────
 
@@ -298,10 +310,12 @@ const CompactCalendar: React.FC<
   firstDay = 1,
   locale = 'cs',
   initialDate,
+  size = 'md',
   t,
   today,
 }) => {
     const l = LOCALE_DATA[locale];
+    const sc = compactSizeConfig[size];
     const init = initialDate || value || today;
 
     const [currentMonth, setCurrentMonth] = useState(() => init.getMonth());
@@ -381,8 +395,8 @@ const CompactCalendar: React.FC<
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      width: '32px',
-      height: '32px',
+      width: sc.navBtn,
+      height: sc.navBtn,
       border: 'none',
       borderRadius: '8px',
       background: 'transparent',
@@ -399,7 +413,7 @@ const CompactCalendar: React.FC<
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '12px 16px',
+            padding: sc.headerPad,
             backgroundColor: t.headerBg,
             borderBottom: `1px solid ${t.border}`,
           }}
@@ -417,7 +431,7 @@ const CompactCalendar: React.FC<
             style={{
               fontFamily: "'Zalando Sans Expanded', sans-serif",
               fontWeight: 600,
-              fontSize: '14px',
+              fontSize: sc.headerFont,
             }}
           >
             {headerLabel}
@@ -434,19 +448,19 @@ const CompactCalendar: React.FC<
         </div>
 
         {/* Day labels */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '0', padding: '8px 12px 0' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '0', padding: sc.labelsPad }}>
           {l.daysFull.map((label) => (
             <div
               key={label}
               style={{
                 textAlign: 'center',
                 fontFamily: "'Zalando Sans Expanded', sans-serif",
-                fontSize: '10px',
+                fontSize: sc.dayLabelFont,
                 fontWeight: 400,
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em',
                 color: t.textMuted,
-                padding: '6px 0 8px',
+                padding: sc.dayLabelPad,
               }}
             >
               {label}
@@ -455,7 +469,7 @@ const CompactCalendar: React.FC<
         </div>
 
         {/* Days grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', padding: '0 12px 12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', padding: sc.gridPad }}>
           {days.map((day, idx) => {
             const isToday = isSameDay(day, today);
             const isSelected = value ? isSameDay(day, value) : false;
@@ -492,13 +506,13 @@ const CompactCalendar: React.FC<
                   alignItems: 'center',
                   justifyContent: 'center',
                   padding: '1px',
-                  minHeight: '44px',
+                  minHeight: `${sc.cellMinHeight}px`,
                 }}
               >
                 <button
                   style={{
-                    width: '36px',
-                    height: '36px',
+                    width: `${sc.cell}px`,
+                    height: `${sc.cell}px`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -506,7 +520,7 @@ const CompactCalendar: React.FC<
                     border: cellBorder,
                     background: cellBg,
                     color: cellColor,
-                    fontSize: '13px',
+                    fontSize: sc.cellFont,
                     fontWeight: isToday ? 600 : 400,
                     fontFamily: "'Zalando Sans', sans-serif",
                     cursor: disabled ? 'default' : 'pointer',
@@ -523,14 +537,14 @@ const CompactCalendar: React.FC<
                   {day.getDate()}
                 </button>
                 {dayEvents.length > 0 && (
-                  <div style={{ display: 'flex', gap: '3px', marginTop: '3px', height: '5px' }}>
+                  <div style={{ display: 'flex', gap: '3px', marginTop: '3px', height: `${sc.dot}px` }}>
                     {dayEvents.slice(0, 3).map((ev, evIdx) => (
                       <div
                         key={evIdx}
                         title={ev.title}
                         style={{
-                          width: '5px',
-                          height: '5px',
+                          width: `${sc.dot}px`,
+                          height: `${sc.dot}px`,
                           borderRadius: '50%',
                           backgroundColor: ev.color || t.eventDot,
                         }}
@@ -924,6 +938,7 @@ const FullSizeCalendar: React.FC<
  * ```tsx
  * // Kompaktní
  * <Calendar value={date} onChange={setDate} events={events} />
+ * <Calendar size="sm" value={date} onChange={setDate} />
  *
  * // Plnohodnotný
  * <Calendar

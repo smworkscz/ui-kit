@@ -17,7 +17,7 @@ import {
   ButtonPage, InputPage, NumberInputPage, SelectPage, ComboboxPage, DatePickerPage,
   CheckboxPage, RadioPage, SwitchPage, TextareaPage, SliderPage, FileUploadPage,
   SegmentedControlPage, ColorPickerPage, RatingPage, OTPInputPage, PhoneInputPage, ImageCropperPage,
-  IconButtonPage, FormFieldPage,
+  IconButtonPage, FormFieldPage, FieldLabelPage,
   TablePage, DataGridPage, MobileDataCardPage, CardPage, AccordionPage, TabsPage, TooltipPage, PopoverPage,
   SkeletonPage, EmptyStatePage, StatPage, AvatarPage, AvatarStackPage, TagPage,
   CalendarPage, TimelinePage, DataListPage, TreePage, StatusBadgePage,
@@ -28,7 +28,7 @@ import {
   ConfirmDialogPage, CopyButtonPage,
   SidebarItemPage,
   DividerPage, StackPage, ContainerPage, DragListPage, SortableListPage, SplitterPage,
-  UseThemePage, UseToastPage,
+  UseThemePage, UseToastPage, UseOverlayStatePage,
 } from './pages';
 
 // ─── Theme preference ───────────────────────────────────────────────────────
@@ -244,6 +244,7 @@ const pages: Record<string, React.FC> = {
   imagecropper: ImageCropperPage,
   iconbutton: IconButtonPage,
   formfield: FormFieldPage,
+  fieldlabel: FieldLabelPage,
   // Zobrazení dat
   table: TablePage,
   datagrid: DataGridPage,
@@ -303,6 +304,7 @@ const pages: Record<string, React.FC> = {
   // Hooks
   useTheme: UseThemePage,
   useToast: UseToastPage,
+  useOverlayState: UseOverlayStatePage,
 };
 
 const PageContent: React.FC<{ activeId: string }> = ({ activeId }) => {

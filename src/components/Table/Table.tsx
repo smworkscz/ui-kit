@@ -68,6 +68,12 @@ export interface TableProps {
   onRowClick?: (row: any, index: number) => void;
   /** Render akčních tlačítek v posledním sloupci. */
   rowActions?: (row: any) => React.ReactNode;
+  /**
+   * Rámeček, zaoblení a pozadí tabulky. `false` = bez rámu a s průhledným
+   * pozadím, vhodné do `Card` (jinak se rám i pozadí zdvojí).
+   * @default true
+   */
+  bordered?: boolean;
   /** Dodatečná CSS třída. */
   className?: string;
   /** Další inline styly. */
@@ -109,6 +115,7 @@ export const Table: React.FC<TableProps> = ({
   hoverable = true,
   onRowClick,
   rowActions,
+  bordered = true,
   className,
   style,
 }) => {
@@ -129,9 +136,9 @@ export const Table: React.FC<TableProps> = ({
     fontFamily: "'Zalando Sans', sans-serif",
     fontSize: '14px',
     color: t.text,
-    backgroundColor: t.background,
-    border: `1px solid ${t.border}`,
-    borderRadius: '12px',
+    backgroundColor: bordered ? t.background : 'transparent',
+    border: bordered ? `1px solid ${t.border}` : 'none',
+    borderRadius: bordered ? '12px' : 0,
     overflow: 'hidden',
     ...style,
   };

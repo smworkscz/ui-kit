@@ -7,18 +7,24 @@ const tokens = {
   dark: {
     default: '#ffffff',
     danger: '#EF3838',
+    primary: '#FF6D2A',
+    muted: '#ACACAC',
     hoverBg: 'rgba(0,0,0,0.7)',
+    primaryHoverBg: 'rgba(252,79,0,0.12)',
   },
   light: {
     default: '#1a1a1a',
     danger: '#EF3838',
+    primary: '#FC4F00',
+    muted: '#888888',
     hoverBg: 'rgba(0,0,0,0.06)',
+    primaryHoverBg: 'rgba(252,79,0,0.08)',
   },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type LinkVariant = 'default' | 'danger';
+export type LinkVariant = 'default' | 'danger' | 'primary' | 'muted';
 
 export interface LinkProps
   extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'color'> {
@@ -26,6 +32,8 @@ export interface LinkProps
    * Barevná varianta.
    * - `'default'` — bílá (tmavý režim) / tmavá (světlý režim)
    * - `'danger'`  — červená `#EF3838` v obou režimech
+   * - `'primary'` — brand oranžová (primární akce v textu)
+   * - `'muted'`   — tlumená šedá (sekundární odkazy)
    * @default 'default'
    */
   variant?: LinkVariant;
@@ -86,7 +94,7 @@ export const Link: React.FC<LinkProps> = ({
   const t = tokens[theme];
   const [hovered, setHovered] = useState(false);
 
-  const color = variant === 'danger' ? t.danger : t.default;
+  const color = variant === 'danger' ? t.danger : variant === 'primary' ? t.primary : variant === 'muted' ? t.muted : t.default;
 
   const linkStyle: React.CSSProperties = {
     display: 'inline-flex',
@@ -94,7 +102,7 @@ export const Link: React.FC<LinkProps> = ({
     gap: '6px',
     padding: '4px 8px',
     borderRadius: '4px',
-    backgroundColor: hovered ? t.hoverBg : 'transparent',
+    backgroundColor: hovered ? (variant === 'primary' ? t.primaryHoverBg : t.hoverBg) : 'transparent',
     fontFamily: "'Zalando Sans Expanded', sans-serif",
     fontStyle: 'normal',
     fontWeight: 400,

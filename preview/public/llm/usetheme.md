@@ -26,4 +26,6 @@ const t = tokens[useTheme()];
 - Reads data-theme attribute from <html> or <body>
 - Falls back to prefers-color-scheme media query
 - Default: "light"
+- Correct on the first render (no light-mode flash when data-theme is set before mount)
+- Works without matchMedia (jsdom, SSR) - no polyfill needed in tests
 - Uses MutationObserver + matchMedia listener for reactivity

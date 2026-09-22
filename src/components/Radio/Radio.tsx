@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useRef } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
@@ -40,7 +40,8 @@ const sizeConfig = {
 
 export type RadioSize = 'sm' | 'md' | 'lg';
 
-export interface RadioProps {
+export interface RadioProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'size' | 'checked' | 'type' | 'value' | 'style' | 'className'> {
   /** Hodnota tohoto přepínače. */
   value: string;
   /** Zda je tento přepínač vybrán. */
@@ -49,8 +50,12 @@ export interface RadioProps {
   onChange?: (value: string) => void;
   /** Textový popisek. */
   label?: string;
+  /** Vysvětlivka zobrazená tlumeně pod popiskem. */
+  helperText?: string;
   /** Deaktivuje přepínač. */
   disabled?: boolean;
+  /** Atribut `name` — spojuje přepínače do skupiny (šipky, `FormData`). `RadioGroup` ho doplní sám. */
+  name?: string;
   /**
    * Velikostní preset.
    * @default 'md'
@@ -67,6 +72,8 @@ export interface RadioGroupOption {
   value: string;
   /** Zobrazený popisek. */
   label: string;
+  /** Vysvětlivka zobrazená tlumeně pod popiskem volby. */
+  helperText?: string;
   /** Deaktivuje tuto volbu. */
   disabled?: boolean;
 }
@@ -76,6 +83,8 @@ export interface RadioGroupProps {
   value?: string;
   /** Callback volaný při změně výběru. */
   onChange?: (value: string) => void;
+  /** Atribut `name` pro všechny přepínače ve skupině. Automaticky generováno, pokud chybí. */
+  name?: string;
   /** Popisek skupiny. */
   label?: string;
   /** Seznam voleb. */
@@ -120,19 +129,40 @@ export const Radio: React.FC<RadioProps> = ({
   checked = false,
   onChange,
   label,
+  helperText,
   disabled = false,
+  name,
   size = 'md',
   className,
   style,
+  id: idProp,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
   const sc = sizeConfig[size];
-  const id = useId();
+  const autoId = useId();
+  const id = idProp ?? autoId;
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleClick = () => {
     if (disabled) return;
     onChange?.(value);
+  };
+
+  // Šipky přepínají v rámci skupiny (podle `name`), jako u nativních radio inputů
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!name || disabled) return;
+    const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const group = Array.from(document.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(name)}"]`))
+      .filter((el) => !el.disabled);
+    const idx = group.indexOf(e.currentTarget);
+    if (idx === -1) return;
+    const next = group[(idx + dir + group.length) % group.length];
+    next.focus();
+    next.click();
   };
 
   const borderColor = checked ? t.dotRing : t.border;
@@ -168,25 +198,30 @@ export const Radio: React.FC<RadioProps> = ({
         htmlFor={id}
         style={{
           display: 'inline-flex',
-          alignItems: 'center',
+          alignItems: helperText ? 'flex-start' : 'center',
           gap: sc.gap,
           cursor: disabled ? 'not-allowed' : 'pointer',
         }}
         onClick={(e) => {
           e.preventDefault();
           handleClick();
+          inputRef.current?.focus();
         }}
       >
         <input
+          ref={inputRef}
           id={id}
           type="radio"
+          name={name}
           value={value}
           checked={checked}
           disabled={disabled}
           onChange={() => onChange?.(value)}
+          onKeyDown={handleKeyDown}
           style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+          {...rest}
         />
-        <span style={circleStyle}>
+        <span style={{ ...circleStyle, marginTop: helperText ? '1px' : 0 }}>
           {checked && (
             <span
               style={{
@@ -199,7 +234,16 @@ export const Radio: React.FC<RadioProps> = ({
             />
           )}
         </span>
-        {label && <span style={labelStyle}>{label}</span>}
+        {(label || helperText) && (
+          <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+            {label && <span style={labelStyle}>{label}</span>}
+            {helperText && (
+              <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', lineHeight: 'normal', color: t.helperText }}>
+                {helperText}
+              </span>
+            )}
+          </span>
+        )}
       </label>
     </div>
   );
@@ -220,7 +264,7 @@ Radio.displayName = 'Radio';
  *   onChange={setGender}
  *   options={[
  *     { value: 'male', label: 'Muž' },
- *     { value: 'female', label: 'Žena' },
+ *     { value: 'female', label: 'Žena', helperText: 'Vysvětlivka pod volbou' },
  *   ]}
  * />
  * ```
@@ -228,6 +272,7 @@ Radio.displayName = 'Radio';
 export const RadioGroup: React.FC<RadioGroupProps> = ({
   value,
   onChange,
+  name: nameProp,
   label,
   options,
   direction = 'vertical',
@@ -239,6 +284,8 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
+  const autoName = useId();
+  const name = nameProp ?? autoName;
 
   const hasError = Boolean(error);
   const errorMessage = typeof error === 'string' ? error : undefined;
@@ -284,8 +331,10 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
         {options.map((opt) => (
           <Radio
             key={opt.value}
+            name={name}
             value={opt.value}
             label={opt.label}
+            helperText={opt.helperText}
             checked={value === opt.value}
             onChange={onChange}
             disabled={opt.disabled}

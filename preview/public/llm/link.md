@@ -12,7 +12,7 @@ Styled anchor link with icon support.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'default' | 'danger'` | 'default' |  | Color variant. |
+| `variant` | `'default' | 'danger' | 'primary' | 'muted'` | 'default' |  | Color variant. primary = brand orange, muted = grey. |
 | `icon` | `ReactNode` | — |  | Icon. |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position. |
 | `href` | `string` | — |  | URL. |

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useFocusTrap, FocusTrapInitialFocus } from '../../hooks/useFocusTrap';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
@@ -43,6 +46,23 @@ export interface DrawerProps {
   onClose: () => void;
   /** Strana, ze které se šuplík vysune. @default 'right' */
   position?: 'left' | 'right';
+  /**
+   * Vzhled panelu.
+   * - `'edge'` — přilepený k okraji viewportu (výchozí)
+   * - `'floating'` — plovoucí karta s odsazením od okrajů a zaoblením
+   * @default 'edge'
+   */
+  variant?: 'edge' | 'floating';
+  /** Odsazení plovoucího panelu od okrajů viewportu v px (`variant="floating"`). @default 16 */
+  floatingOffset?: number;
+  /** Zavře šuplík stisknutím klávesy Escape. @default true */
+  closeOnEscape?: boolean;
+  /**
+   * Kam přesunout fokus po otevření: na panel (`'container'`), první
+   * fokusovatelný prvek (`'first'`) nebo konkrétní ref.
+   * @default 'container'
+   */
+  initialFocus?: FocusTrapInitialFocus;
   /** Titulek zobrazený v záhlaví šuplíku. */
   title?: string;
   /** Obsah těla šuplíku. */
@@ -71,8 +91,8 @@ export interface DrawerProps {
   disableBodyPadding?: boolean;
   /**
    * z-index kořenového overlay kontejneru.
-   * Výchozí hodnota čerpá z CSS proměnné `--sm-ui-z-overlay` (fallback 99998),
-   * takže lze vrstvení řídit globálně. Tento prop ji přepíše pro jednu instanci.
+   * Výchozí hodnota čerpá z CSS proměnné `--sm-ui-z-overlay` (fallback 99998)
+   * a u vnořených overlayů se automaticky zvedá nad rodiče. Tento prop ji přepíše pro jednu instanci.
    */
   zIndex?: number;
 }
@@ -83,7 +103,8 @@ export interface DrawerProps {
  * Vysuvný panel (Drawer) dle SM-UI design systému.
  *
  * Vykresluje se přes React portál, vysune se z levé nebo pravé strany
- * s překryvnou vrstvou a plynulou animací.
+ * s překryvnou vrstvou a plynulou animací. Focus trap, Escape zavírá jen
+ * nejvyšší overlay, `variant="floating"` vykreslí plovoucí kartu.
  *
  * @example
  * ```tsx
@@ -96,27 +117,44 @@ export const Drawer: React.FC<DrawerProps> = ({
   open,
   onClose,
   position = 'right',
+  variant = 'edge',
+  floatingOffset = 16,
   title,
   children,
   footer,
   width = 400,
   showClose = true,
   closeOnOverlay = true,
+  closeOnEscape = true,
+  initialFocus = 'container',
   className,
   style,
   bodyStyle,
   bodyClassName,
   disableBodyPadding = false,
-  zIndex,
+  zIndex: zIndexProp,
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
+  const reducedMotion = useReducedMotion();
+  const duration = reducedMotion ? 0 : ANIM_DURATION;
 
   const [visible, setVisible] = useState(false);
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
   const panelRef = useRef<HTMLDivElement>(null);
 
   const resolvedWidth = typeof width === 'number' ? `${width}px` : width;
+  const isFloating = variant === 'floating';
+
+  const { zIndex, contextValue } = useOverlay({
+    open: visible,
+    kind: 'modal',
+    onEscape: closeOnEscape ? onClose : () => {},
+    getNodes: () => [panelRef.current],
+    zIndex: zIndexProp,
+  });
+
+  useFocusTrap(panelRef, { active: visible, initialFocus });
 
   // ── Open / close animation ──────────────────────────────────────────────
 
@@ -136,9 +174,10 @@ export const Drawer: React.FC<DrawerProps> = ({
         setVisible(false);
         setAnimState('idle');
         document.body.style.overflow = '';
-      }, ANIM_DURATION);
+      }, duration);
       return () => clearTimeout(timer);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {
@@ -147,21 +186,12 @@ export const Drawer: React.FC<DrawerProps> = ({
     };
   }, []);
 
-  // ── Escape key ──────────────────────────────────────────────────────────
-
-  useEffect(() => {
-    if (!visible) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [visible, onClose]);
-
   // ── Animation styles ────────────────────────────────────────────────────
 
   const getTranslateX = (state: typeof animState) => {
-    const offscreen = position === 'right' ? '100%' : '-100%';
+    const offscreen = position === 'right'
+      ? `calc(100% + ${isFloating ? floatingOffset : 0}px)`
+      : `calc(-100% - ${isFloating ? floatingOffset : 0}px)`;
     if (state === 'opening' || state === 'idle') return offscreen;
     if (state === 'open') return '0%';
     return offscreen;
@@ -175,11 +205,12 @@ export const Drawer: React.FC<DrawerProps> = ({
   if (!visible) return null;
 
   return createPortal(
+    <OverlayContext.Provider value={contextValue}>
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: zIndex ?? 'var(--sm-ui-z-overlay, 99998)',
+        zIndex,
         display: 'flex',
       }}
     >
@@ -192,7 +223,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           backdropFilter: 'blur(8px)',
           WebkitBackdropFilter: 'blur(8px)',
           opacity: getOverlayOpacity(),
-          transition: `opacity ${ANIM_DURATION}ms ease`,
+          transition: duration ? `opacity ${duration}ms ease` : 'none',
           ...(animState === 'closing' ? { pointerEvents: 'none' as const } : {}),
         }}
         onClick={closeOnOverlay ? onClose : undefined}
@@ -205,26 +236,32 @@ export const Drawer: React.FC<DrawerProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        tabIndex={-1}
         className={className}
         style={{
           position: 'absolute',
-          top: 0,
-          bottom: 0,
-          [position]: 0,
+          top: isFloating ? floatingOffset : 0,
+          bottom: isFloating ? floatingOffset : 0,
+          [position]: isFloating ? floatingOffset : 0,
           width: resolvedWidth,
-          maxWidth: '100vw',
+          maxWidth: isFloating ? `calc(100vw - ${floatingOffset * 2}px)` : '100vw',
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: t.panelBg,
-          borderLeft: position === 'right' ? `1px solid ${t.panelBorder}` : 'none',
-          borderRight: position === 'left' ? `1px solid ${t.panelBorder}` : 'none',
+          ...(isFloating
+            ? { border: `1px solid ${t.panelBorder}`, borderRadius: '16px' }
+            : {
+                borderLeft: position === 'right' ? `1px solid ${t.panelBorder}` : 'none',
+                borderRight: position === 'left' ? `1px solid ${t.panelBorder}` : 'none',
+              }),
           boxShadow: t.shadow,
           backdropFilter: 'blur(32px) saturate(1.4)',
           WebkitBackdropFilter: 'blur(32px) saturate(1.4)',
           transform: `translateX(${getTranslateX(animState)})`,
-          transition: `transform ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+          transition: duration ? `transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1)` : 'none',
           boxSizing: 'border-box',
           outline: 'none',
+          overflow: isFloating ? 'hidden' : undefined,
           ...style,
         }}
       >
@@ -321,7 +358,8 @@ export const Drawer: React.FC<DrawerProps> = ({
           </div>
         )}
       </div>
-    </div>,
+    </div>
+    </OverlayContext.Provider>,
     document.body
   );
 };

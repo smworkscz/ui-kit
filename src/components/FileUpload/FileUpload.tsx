@@ -49,6 +49,7 @@ export interface UploadedFile {
 }
 
 export type FileUploadVariant = 'dropzone' | 'button';
+export type FileRejectReason = 'size' | 'duplicate';
 
 export interface FileUploadProps {
   /**
@@ -61,14 +62,25 @@ export interface FileUploadProps {
   /** Callback volaný při přidání souborů. Vrací pole nativních `File` objektů. */
   onFiles?: (files: File[]) => void;
   /**
+   * Voláno pro soubory, které kit odmítl (nad `maxSize`, duplicita v `multiple`).
+   * Ostatní soubory z dávky se přijmou normálně.
+   */
+  onReject?: (rejected: { file: File; reason: FileRejectReason }[]) => void;
+  /**
    * Povolené typy souborů (atribut `accept`).
    * @example 'image/*,.pdf'
    */
   accept?: string;
   /** Povolit výběr více souborů najednou. */
   multiple?: boolean;
-  /** Maximální velikost souboru v bajtech. */
+  /** Maximální velikost souboru v bajtech. Odmítne jen soubory nad limit, zbytek dávky projde. */
   maxSize?: number;
+  /**
+   * V režimu `multiple` přeskočit soubory, které už v seznamu jsou
+   * (shoda `name` + `size` + `lastModified`).
+   * @default true
+   */
+  dedupe?: boolean;
   /** Deaktivuje zónu pro nahrávání. */
   disabled?: boolean;
   /** Popisek nad zónou. */
@@ -141,9 +153,11 @@ let fileIdCounter = 0;
 export const FileUpload: React.FC<FileUploadProps> = ({
   variant = 'dropzone',
   onFiles,
+  onReject,
   accept,
   multiple = false,
   maxSize,
+  dedupe = true,
   disabled = false,
   label,
   helperText,
@@ -173,22 +187,44 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
   const processFiles = useCallback(
     (fileList: FileList | File[]) => {
-      const arr = Array.from(fileList);
+      const incoming = Array.from(fileList);
       setSizeError(null);
 
-      if (maxSize) {
-        const oversized = arr.find((f) => f.size > maxSize);
+      const currentFiles = isControlled ? (value || []) : internalFiles.map((f) => f.file);
+      const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+      const existing = new Set(multiple && dedupe ? currentFiles.map(fileKey) : []);
+
+      const rejected: { file: File; reason: FileRejectReason }[] = [];
+      const arr: File[] = [];
+      for (const f of incoming) {
+        if (maxSize && f.size > maxSize) {
+          rejected.push({ file: f, reason: 'size' });
+          continue;
+        }
+        if (existing.has(fileKey(f))) {
+          rejected.push({ file: f, reason: 'duplicate' });
+          continue;
+        }
+        existing.add(fileKey(f));
+        arr.push(f);
+      }
+
+      if (rejected.length > 0) {
+        onReject?.(rejected);
+        const oversized = rejected.find((r) => r.reason === 'size');
         if (oversized) {
           setSizeError(
-            `Soubor „${oversized.name}" překračuje maximální velikost ${formatFileSize(maxSize)}.`
+            rejected.filter((r) => r.reason === 'size').length === 1
+              ? `Soubor „${oversized.file.name}" překračuje maximální velikost ${formatFileSize(maxSize!)}.`
+              : `${rejected.filter((r) => r.reason === 'size').length} souborů překračuje maximální velikost ${formatFileSize(maxSize!)}.`
           );
-          return;
         }
       }
 
+      if (arr.length === 0) return;
+
       if (isControlled) {
         // Controlled: just call onFiles, parent manages state
-        const currentFiles = value || [];
         const merged = multiple ? [...currentFiles, ...arr] : arr;
         onFiles?.(merged);
       } else {
@@ -202,7 +238,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         onFiles?.(updated.map((f) => f.file));
       }
     },
-    [isControlled, value, internalFiles, maxSize, multiple, onFiles]
+    [isControlled, value, internalFiles, maxSize, multiple, dedupe, onFiles, onReject]
   );
 
   const handleDrop = useCallback(

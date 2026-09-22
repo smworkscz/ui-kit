@@ -469,6 +469,14 @@ export const spotlightItems: SpotlightItem[] = [
     icon: <CursorClick size={ICON_SIZE} />,
     onSelect: () => {},
   },
+  {
+    id: 'fieldlabel',
+    label: 'FieldLabel',
+    description: 'Samostatný popisek pole ve stylu kitu',
+    category: 'Formuláře',
+    icon: <TextAa size={ICON_SIZE} />,
+    onSelect: () => {},
+  },
 
   {
     id: 'avatarstack',
@@ -671,6 +679,14 @@ export const spotlightItems: SpotlightItem[] = [
     description: 'Hook pro spouštění toast notifikací',
     category: 'Hooks',
     icon: <Bell size={ICON_SIZE} />,
+    onSelect: () => {},
+  },
+  {
+    id: 'useOverlayState',
+    label: 'useOverlayState / useOverlay',
+    description: 'Stav overlay stacku, registrace vlastních vrstev',
+    category: 'Hooks',
+    icon: <Cards size={ICON_SIZE} />,
     onSelect: () => {},
   },
 ];

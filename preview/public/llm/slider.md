@@ -13,7 +13,8 @@ Range slider for selecting numeric values. Supports range mode.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `value` | `number | [number, number]` | — | Yes | Current value. |
-| `onChange` | `(value) => void` | — |  | Change callback. |
+| `onChange` | `(value) => void` | — |  | Change callback (every step while dragging). |
+| `onChangeEnd` | `(value) => void` | — |  | Called once on mouse release with the final value (save without debounce). |
 | `min` | `number` | 0 |  | Minimum value. |
 | `max` | `number` | 100 |  | Maximum value. |
 | `step` | `number` | 1 |  | Step size. |

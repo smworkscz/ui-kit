@@ -1,5 +1,5 @@
 import React from 'react';
-import { Info as InfoIcon, CheckCircle as CheckCircleIcon, XCircle as XCircleIcon, X as XIcon } from '@phosphor-icons/react';
+import { Info as InfoIcon, CheckCircle as CheckCircleIcon, XCircle as XCircleIcon, Warning as WarningIcon, X as XIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
@@ -8,6 +8,7 @@ const tokens = {
   dark: {
     info:    { border: 'rgba(255,255,255,0.5)', background: 'rgba(3,3,3,0.55)' },
     success: { border: 'rgba(0,162,5,0.7)',     background: 'rgba(3,21,4,0.55)' },
+    warning: { border: 'rgba(245,166,35,0.7)',  background: 'rgba(24,17,3,0.55)' },
     error:   { border: 'rgba(222,0,0,0.7)',     background: 'rgba(21,3,3,0.55)' },
     text: '#ffffff',
     textSecondary: '#ffffff',
@@ -17,6 +18,7 @@ const tokens = {
   light: {
     info:    { border: 'rgba(0,0,0,0.12)',   background: 'rgba(255,255,255,0.7)' },
     success: { border: 'rgba(0,162,5,0.3)',  background: 'rgba(240,255,240,0.7)' },
+    warning: { border: 'rgba(245,166,35,0.45)', background: 'rgba(255,250,235,0.7)' },
     error:   { border: 'rgba(222,0,0,0.3)', background: 'rgba(255,240,240,0.7)' },
     text: '#1a1a1a',
     textSecondary: '#333333',
@@ -27,13 +29,14 @@ const tokens = {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type ToastVariant = 'info' | 'success' | 'error';
+export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
 
 export interface ToastProps {
   /**
    * Vizuální varianta určující barvu okraje a tón pozadí.
    * - `'info'`    — bílý / neutrální okraj, tmavé pozadí
    * - `'success'` — zelený okraj (#00A205), tmavé nazelenalé pozadí
+   * - `'warning'` — oranžovožlutý okraj (#F5A623), stav „uloženo, ale…"
    * - `'error'`   — červený okraj (#DE0000), tmavé načervenalé pozadí
    * @default 'info'
    */
@@ -71,13 +74,14 @@ export interface ToastProps {
 const defaultIcons: Record<ToastVariant, React.ReactNode> = {
   info: <InfoIcon size={28} color="currentColor" />,
   success: <CheckCircleIcon size={28} color="#00A205" />,
+  warning: <WarningIcon size={28} color="#F5A623" />,
   error: <XCircleIcon size={28} color="#DE0000" />,
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 /**
- * Notifikace se třemi úrovněmi závažnosti.
+ * Notifikace se čtyřmi úrovněmi závažnosti.
  * Vykresluje se s efektem rozmazaného skla, vždy v tmavém režimu.
  *
  * Tlačítko zavření se zobrazí pouze pokud je zadáno `onClose`.

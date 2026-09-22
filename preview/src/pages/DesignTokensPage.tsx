@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTheme } from '../../../src';
-import { PageLayout, H1, H2, H3, Paragraph, Code, InfoBox } from './shared';
+import { PageLayout, H1, H2, Paragraph, Code, InfoBox, CodeBlock } from './shared';
 
 // ─── Color swatch ───────────────────────────────────────────────────────────
 
@@ -56,20 +56,20 @@ export const DesignTokensPage: React.FC = () => {
         v SMWORKS UI KIT komponentách.
       </Paragraph>
 
-      <H2>Barvy — primární</H2>
+      <H2>Barvy - primární</H2>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, marginTop: 8, marginBottom: 16 }}>
         <Swatch color="#FC4F00" label="Primary" value="#FC4F00" />
         <Swatch color="#FF6D2A" label="Primary Hover" value="#FF6D2A" />
         <Swatch color="#E8612D" label="Accent" value="#E8612D" />
       </div>
 
-      <H2>Barvy — sémantické</H2>
+      <H2>Barvy - sémantické</H2>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, marginTop: 8, marginBottom: 16 }}>
         <Swatch color="#EF3838" label="Error" value="#EF3838" />
         <Swatch color="#00A205" label="Success" value="#00A205" />
       </div>
 
-      <H2>Barvy — neutrální (tmavý režim)</H2>
+      <H2>Barvy - neutrální (tmavý režim)</H2>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, marginTop: 8, marginBottom: 16 }}>
         <Swatch color="#1a1a1a" label="Background" value="#1a1a1a" />
         <Swatch color="#ffffff" label="Text Primary" value="#ffffff" />
@@ -77,7 +77,7 @@ export const DesignTokensPage: React.FC = () => {
         <Swatch color="#888888" label="Text Muted" value="#888888" />
       </div>
 
-      <H2>Barvy — neutrální (světlý režim)</H2>
+      <H2>Barvy - neutrální (světlý režim)</H2>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, marginTop: 8, marginBottom: 16 }}>
         <Swatch color="#ffffff" label="Background" value="#ffffff" />
         <Swatch color="#1a1a1a" label="Text Primary" value="#1a1a1a" />
@@ -171,6 +171,78 @@ export const DesignTokensPage: React.FC = () => {
         Všechny overlay komponenty používají state machine{' '}
         <Code>idle → opening → open → closing</Code> s dobou trvání{' '}
         <strong>180 ms</strong> a easing <Code>cubic-bezier(0.16, 1, 0.3, 1)</Code>.
+        Při <Code>prefers-reduced-motion: reduce</Code> se animace overlayů vynechají.
+      </InfoBox>
+
+      <H2>Export tokenů</H2>
+      <Paragraph>
+        Hodnoty výše jsou exportované z balíčku, takže je aplikace nemusí opisovat z buildu (paleta v Tailwind
+        configu, glass hodnoty tab baru, barvy rámečků panelů).
+      </Paragraph>
+      <CodeBlock>{`import { tokens, Z_INDEX, getZIndexBase } from '@smworks-cz/ui-kit';
+
+tokens.colors.primary          // '#FC4F00'
+tokens.theme.dark.panelBg      // 'rgba(24,24,24,0.65)'  (Drawer / Modal / Sheet)
+tokens.theme.dark.panelBorder  // 'rgba(255,255,255,0.1)'
+tokens.glass.panelBlur         // 'blur(32px) saturate(1.4)'
+tokens.radius.card             // 12
+tokens.fonts.heading           // "'Zalando Sans Expanded', sans-serif"
+tokens.fieldLabel              // typografie popisku pole (10px, uppercase)
+tokens.animation.duration      // 180
+
+Z_INDEX.overlay                // 99998
+getZIndexBase('popover')       // aktuální hodnota z CSS proměnné`}</CodeBlock>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
+        <thead>
+          <tr style={{ textAlign: 'left', opacity: 0.5 }}>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Klíč</th>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Obsah</th>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Použití</th>
+          </tr>
+        </thead>
+        <tbody>
+          <TokenRow token="tokens.colors" value="primary, primaryHover, error, success, info, warning" desc="Brand a sémantická paleta" />
+          <TokenRow token="tokens.theme.dark / light" value="background, surface, panelBg, panelBorder, inputBg, text, placeholder, border, divider, hover, overlay" desc="Neutrální barvy per motiv" />
+          <TokenRow token="tokens.glass" value="blur, panelBlur, backdropBlur" desc="Glass efekt dropdownů, panelů, overlayů" />
+          <TokenRow token="tokens.shadows" value="elevated, high" desc="Stíny dropdownů a modálů" />
+          <TokenRow token="tokens.radius" value="tag, kbd, button, input, badge, card, dropdown, modal" desc="Zaoblení" />
+          <TokenRow token="tokens.fieldLabel" value="fontFamily, fontSize, textTransform..." desc="Popisek pole (viz FieldLabel)" />
+          <TokenRow token="tokens.zIndex / Z_INDEX" value="overlay, popover, toast" desc="Fallbacky z-index proměnných" />
+        </tbody>
+      </table>
+
+      <H2>Vrstvení (z-index)</H2>
+      <Paragraph>
+        Overlaye čtou základ z CSS proměnných a sdílejí jeden stack: vnořený overlay (Modal v Draweru, Select v Modalu)
+        dostane <Code>rodič + 1</Code>, nový modální overlay jde nad vše právě otevřené. Kit tak může nad základ
+        vystoupat o počet současně otevřených vrstev. Toasty mají vlastní, nejvyšší vrstvu.
+      </Paragraph>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
+        <thead>
+          <tr style={{ textAlign: 'left', opacity: 0.5 }}>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Proměnná</th>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Výchozí</th>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Použití</th>
+          </tr>
+        </thead>
+        <tbody>
+          <TokenRow token="--sm-ui-z-overlay" value="99998" desc="Modal, Drawer, Sheet, Spotlight, CommandMenu, ConfirmDialog" />
+          <TokenRow token="--sm-ui-z-popover" value="99999" desc="Popover, DropdownMenu, Tooltip, dropdowny Select / Combobox / DatePicker / ColorPicker / PhoneInput" />
+          <TokenRow token="--sm-ui-z-toast" value="100050" desc="Toasty, vždy nad kit overlayi" />
+        </tbody>
+      </table>
+      <CodeBlock>{`/* Přenastavení v aplikaci */
+:root {
+  --sm-ui-z-overlay: 1000;
+  --sm-ui-z-popover: 1100;
+  --sm-ui-z-toast: 1200;
+}
+
+/* Vlastní vrstvy aplikace nad kitem (lightbox, průvodce, feedback) */
+.app-lightbox { z-index: calc(var(--sm-ui-z-popover, 99999) + 20); }`}</CodeBlock>
+      <InfoBox>
+        Vlastní vrstvu zaregistrujte přes <Code>useOverlay()</Code> - Escape pak zavře jen ji a ne kit dialog pod ní.
+        Stav stacku (je otevřený nějaký overlay?) vrací <Code>useOverlayState()</Code>.
       </InfoBox>
     </PageLayout>
   );

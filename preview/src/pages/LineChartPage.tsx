@@ -34,7 +34,7 @@ const propDefs: PropDef[] = [
   { name: 'fillOpacity', type: 'number', defaultValue: '0.15', description: 'Průhlednost výplně (area).' },
   { name: 'animate', type: 'boolean', defaultValue: 'true', description: 'Draw-in animace při mountu.' },
   { name: 'valueFormat', type: '(value: number) => string', description: 'Formátování čísel os/tooltipu.' },
-  { name: 'margin', type: '{ top, right, bottom, left }', description: 'Okraje plochy grafu.' },
+  { name: 'margin', type: '{ top, right, bottom, left }', description: 'Okraje plochy grafu. Levý okraj se jinak odvodí od nejširšího popisku osy Y.' },
   { name: 'onPointClick', type: '(info) => void', description: 'Callback při kliknutí na bod.' },
 ];
 
@@ -73,6 +73,17 @@ export const LineChartPage: React.FC = () => (
     <VariantShowcase label="AreaChart s výplní">
       <div style={{ width: 460, maxWidth: '100%' }}>
         <AreaChart categories={categories} series={[{ name: 'Tržby', data: [40, 55, 50, 70, 90, 85, 110], color: '#00A205' }]} />
+      </div>
+    </VariantShowcase>
+
+    <H2>Široké popisky osy Y</H2>
+    <VariantShowcase label="valueFormat s jednotkou - levý okraj se spočítá z nejširšího popisku, nic se neořízne">
+      <div style={{ width: 460, maxWidth: '100%' }}>
+        <LineChart
+          categories={['00:00', '04:00', '08:00', '12:00', '16:00', '20:00']}
+          series={[{ name: 'Odezva', data: [180, 220, 1250, 860, 640, 410] }]}
+          valueFormat={(v) => `${v} ms`}
+        />
       </div>
     </VariantShowcase>
 

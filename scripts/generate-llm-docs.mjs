@@ -17,12 +17,12 @@ const components = [
     category: 'Forms',
     description: 'Button for primary actions, secondary operations, and outline variants. Supports icons, loading state, and can render as a link.',
     props: [
-      { name: 'variant', type: "'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'", default: "'primary'", desc: 'Visual style. Danger is filled red (#EF3838); danger-outline is a red outline with red text.' },
+      { name: 'variant', type: "'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'", default: "'primary'", desc: 'Visual style. secondary has a subtle tinted background, outline only a border. Danger is filled red (#EF3838); danger-outline is a red outline with red text.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
       { name: 'icon', type: 'ReactNode', desc: 'Optional icon (SVG or component).' },
       { name: 'iconPosition', type: "'left' | 'right'", default: "'left'", desc: 'Icon position relative to text.' },
       { name: 'loading', type: 'boolean', default: 'false', desc: 'Shows spinner and disables interaction.' },
-      { name: 'fullWidth', type: 'boolean', default: 'false', desc: 'Stretches button to full container width.' },
+      { name: 'fullWidth', type: 'boolean', default: 'false', desc: 'Fills the available width (flex: 1 1 auto, min-width: 0). In a flex row next to other buttons it fills the remainder without overflowing.' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disables interaction.' },
       { name: 'onClick', type: '() => void', desc: 'Click callback. Inherited from native HTML attributes.' },
       { name: 'href', type: 'string', desc: 'If provided, renders as <a> instead of <button>.' },
@@ -33,7 +33,7 @@ const components = [
 <Button variant="outline" icon={<PlusIcon size={16} />}>Add</Button>
 <Button loading>Processing...</Button>
 <Button href="/about">Link button</Button>`,
-    notes: ['Renders as `<a>` when `href` is provided, otherwise `<button>`', 'Icon-only mode (square) when no children provided', 'Uses `@phosphor-icons/react` for icons'],
+    notes: ['Renders as `<a>` when `href` is provided, otherwise `<button>`', 'Icon-only mode (square) when no children provided', 'An icon passed as a child (`<Button><PlusIcon /> Add</Button>`) stays on one line; prefer the `icon` prop', 'Uses `@phosphor-icons/react` for icons'],
   },
   {
     id: 'iconbutton',
@@ -47,11 +47,16 @@ const components = [
       { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disables interaction.' },
       { name: 'loading', type: 'boolean', default: 'false', desc: 'Shows spinner and disables interaction.' },
+      { name: 'active', type: 'boolean', default: 'false', desc: 'Pressed toggle state (toolbar bold/italic). Highlights the background and sets aria-pressed.' },
       { name: 'tooltip', type: 'string', desc: 'Tooltip text on hover.' },
+      { name: 'type', type: "'button' | 'submit' | 'reset'", default: "'button'", desc: 'Native button type.' },
+      { name: '...rest', type: 'ButtonHTMLAttributes', desc: 'title, form, tabIndex, onKeyDown, aria-*, data-* pass through to the <button>.' },
     ],
     usage: `<IconButton icon={<TrashIcon size={16} />} label="Delete" variant="danger" onClick={handleDelete} />
 <IconButton icon={<PencilSimpleIcon size={16} />} label="Edit" variant="ghost" />
-<IconButton icon={<PlusIcon size={16} />} label="Add" loading />`,
+<IconButton icon={<PlusIcon size={16} />} label="Add" loading />
+<IconButton icon={<TextBIcon size={16} />} label="Bold" active={isBold} onClick={toggleBold} />`,
+    notes: ['Forwards ref to the <button> (usable directly as a Tooltip / Popover trigger)'],
   },
   {
     id: 'formfield',
@@ -75,6 +80,23 @@ const components = [
 </FormField>`,
   },
   {
+    id: 'fieldlabel',
+    name: 'FieldLabel',
+    category: 'Forms',
+    description: 'Standalone field label in the kit typography (Zalando Sans Expanded, 10px, uppercase) for custom controls that have no label prop.',
+    props: [
+      { name: 'children', type: 'ReactNode', required: true, desc: 'Label text.' },
+      { name: 'required', type: 'boolean', default: 'false', desc: 'Required asterisk.' },
+      { name: 'as', type: "'label' | 'span'", default: "'label'", desc: 'Render as <label> (with htmlFor) or <span> for non-form elements.' },
+      { name: '...rest', type: 'LabelHTMLAttributes', desc: 'htmlFor, id, style, className, data-*.' },
+    ],
+    usage: `<FieldLabel htmlFor="color" required>Color</FieldLabel>
+<ColorSwatches id="color" />
+
+<FieldLabel as="span">Settings</FieldLabel>`,
+    notes: ['Same typography as the label prop of Input / Select / Textarea; the values are also exported as tokens.fieldLabel'],
+  },
+  {
     id: 'input',
     name: 'Input',
     category: 'Forms',
@@ -89,40 +111,49 @@ const components = [
       { name: 'clearable', type: 'boolean', default: 'false', desc: 'Shows clear button.' },
       { name: 'passwordToggle', type: 'boolean', desc: 'Shows eye icon for password visibility. Auto-enabled for type="password".' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
+      { name: 'variant', type: "'default' | 'inline'", default: "'default'", desc: 'inline = no background/border at rest, border on hover/focus. For click-to-edit in table cells.' },
+      { name: 'onCommit', type: '(value: string) => void', desc: 'Called on blur and Enter only when the value changed since focus (click-to-edit save).' },
       { name: 'fullWidth', type: 'boolean', default: 'false', desc: 'Stretches to full width.' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disables input.' },
+      { name: 'inputStyle', type: 'CSSProperties', desc: 'Inline styles for the native <input> (style goes to the wrapper).' },
     ],
     usage: `<Input label="Email" placeholder="you@example.com" />
 <Input icon={<MagnifyingGlassIcon size={16} />} placeholder="Search..." />
 <Input type="password" label="Password" />
 <Input error="This field is required" />
-<Input loading clearable />`,
-    notes: ['Extends native `<input>` HTML attributes', 'Password toggle auto-enabled for type="password"', 'Forward ref supported'],
+<Input loading clearable />
+<Input variant="inline" value={name} onChange={...} onCommit={save} />`,
+    notes: ['Extends native `<input>` HTML attributes', 'Password toggle auto-enabled for type="password"; toggle and clear are real <button> elements (keyboard accessible)', 'Placeholder color follows the theme tokens (#888888 light, #ACACAC dark)', 'Forward ref supported'],
   },
   {
     id: 'select',
     name: 'Select',
     category: 'Forms',
-    description: 'Dropdown select with search, multi-select, clear, and keyboard navigation.',
+    description: 'Dropdown select with search, option groups, multi-select, clear, and keyboard navigation. Values can be string or number; the onChange type follows multiple / clearable.',
     props: [
       { name: 'label', type: 'string', desc: 'Label text above the select (uppercase styled).' },
       { name: 'required', type: 'boolean', default: 'false', desc: 'Shows a required asterisk on the label (parity with Input/FormField).' },
-      { name: 'options', type: 'SelectOption[]', required: true, desc: 'Array of { value: string; label?: string; disabled?: boolean }.' },
-      { name: 'value', type: 'string | string[] | null', desc: 'Current value (string for single, array for multiple).' },
-      { name: 'onChange', type: '(value: any) => void', desc: 'Change callback.' },
+      { name: 'options', type: '(SelectOption<V> | { label: string; options: SelectOption<V>[] })[]', required: true, desc: 'Options { value: V; label?; disabled? } or groups { label, options } (optgroup). V = string | number, inferred from options.' },
+      { name: 'value', type: 'V | null (multiple: V[])', desc: 'Current value.' },
+      { name: 'onChange', type: '(value: V) => void', desc: 'Change callback. With clearable: (value: V | null); with multiple: (value: V[]).' },
       { name: 'multiple', type: 'boolean', default: 'false', desc: 'Enable multi-select.' },
       { name: 'searchable', type: 'boolean', default: 'false', desc: 'Show search/filter input in dropdown.' },
-      { name: 'clearable', type: 'boolean', default: 'false', desc: 'Show clear button.' },
+      { name: 'clearable', type: 'boolean', default: 'false', desc: 'Show clear button (onChange may then receive null).' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable select.' },
       { name: 'loading', type: 'boolean', default: 'false', desc: 'Show spinner instead of chevron.' },
       { name: 'error', type: 'boolean | string', desc: 'Error state or message.' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset, same heights as Input / DatePicker / Combobox.' },
       { name: 'placeholder', type: 'string', default: "'Vyberte…'", desc: 'Placeholder text.' },
+      { name: 'onOpenChange', type: '(open: boolean) => void', desc: 'Called when the dropdown opens/closes.' },
+      { name: 'id', type: 'string', desc: 'id of the trigger (for label htmlFor). Auto-generated.' },
+      { name: 'ref', type: 'Ref<HTMLDivElement>', desc: 'Forwarded ref to the trigger: ref.current.focus().' },
       { name: 'onSearch', type: '(query: string) => Promise<SelectOption[]>', desc: 'Async server-side search.' },
       { name: 'creatable', type: 'boolean', default: 'false', desc: 'Allow creating new values.' },
       { name: 'onCreateOption', type: '(label: string) => void', desc: 'Called when creating new value.' },
       { name: 'chipDisplay', type: "'inline' | 'count'", default: "'inline'", desc: 'How to display selected items in multiple mode.' },
-      { name: 'renderOption', type: '(option, selected) => ReactNode', desc: 'Custom option rendering.' },
+      { name: 'renderOption', type: '(option, selected) => ReactNode', desc: 'Custom option rendering (replaces the whole row including the check icon).' },
       { name: 'renderValue', type: '(option) => ReactNode', desc: 'Custom selected value rendering.' },
+      { name: 'maxDropdownHeight', type: 'number', default: '240', desc: 'Max height of the list before scrolling.' },
     ],
     usage: `<Select
   label="Framework"
@@ -135,8 +166,19 @@ const components = [
   onChange={setValue}
   searchable
   clearable
+/>
+
+// Groups + number values
+<Select
+  options={[
+    { label: 'Spring', options: [{ value: 3, label: 'March' }, { value: 4, label: 'April' }] },
+    { label: 'Summer', options: [{ value: 6, label: 'June' }] },
+  ]}
+  value={month}                 // number | null
+  onChange={(v) => setMonth(v)} // (value: number | null) with clearable
+  clearable
 />`,
-    notes: ['Portal-based dropdown for proper stacking', 'Keyboard navigation (arrows, enter, escape)', 'Multi-select shows tags for selected values'],
+    notes: ['Portal-based dropdown for proper stacking; works inside Modal, Popover and Sheet (nested overlay stack)', 'Dropdown grows to content width (min = field width, max = viewport); long labels wrap instead of being cut', 'Keyboard navigation (arrows, enter, escape); Escape closes only the dropdown, not the parent modal', 'Multi-select shows tags for selected values', 'Values are compared with ===, so 0 and "0" are different options'],
   },
   {
     id: 'datepicker',
@@ -161,10 +203,12 @@ const components = [
       { name: 'presets', type: 'Array<{ label, value }>', desc: 'Quick-select date presets shown in the calendar.' },
       { name: 'presetsLabel', type: 'string', default: "'Rychlý výběr'", desc: 'Header text for presets section.' },
       { name: 'disabledDates', type: '(date: Date) => boolean', desc: 'Function to disable specific dates in the calendar.' },
+      { name: 'placeholder', type: 'string', desc: 'Placeholder text (default derived from mode / showTime).' },
     ],
     usage: `<DatePicker label="Date" value={date} onChange={setDate} />
 <DatePicker mode="range" value={[start, end]} onChange={setRange} />
 <DatePicker showTime label="Date & Time" />`,
+    notes: ['Popover has a fixed width per size (does not stretch to the trigger)', 'Registered in the overlay stack: works inside Modal / Popover, Escape closes only the calendar'],
   },
   {
     id: 'checkbox',
@@ -179,9 +223,12 @@ const components = [
       { name: 'error', type: 'boolean | string', desc: 'Error state or message.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
       { name: 'indeterminate', type: 'boolean', default: 'false', desc: 'Show dash instead of checkmark.' },
+      { name: 'block', type: 'boolean', default: 'false', desc: 'Block layout (display: flex; width: fit-content): stacked checkboxes do not flow inline even without a wrapper. Default stays inline-flex.' },
+      { name: 'name / value / id / aria-label', type: 'string', desc: 'Native input attributes pass through (FormData, label htmlFor, accessible name). data-* too.' },
     ],
-    usage: `<Checkbox label="I agree" checked={agreed} onChange={setAgreed} />
-<Checkbox indeterminate label="Select all" />`,
+    usage: `<Checkbox label="I agree" checked={agreed} onChange={setAgreed} name="agree" />
+<Checkbox indeterminate label="Select all" />
+<Checkbox block label="Stacked without a wrapper" />`,
   },
   {
     id: 'radio',
@@ -191,7 +238,8 @@ const components = [
     props: [
       { name: 'value', type: 'string', desc: 'Currently selected value.' },
       { name: 'onChange', type: '(value: string) => void', desc: 'Change callback.' },
-      { name: 'options', type: '{ value: string; label: string; disabled?: boolean }[]', required: true, desc: 'List of options.' },
+      { name: 'options', type: '{ value: string; label: string; helperText?: string; disabled?: boolean }[]', required: true, desc: 'List of options. helperText renders muted under the option label.' },
+      { name: 'name', type: 'string', desc: 'name for all radios in the group (FormData, arrow keys). Auto-generated.' },
       { name: 'label', type: 'string', desc: 'Group label.' },
       { name: 'direction', type: "'vertical' | 'horizontal'", default: "'vertical'", desc: 'Layout direction.' },
       { name: 'error', type: 'boolean | string', desc: 'Error state.' },
@@ -202,11 +250,12 @@ const components = [
   options={[
     { value: 'email', label: 'Email' },
     { value: 'sms', label: 'SMS' },
-    { value: 'push', label: 'Push' },
+    { value: 'push', label: 'Push', helperText: 'Only on mobile devices' },
   ]}
   value={method}
   onChange={setMethod}
 />`,
+    notes: ['Standalone Radio: { value, checked, onChange, label, helperText?, name?, disabled? } plus native input attributes', 'Arrow keys move the selection within radios sharing the same name'],
   },
   {
     id: 'switch',
@@ -219,8 +268,11 @@ const components = [
       { name: 'label', type: 'string', desc: 'Label text.' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable interaction.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
+      { name: 'aria-label / aria-labelledby', type: 'string', desc: 'Accessible name when there is no visible label (switch matrices).' },
+      { name: 'name / value / id', type: 'string', desc: 'Native input attributes pass through (FormData). data-* too.' },
     ],
-    usage: `<Switch label="Dark mode" checked={dark} onChange={setDark} />`,
+    usage: `<Switch label="Dark mode" checked={dark} onChange={setDark} />
+<Switch aria-label="Email: new tasks" name="email_tasks" checked={on} onChange={setOn} />`,
   },
   {
     id: 'textarea',
@@ -238,9 +290,12 @@ const components = [
       { name: 'autoHeight', type: 'boolean', default: 'false', desc: 'Auto-grow to fit content.' },
       { name: 'minRows', type: 'number', default: '1', desc: 'Min rows (with autoHeight).' },
       { name: 'maxRows', type: 'number', desc: 'Max rows before scrolling (with autoHeight).' },
+      { name: 'variant', type: "'default' | 'inline'", default: "'default'", desc: 'inline = no background/border at rest, border on hover/focus (cell editing). Pair with autoHeight.' },
+      { name: 'onCommit', type: '(value: string) => void', desc: 'Called on blur and Ctrl/Cmd+Enter only when the value changed since focus.' },
     ],
     usage: `<Textarea label="Description" placeholder="Write..." maxLength={500} />
-<Textarea autoHeight minRows={2} maxRows={10} />`,
+<Textarea autoHeight minRows={2} maxRows={10} />
+<Textarea variant="inline" autoHeight value={note} onChange={...} onCommit={save} />`,
   },
   {
     id: 'slider',
@@ -249,7 +304,8 @@ const components = [
     description: 'Range slider for selecting numeric values. Supports range mode.',
     props: [
       { name: 'value', type: 'number | [number, number]', required: true, desc: 'Current value.' },
-      { name: 'onChange', type: '(value) => void', desc: 'Change callback.' },
+      { name: 'onChange', type: '(value) => void', desc: 'Change callback (every step while dragging).' },
+      { name: 'onChangeEnd', type: '(value) => void', desc: 'Called once on mouse release with the final value (save without debounce).' },
       { name: 'min', type: 'number', default: '0', desc: 'Minimum value.' },
       { name: 'max', type: 'number', default: '100', desc: 'Maximum value.' },
       { name: 'step', type: 'number', default: '1', desc: 'Step size.' },
@@ -272,11 +328,15 @@ const components = [
       { name: 'showFileList', type: 'boolean', default: 'true', desc: 'Show uploaded file list below component.' },
       { name: 'value', type: 'File[]', desc: 'Controlled file list. Pass [] to hide files (e.g. after processing upload elsewhere).' },
       { name: 'onFiles', type: '(files: File[]) => void', desc: 'Callback with selected files.' },
+      { name: 'onReject', type: '(rejected: { file: File; reason: "size" | "duplicate" }[]) => void', desc: 'Files the kit rejected (over maxSize, duplicate in multiple). The rest of the batch is still accepted.' },
       { name: 'accept', type: 'string', desc: "Allowed file types (e.g. 'image/*,.pdf')." },
       { name: 'multiple', type: 'boolean', default: 'false', desc: 'Allow multiple files.' },
-      { name: 'maxSize', type: 'number', desc: 'Max file size in bytes.' },
+      { name: 'maxSize', type: 'number', desc: 'Max file size in bytes. Rejects only oversized files, not the whole batch.' },
+      { name: 'dedupe', type: 'boolean', default: 'true', desc: 'In multiple mode skip files already in the list (name + size + lastModified).' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable upload.' },
       { name: 'label', type: 'string', desc: 'Label text.' },
+      { name: 'helperText', type: 'string', desc: 'Helper text under the zone.' },
+      { name: 'buttonLabel', type: 'string', desc: 'Button variant text (overrides the file name).' },
       { name: 'error', type: 'boolean | string', desc: 'Error state.' },
     ],
     usage: `<FileUpload label="Documents" accept="image/*,.pdf" multiple onFiles={handleFiles} />
@@ -347,6 +407,8 @@ const components = [
       { name: 'hoverable', type: 'boolean', default: 'true', desc: 'Row hover highlight.' },
       { name: 'onRowClick', type: '(row, index) => void', desc: 'Row click callback.' },
       { name: 'rowActions', type: '(row) => ReactNode', desc: 'Render action buttons for each row.' },
+      { name: 'bordered', type: 'boolean', default: 'true', desc: 'Border, radius and background. false = flush table for use inside Card (no double frame).' },
+      { name: 'sortKey / sortDirection', type: "string / 'asc' | 'desc'", desc: 'Visual sort indicator (sorting itself is done by the consumer).' },
     ],
     usage: `<Table
   columns={[
@@ -364,34 +426,52 @@ const components = [
     category: 'Data Display',
     description: 'Content card for grouping related information.',
     props: [
-      { name: 'title', type: 'string', desc: 'Card heading.' },
-      { name: 'subtitle', type: 'string', desc: 'Secondary subheading.' },
-      { name: 'header', type: 'ReactNode', desc: 'Custom header (overrides title/subtitle).' },
+      { name: 'title', type: 'ReactNode', desc: 'Card heading.' },
+      { name: 'subtitle', type: 'ReactNode', desc: 'Secondary subheading.' },
+      { name: 'headerActions', type: 'ReactNode', desc: 'Actions on the right of the title row (link, button, badge). Keeps the kit title typography and header padding.' },
+      { name: 'header', type: 'ReactNode', desc: 'Custom header replacing title/subtitle/headerActions; rendered without padding.' },
       { name: 'footer', type: 'ReactNode', desc: 'Footer content (separated by divider).' },
       { name: 'children', type: 'ReactNode', desc: 'Card body.' },
       { name: 'hoverable', type: 'boolean', default: 'false', desc: 'Lift on hover.' },
       { name: 'bordered', type: 'boolean', default: 'true', desc: 'Show border.' },
-      { name: 'padding', type: "'none' | 'sm' | 'md' | 'lg'", default: "'md'", desc: 'Inner spacing.' },
+      { name: 'padding', type: "'none' | 'sm' | 'md' | 'lg'", default: "'md'", desc: 'Spacing of body and footer. The header keeps md padding (and gets a divider) when padding is none.' },
+      { name: '...rest', type: 'HTMLAttributes<div>', desc: 'onClick, data-*, aria-* pass through to the root.' },
     ],
     usage: `<Card title="Project" subtitle="Details" footer={<Button>Save</Button>}>
   <p>Card body content</p>
+</Card>
+
+// Title + action, flush table
+<Card title="Recent changes" headerActions={<Link href="/log">All</Link>} padding="none">
+  <Table bordered={false} columns={cols} data={rows} />
 </Card>`,
   },
   {
     id: 'accordion',
     name: 'Accordion / AccordionItem',
     category: 'Data Display',
-    description: 'Collapsible content sections.',
+    description: 'Collapsible content sections. Optional controlled open state; open items resize to their content.',
     props: [
       { name: 'multiple', type: 'boolean', default: 'false', desc: 'Allow multiple open items (Accordion).' },
-      { name: 'title', type: 'string', required: true, desc: 'Item title (AccordionItem).' },
-      { name: 'children', type: 'ReactNode', required: true, desc: 'Item content (AccordionItem).' },
+      { name: 'value', type: 'string[]', desc: 'Controlled open item ids (Accordion).' },
+      { name: 'defaultValue', type: 'string[]', desc: 'Initially open item ids, uncontrolled (Accordion).' },
+      { name: 'onChange', type: '(open: string[]) => void', desc: 'Called when open items change (Accordion).' },
+      { name: 'title', type: 'ReactNode', required: true, desc: 'Item title, text or node with a Badge (AccordionItem).' },
+      { name: 'id', type: 'string', desc: 'Item id for controlled mode; defaults to its index (AccordionItem).' },
+      { name: 'icon', type: 'ReactNode', desc: 'Icon left of the title (AccordionItem).' },
+      { name: 'extra', type: 'ReactNode', desc: 'Right slot in the header outside the toggle button, e.g. a Badge or a Button (AccordionItem).' },
+      { name: 'children', type: 'ReactNode', required: true, desc: 'Item content (AccordionItem). Height becomes auto after the animation, so dynamic content is not clipped.' },
       { name: 'defaultOpen', type: 'boolean', default: 'false', desc: 'Start expanded (AccordionItem).' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable toggle (AccordionItem).' },
     ],
     usage: `<Accordion>
   <AccordionItem title="Section 1">Content 1</AccordionItem>
   <AccordionItem title="Section 2" defaultOpen>Content 2</AccordionItem>
+</Accordion>
+
+// Controlled + header extras
+<Accordion multiple value={open} onChange={setOpen}>
+  <AccordionItem id="phase1" title="Phase 1" extra={<Badge label="8 steps" size="sm" variant="neutral" />}>...</AccordionItem>
 </Accordion>`,
   },
   {
@@ -419,8 +499,8 @@ const components = [
     category: 'Data Display',
     description: 'Hover tooltip bubble.',
     props: [
-      { name: 'content', type: 'string | ReactNode', required: true, desc: 'Tooltip content.' },
-      { name: 'children', type: 'ReactElement', required: true, desc: 'Trigger element.' },
+      { name: 'content', type: 'string | ReactNode', desc: 'Tooltip content. undefined / null / "" / false renders no bubble (conditional hint pattern).' },
+      { name: 'children', type: 'ReactElement', required: true, desc: 'Trigger element. Components without forwardRef are wrapped in a display: contents span automatically.' },
       { name: 'position', type: "'top' | 'bottom' | 'left' | 'right'", default: "'top'", desc: 'Position.' },
       { name: 'delay', type: 'number', default: '0', desc: 'Show delay in ms.' },
       { name: 'mode', type: "'anchor' | 'cursor'", default: "'anchor'", desc: 'Positioning mode. cursor follows mouse.' },
@@ -431,22 +511,44 @@ const components = [
     ],
     usage: `<Tooltip content="Delete this item" position="top">
   <Button variant="outline">Delete</Button>
+</Tooltip>
+
+// Conditional hint: no bubble when there is no reason
+<Tooltip content={canBuild ? undefined : 'No server assigned'}>
+  <Button disabled={!canBuild}>Build</Button>
 </Tooltip>`,
+    notes: ['Clamped to the viewport in both axes, also in cursor mode', 'Renders above the overlay it is inside (Modal, Drawer)'],
   },
   {
     id: 'popover',
     name: 'Popover',
     category: 'Data Display',
-    description: 'Floating panel with arbitrary content, triggered by click or hover.',
+    description: 'Floating panel with arbitrary content, triggered by click or hover. Never leaves the viewport (flip + shift), optionally controlled.',
     props: [
-      { name: 'content', type: 'ReactNode', required: true, desc: 'Popover content.' },
-      { name: 'children', type: 'ReactElement', required: true, desc: 'Trigger element.' },
-      { name: 'position', type: "'top' | 'bottom' | 'left' | 'right'", default: "'bottom'", desc: 'Position.' },
+      { name: 'content', type: 'ReactNode | (close: () => void) => ReactNode', required: true, desc: 'Popover content. A function receives close() to dismiss from inside (single-select pickers).' },
+      { name: 'children', type: 'ReactElement', required: true, desc: 'Trigger element. Its own onClick/onMouseEnter are composed, not overridden. Components without forwardRef are wrapped automatically.' },
+      { name: 'position', type: "'top' | 'bottom' | 'left' | 'right'", default: "'bottom'", desc: 'Preferred side.' },
+      { name: 'align', type: "'start' | 'center' | 'end'", default: "'center'", desc: 'Alignment along the trigger axis (horizontal for top/bottom, vertical for left/right).' },
+      { name: 'offset', type: 'number', default: '8', desc: 'Gap between trigger and panel in px.' },
+      { name: 'autoFlip', type: 'boolean', default: 'true', desc: 'Flip to the opposite side when there is no room. The panel is always shifted to stay 4px inside the viewport.' },
       { name: 'trigger', type: "'click' | 'hover'", default: "'click'", desc: 'Trigger type.' },
+      { name: 'open', type: 'boolean', desc: 'Controlled open state; the kit only calls onOpenChange.' },
+      { name: 'defaultOpen', type: 'boolean', default: 'false', desc: 'Initial state for uncontrolled usage.' },
+      { name: 'onOpenChange', type: '(open: boolean) => void', desc: 'Called on open/close requests (click, outside click, Escape, hover).' },
+      { name: 'closeOnClickInside', type: 'boolean', default: 'false', desc: 'Any click inside the content closes the popover (menu-like content).' },
+      { name: 'disablePadding', type: 'boolean', default: 'false', desc: 'Remove the default 16px panel padding.' },
+      { name: 'padding', type: 'number | string', desc: 'Custom panel padding.' },
     ],
     usage: `<Popover content={<div>Popover content here</div>} trigger="click">
   <Button>Open popover</Button>
+</Popover>
+
+// Controlled, closed from content, aligned to the trigger start
+<Popover open={open} onOpenChange={setOpen} align="start" disablePadding
+  content={(close) => <OwnerList onPick={(p) => { setOwner(p); close(); }} />}>
+  <Button>Owner: {owner}</Button>
 </Popover>`,
+    notes: ['Position is measured from the panel at its final size (animation scale ignored)', 'Escape closes only the topmost overlay; clicks into nested portals (Select, DatePicker) do not close the popover', 'DatePicker and SidebarItem flyouts build on the same positioning'],
   },
   {
     id: 'skeleton',
@@ -472,13 +574,13 @@ const components = [
     props: [
       { name: 'title', type: 'string', desc: 'Main heading.' },
       { name: 'description', type: 'string', desc: 'Description text.' },
-      { name: 'icon', type: 'ReactNode', desc: 'Illustration icon.' },
+      { name: 'icon', type: 'ReactNode', desc: 'Illustration icon. A Phosphor icon without an explicit size scales with the size prop.' },
       { name: 'action', type: 'ReactNode', desc: 'Action button.' },
       { name: 'preset', type: "'no-data' | 'no-results' | 'no-permission' | 'error' | 'coming-soon'", desc: 'Preset with default icon, title, description.' },
-      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset: padding, fonts and icon (32 / 48 / 64 px), including preset icons.' },
     ],
     usage: `<EmptyState
-  icon={<TrayIcon size={48} />}
+  icon={<TrayIcon />}
   title="No data"
   description="Nothing here yet."
   action={<Button>Add item</Button>}
@@ -545,18 +647,25 @@ const components = [
     id: 'tag',
     name: 'Tag / Badge',
     category: 'Data Display',
-    description: 'Tag for categorization. Badge for status labels with semantic color variants.',
+    description: 'Tag for categorization. Badge for status labels with semantic color variants, sizes, icon and dot.',
     props: [
       { name: 'label', type: 'string', required: true, desc: 'Tag/Badge text.' },
-      { name: 'onRemove', type: '() => void', desc: 'Remove callback — shows ✕ button (Tag only).' },
-      { name: 'variant', type: "'default' | 'success' | 'info' | 'warning' | 'danger'", default: "'default'", desc: 'Badge semantic color. default = orange (brand). (Badge only).' },
-      { name: 'color', type: 'string', desc: 'Custom Badge background color, overrides variant (Badge only).' },
+      { name: 'onRemove', type: '() => void', desc: 'Remove callback, shows an x button (Tag only).' },
+      { name: 'variant', type: "'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'", default: "'default'", desc: 'Badge color. default = alias of brand (orange, for emphasis, not for status). neutral = muted grey for quiet states. (Badge only).' },
+      { name: 'size', type: "'sm' | 'md'", default: "'md'", desc: 'sm is compact for dense tables (Badge only).' },
+      { name: 'uppercase', type: 'boolean', default: 'true', desc: 'Uppercase the label (Badge only).' },
+      { name: 'icon', type: 'ReactNode', desc: 'Icon left of the text, 10-12px (Badge only).' },
+      { name: 'dot', type: 'boolean', default: 'false', desc: 'Colored dot before the text (Badge only).' },
+      { name: 'color', type: 'string | { light: string; dark: string }', desc: 'Custom background, string or per-theme pair; overrides variant (Badge only).' },
+      { name: 'textColor', type: 'string | { light: string; dark: string }', desc: 'Custom text color (Badge only).' },
     ],
     usage: `<Tag label="React" onRemove={() => remove('react')} />
 <Badge label="NEW" />
-<Badge label="Schváleno" variant="success" />
-<Badge label="Zamítnuto" variant="danger" />`,
-    notes: ['Badge text is automatically uppercased', 'Badge variant default is unchanged (orange) — additive, no breaking change', 'Tag and Badge are separate exports from the same module'],
+<Badge label="Internal" variant="neutral" dot />
+<Badge label="Approved" variant="success" icon={<CheckIcon size={10} />} />
+<Badge label="Rejected" variant="danger" size="sm" />
+<Badge label="Type A" uppercase={false} color={{ light: '#DDF3E1', dark: 'rgba(30,122,42,0.4)' }} textColor={{ light: '#1a1a1a', dark: '#fff' }} />`,
+    notes: ['Never encode a status by color alone: add icon or dot', 'Badge variant default stays orange (alias of brand); use neutral for quiet states', 'Tag and Badge are separate exports from the same module', 'Badge passes native div attributes (title, data-*) through'],
   },
   // ── Charts ──────────────────────────────────────────────────────────────
   {
@@ -580,7 +689,8 @@ const components = [
       { name: 'strokeWidth', type: 'number', default: '2', desc: 'Line thickness.' },
       { name: 'fillOpacity', type: 'number', default: '0.15', desc: 'Area fill opacity.' },
       { name: 'animate', type: 'boolean', default: 'true', desc: 'Draw-in animation on mount.' },
-      { name: 'valueFormat', type: '(value: number) => string', desc: 'Format axis/tooltip numbers.' },
+      { name: 'valueFormat', type: '(value: number) => string', desc: 'Format axis/tooltip numbers. The left margin grows with the widest label (e.g. "1 200 ms").' },
+      { name: 'margin', type: '{ top?, right?, bottom?, left? }', desc: 'Plot margins; an explicit left overrides the automatic one.' },
       { name: 'onPointClick', type: '(info) => void', desc: 'info: { category, categoryIndex, series, value }.' },
     ],
     usage: `<LineChart
@@ -688,7 +798,7 @@ const components = [
     id: 'modal',
     name: 'Modal',
     category: 'Navigation',
-    description: 'Modal dialog with overlay, focus trap, and glass effect.',
+    description: 'Modal dialog with overlay, focus trap, and glass effect. Part of the shared overlay stack: nested overlays render above it and Escape closes only the topmost one.',
     props: [
       { name: 'open', type: 'boolean', required: true, desc: 'Controls visibility.' },
       { name: 'onClose', type: '() => void', required: true, desc: 'Close callback.' },
@@ -697,22 +807,33 @@ const components = [
       { name: 'children', type: 'ReactNode', required: true, desc: 'Body content.' },
       { name: 'footer', type: 'ReactNode', desc: 'Footer content (buttons).' },
       { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl' | 'fullscreen'", default: "'md'", desc: 'Size preset. xl is large but not fullscreen (1080px / 90vh).' },
+      { name: 'fullscreenBelow', type: "'sm' | 'md' | 'lg'", desc: 'Below this viewport breakpoint (640 / 768 / 1024px) the modal is fullscreen, above it a card per size.' },
       { name: 'width', type: 'number | string', desc: 'Explicit width. Overrides size.' },
       { name: 'maxHeight', type: 'number | string', desc: 'Explicit max height of the card; body scrolls beyond it. Overrides size height.' },
-      { name: 'zIndex', type: 'number', desc: 'Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998).' },
+      { name: 'zIndex', type: 'number', desc: 'Override overlay z-index for one instance (default reads --sm-ui-z-overlay, fallback 99998, and rises above the parent overlay).' },
       { name: 'dismissable', type: 'boolean', default: 'true', desc: 'Allow closing via overlay/ESC/close button.' },
       { name: 'showHeaderDivider', type: 'boolean', default: 'true', desc: 'Show divider line under header.' },
       { name: 'closeOnOverlay', type: 'boolean', default: 'true', desc: 'Close on overlay click.' },
-      { name: 'closeOnEscape', type: 'boolean', default: 'true', desc: 'Close on Escape key.' },
-      { name: 'showClose', type: 'boolean', default: 'true', desc: 'Show close button (×).' },
+      { name: 'closeOnEscape', type: 'boolean', default: 'true', desc: 'Close on Escape key (only when the modal is the topmost overlay).' },
+      { name: 'showClose', type: 'boolean', default: 'true', desc: 'Show close button (x).' },
+      { name: 'initialFocus', type: "'container' | 'first' | RefObject", default: "'container'", desc: 'Where focus goes on open. Focus returns to the previously focused element on close.' },
+      { name: 'disableBodyPadding', type: 'boolean', default: 'false', desc: 'Remove the default body padding (20px 24px) for full-bleed content.' },
+      { name: 'bodyClassName', type: 'string', desc: 'Class for the scrollable body.' },
+      { name: 'bodyStyle', type: 'CSSProperties', desc: 'Inline styles for the scrollable body.' },
+      { name: 'className / style', type: 'string / CSSProperties', desc: 'Applied to the card element.' },
     ],
     usage: `const [open, setOpen] = useState(false);
 
 <Button onClick={() => setOpen(true)}>Open</Button>
 <Modal open={open} onClose={() => setOpen(false)} title="Confirm">
   <p>Are you sure?</p>
+</Modal>
+
+// Fullscreen on mobile, xl card on desktop, tabs edge-to-edge
+<Modal open={open} onClose={close} size="xl" fullscreenBelow="md" disableBodyPadding>
+  <Tabs ... />
 </Modal>`,
-    notes: ['Renders via React portal to document.body', 'Includes focus trap and body scroll lock', 'Glass effect with backdrop-filter: blur(32px)'],
+    notes: ['Renders via React portal to document.body', 'Focus trap skips hidden (display: none) elements; body scroll lock', 'Select / Popover / ConfirmDialog opened inside render above the modal; clicking their portals does not close it', 'Animations respect prefers-reduced-motion', 'Glass effect with backdrop-filter: blur(32px)'],
   },
   {
     id: 'drawer',
@@ -723,16 +844,20 @@ const components = [
       { name: 'open', type: 'boolean', required: true, desc: 'Controls visibility.' },
       { name: 'onClose', type: '() => void', required: true, desc: 'Close callback.' },
       { name: 'position', type: "'left' | 'right'", default: "'right'", desc: 'Slide direction.' },
+      { name: 'variant', type: "'edge' | 'floating'", default: "'edge'", desc: 'edge = attached to the viewport edge; floating = card with offset, radius and full border.' },
+      { name: 'floatingOffset', type: 'number', default: '16', desc: 'Offset from the viewport edges for variant floating.' },
       { name: 'title', type: 'string', desc: 'Header title.' },
       { name: 'children', type: 'ReactNode', required: true, desc: 'Body content.' },
       { name: 'footer', type: 'ReactNode', desc: 'Footer content.' },
       { name: 'width', type: 'string | number', default: '400', desc: 'Panel width.' },
       { name: 'showClose', type: 'boolean', default: 'true', desc: 'Show close button.' },
       { name: 'closeOnOverlay', type: 'boolean', default: 'true', desc: 'Close on overlay click.' },
+      { name: 'closeOnEscape', type: 'boolean', default: 'true', desc: 'Close on Escape (only when the drawer is the topmost overlay).' },
+      { name: 'initialFocus', type: "'container' | 'first' | RefObject", default: "'container'", desc: 'Where focus goes on open; focus trap; focus returns on close.' },
       { name: 'disableBodyPadding', type: 'boolean', default: 'false', desc: 'Remove the default body padding (20px 24px) for custom layouts.' },
       { name: 'bodyStyle', type: 'CSSProperties', desc: 'Inline styles for the scrollable body.' },
       { name: 'bodyClassName', type: 'string', desc: 'Class for the scrollable body.' },
-      { name: 'zIndex', type: 'number', desc: 'Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998).' },
+      { name: 'zIndex', type: 'number', desc: 'Override overlay z-index (default reads --sm-ui-z-overlay, fallback 99998, and rises above the parent overlay).' },
     ],
     usage: `<Drawer open={open} onClose={() => setOpen(false)} title="Details">
   <p>Drawer content</p>
@@ -741,7 +866,11 @@ const components = [
 // Custom layout with no body padding (e.g. nav)
 <Drawer open={open} onClose={close} disableBodyPadding>
   <nav>...</nav>
-</Drawer>`,
+</Drawer>
+
+// Floating panel
+<Drawer open={open} onClose={close} variant="floating" width={360}>...</Drawer>`,
+    notes: ['A ConfirmDialog or Modal opened from a Drawer renders above it without a zIndex prop'],
   },
   {
     id: 'breadcrumb',
@@ -749,14 +878,18 @@ const components = [
     category: 'Navigation',
     description: 'Breadcrumb navigation showing page hierarchy.',
     props: [
-      { name: 'items', type: '{ label: string; href?: string }[]', required: true, desc: 'Navigation items.' },
+      { name: 'items', type: '{ label: string; href?: string; onClick?; icon? }[]', required: true, desc: 'Navigation items. Items without href render as a <button> (no href="#").' },
       { name: 'separator', type: 'ReactNode', default: "'/'", desc: 'Separator between items.' },
+      { name: 'linkComponent', type: 'ElementType', default: "'a'", desc: 'Component used for items with href (Inertia / react-router Link). Receives href, onClick, style, children.' },
     ],
     usage: `<Breadcrumb items={[
   { label: 'Home', href: '/' },
   { label: 'Projects', href: '/projects' },
   { label: 'Current' },
-]} />`,
+]} />
+
+// Client-side router
+<Breadcrumb linkComponent={Link} items={items} />`,
   },
   {
     id: 'pagination',
@@ -797,11 +930,15 @@ const components = [
     id: 'dropdownmenu',
     name: 'DropdownMenu',
     category: 'Navigation',
-    description: 'Dropdown action menu with keyboard navigation.',
+    description: 'Dropdown action menu with keyboard navigation, top/bottom positions, auto-flip and optional controlled state.',
     props: [
-      { name: 'trigger', type: 'ReactNode', required: true, desc: 'Trigger element.' },
-      { name: 'items', type: 'DropdownMenuItem[]', required: true, desc: 'Menu items: { label (string | ReactNode), icon?, onClick?, disabled?, danger?, divider?, category?, shortcut?, keepOpenOnClick?, subItems? }.' },
-      { name: 'position', type: "'bottom-left' | 'bottom-right'", default: "'bottom-left'", desc: 'Menu position.' },
+      { name: 'trigger', type: 'ReactNode', required: true, desc: 'Trigger element. Its own onClick (even with stopPropagation) does not block opening.' },
+      { name: 'items', type: 'DropdownMenuItem[]', required: true, desc: 'Menu items: { label (string | ReactNode), icon?, suffix?, shortcut? (ReactNode), onClick?, disabled?, danger?, divider?, category?, keepOpenOnClick?, subItems?, unstyled? }.' },
+      { name: 'position', type: "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'", default: "'bottom-left'", desc: 'bottom-* opens below, top-* above; -left / -right = edge alignment.' },
+      { name: 'autoFlip', type: 'boolean', default: 'true', desc: 'Flip to the other side when there is no room.' },
+      { name: 'open', type: 'boolean', desc: 'Controlled open state.' },
+      { name: 'defaultOpen', type: 'boolean', default: 'false', desc: 'Initial state for uncontrolled usage.' },
+      { name: 'onOpenChange', type: '(open: boolean) => void', desc: 'Called on open/close requests.' },
       { name: 'triggerOnRightClick', type: 'boolean', default: 'false', desc: 'Open on right-click instead of left.' },
     ],
     usage: `<DropdownMenu
@@ -815,13 +952,17 @@ const components = [
   ]}
 />
 
-// ReactNode label without onClick — passive custom content (no padding, no hover, no close)
-// ReactNode label with onClick — clickable custom item (no padding, has hover, closes)`,
+// Badge next to a label, menu above a bottom tab bar
+<DropdownMenu position="top-right" trigger={<Avatar initials="JN" />} items={[
+  { label: 'Changelog', suffix: <Badge label="3" size="sm" variant="danger" />, onClick: openChangelog },
+  { unstyled: true, label: <UserCard /> },
+]} />`,
     notes: [
-      'label accepts ReactNode for custom content',
-      'ReactNode label without onClick: no padding, no hover, no close on click',
-      'ReactNode label with onClick: no padding, has hover, closes on click',
+      'label accepts ReactNode; it gets the same padding as text so it stays in the vertical grid',
+      'unstyled: true renders the label raw (no padding, hover or close) for fully custom rows',
+      'suffix renders on the right of the label (badge dot, count); shortcut is a ReactNode too',
       'category: string renders an uppercase section header to group items',
+      'Escape closes only the menu when it is the topmost overlay',
     ],
   },
   {
@@ -830,7 +971,7 @@ const components = [
     category: 'Navigation',
     description: 'Styled anchor link with icon support.',
     props: [
-      { name: 'variant', type: "'default' | 'danger'", default: "'default'", desc: 'Color variant.' },
+      { name: 'variant', type: "'default' | 'danger' | 'primary' | 'muted'", default: "'default'", desc: 'Color variant. primary = brand orange, muted = grey.' },
       { name: 'icon', type: 'ReactNode', desc: 'Icon.' },
       { name: 'iconPosition', type: "'left' | 'right'", default: "'left'", desc: 'Icon position.' },
       { name: 'href', type: 'string', desc: 'URL.' },
@@ -864,7 +1005,7 @@ const filtered = items.filter(i => i.label.toLowerCase().includes(query.toLowerC
   results={filtered}
   loading={isSearching}
 />`,
-    notes: ['Consumer handles all filtering logic', 'Results grouped by category automatically', 'Keyboard: arrows navigate, enter selects, escape closes', 'loading=true shows skeleton rows while fetching results'],
+    notes: ['Consumer handles all filtering logic', 'Results grouped by category automatically', 'First result is highlighted on open and whenever results change, so Enter selects it without pressing ArrowDown', 'Root has role="dialog" + aria-modal, the input role="combobox", the list role="listbox"', 'Keyboard: arrows navigate, enter selects, escape closes (only the Spotlight, not an overlay below it)', 'loading=true shows skeleton rows while fetching results'],
   },
   // ── Feedback ──────────────────────────────────────────────────────────
   {
@@ -873,7 +1014,7 @@ const filtered = items.filter(i => i.label.toLowerCase().includes(query.toLowerC
     category: 'Feedback',
     description: 'Toast notifications with auto-dismiss and stack animation. Requires ToasterProvider.',
     props: [
-      { name: 'variant', type: "'info' | 'success' | 'error'", default: "'info'", desc: 'Notification type.' },
+      { name: 'variant', type: "'info' | 'success' | 'warning' | 'error'", default: "'info'", desc: 'Notification type. warning = between success and error (saved but not deployed).' },
       { name: 'title', type: 'string', required: true, desc: 'Notification title.' },
       { name: 'content', type: 'string', desc: 'Optional description.' },
       { name: 'icon', type: 'ReactNode', desc: 'Custom icon.' },
@@ -891,7 +1032,7 @@ toast({ variant: 'success', title: 'Saved!', content: 'Changes saved.' });
 // Manual dismiss
 const id = toast({ title: 'Loading...', duration: 0 });
 dismiss(id);`,
-    notes: ['ToasterProvider must wrap the app', 'toast() returns an ID for manual dismiss', 'duration prop on ToasterProvider sets global default'],
+    notes: ['ToasterProvider must wrap the app', 'toast() returns an ID for manual dismiss', 'duration prop on ToasterProvider sets global default', 'Toasts sit in their own layer (--sm-ui-z-toast, default 100050) above all kit overlays'],
   },
   {
     id: 'alert',
@@ -1156,39 +1297,47 @@ dismiss(id);`,
     id: 'numberinput',
     name: 'NumberInput',
     category: 'Forms',
-    description: 'Numeric input with +/- buttons, min/max clamping, step, prefix/suffix. Compact variant with stacked chevrons.',
+    description: 'Numeric input with +/- buttons, min/max clamping on blur, step, prefix/suffix, helper text and an optional empty (null) state. Compact variant with stacked chevrons, inline variant for cell editing.',
     props: [
-      { name: 'value', type: 'number', required: true, desc: 'Current value.' },
-      { name: 'onChange', type: '(value: number) => void', required: true, desc: 'Change callback.' },
-      { name: 'variant', type: "'default' | 'compact'", default: "'default'", desc: 'Default: side buttons. Compact: stacked chevrons on right.' },
-      { name: 'min', type: 'number', desc: 'Minimum value.' },
+      { name: 'value', type: 'number (number | null with allowEmpty)', required: true, desc: 'Current value.' },
+      { name: 'onChange', type: '(value: number) => void', required: true, desc: 'Change callback. With allowEmpty the type is (value: number | null) => void.' },
+      { name: 'allowEmpty', type: 'boolean', default: 'false', desc: 'Allow an empty field: clearing calls onChange(null) and blur does not replace an empty field with min.' },
+      { name: 'variant', type: "'default' | 'compact' | 'inline'", default: "'default'", desc: 'default: side buttons. compact: stacked chevrons. inline: no buttons, no border at rest (cell editing), arrow keys still step.' },
+      { name: 'min', type: 'number', desc: 'Minimum value. Out-of-range input is clamped on blur, not while typing.' },
       { name: 'max', type: 'number', desc: 'Maximum value.' },
-      { name: 'step', type: 'number', default: '1', desc: 'Increment/decrement step.' },
+      { name: 'step', type: 'number', default: '1', desc: 'Increment/decrement step (buttons and ArrowUp/ArrowDown).' },
       { name: 'label', type: 'string', desc: 'Label text.' },
+      { name: 'required', type: 'boolean', desc: 'Required asterisk on the label.' },
+      { name: 'placeholder', type: 'string', desc: 'Placeholder of the empty field.' },
+      { name: 'helperText', type: 'string', desc: 'Helper text below the field (parity with Input).' },
       { name: 'prefix', type: 'string', desc: 'Text before value (e.g. "$").' },
       { name: 'suffix', type: 'string', desc: 'Text after value (e.g. "kg").' },
       { name: 'error', type: 'boolean | string', desc: 'Error state.' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable input.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
       { name: 'fullWidth', type: 'boolean', default: 'false', desc: 'Stretch to full container width (parity with Input/Button).' },
+      { name: 'onCommit', type: '(value: number | null) => void', desc: 'Called on blur and Enter only when the value changed since focus.' },
+      { name: 'id / name', type: 'string', desc: 'Native input attributes.' },
     ],
     usage: `<NumberInput value={qty} onChange={setQty} min={0} max={100} label="Množství" />
 <NumberInput variant="compact" value={count} onChange={setCount} suffix="ks" />
-<NumberInput value={qty} onChange={setQty} fullWidth />`,
-    notes: ['Hold +/- button for continuous increment', 'Value is clamped to min/max on change'],
+<NumberInput value={qty} onChange={setQty} fullWidth />
+<NumberInput value={port} onChange={setPort} allowEmpty min={1} max={65535} helperText="Container port" />`,
+    notes: ['Hold +/- button for continuous increment', 'While typing only in-range values propagate; the value is clamped when the field loses focus', 'Without allowEmpty an empty field falls back to the last valid value on blur'],
   },
   {
     id: 'combobox',
     name: 'Combobox',
     category: 'Forms',
-    description: 'Input with autocomplete dropdown. Type to filter, select from options or enter custom values.',
+    description: 'Input with autocomplete dropdown. Type to filter, select from options or enter custom values. Client-side filter can be disabled for server-side search.',
     props: [
-      { name: 'options', type: '{ value: string; label?: string }[]', required: true, desc: 'Available options.' },
-      { name: 'value', type: 'string | string[]', required: true, desc: 'Current value. string[] when multiple.' },
-      { name: 'onChange', type: '(value: any) => void', required: true, desc: 'Change callback. Returns string[] when multiple.' },
+      { name: 'options', type: 'ComboboxOption<V>[]', required: true, desc: '{ value: V; label?: string; ...any extra fields } for renderOption / filterOption. V = string | number, inferred from options.' },
+      { name: 'value', type: 'V | null (multiple: V[])', required: true, desc: 'Current value.' },
+      { name: 'onChange', type: '(value: V) => void', required: true, desc: 'Change callback. With clearable: (value: V | null); with multiple: (value: V[]).' },
       { name: 'multiple', type: 'boolean', default: 'false', desc: 'Allow selecting multiple options (renders tags).' },
-      { name: 'clearable', type: 'boolean', default: 'false', desc: 'Show clear button to reset selection.' },
-      { name: 'onInputChange', type: '(input: string) => void', desc: 'Callback for input text changes (for async filtering).' },
+      { name: 'clearable', type: 'boolean', default: 'false', desc: 'Show clear button to reset selection (onChange receives null / []).' },
+      { name: 'onInputChange', type: '(input: string) => void', desc: 'Called on every input text change, both from the user and when the kit resets the text itself (blur, select). Use for server-side search.' },
+      { name: 'filterOption', type: 'boolean | (input, option) => boolean', default: 'true', desc: 'Client-side filter. false = none (server-side search shows exactly the given options); function = custom. Applied only after the user typed since opening; the pre-filled label of the selected option is not a filter.' },
       { name: 'onCreate', type: '(value: string) => void', desc: 'Called when Enter pressed with custom value (allowCustom only).' },
       { name: 'renderOption', type: '(option, highlighted) => ReactNode', desc: 'Custom option rendering.' },
       { name: 'notFoundContent', type: 'ReactNode', desc: 'Custom "no results" content.' },
@@ -1204,8 +1353,9 @@ dismiss(id);`,
       { name: 'label', type: 'string', desc: 'Label text.' },
       { name: 'error', type: 'boolean | string', desc: 'Error state.' },
       { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable input.' },
-      { name: 'loading', type: 'boolean', default: 'false', desc: 'Show loading spinner.' },
+      { name: 'loading', type: 'boolean', default: 'false', desc: 'Show loading spinner instead of the search icon. The input stays editable (use disabled to lock it).' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", desc: 'Size preset.' },
+      { name: 'id', type: 'string', desc: 'id of the native input. Auto-generated.' },
     ],
     usage: `<Combobox
   options={countries}
@@ -1223,7 +1373,19 @@ dismiss(id);`,
   value={selectedCountries}
   onChange={setSelectedCountries}
   placeholder="Vyberte země..."
+/>
+
+// Server-side search: no client filter, results may match fields other than label
+<Combobox
+  options={results}           // { value, label, name, client } - extra fields allowed
+  value={op}
+  onChange={setOp}
+  onInputChange={searchOnServer}
+  filterOption={false}
+  loading={loading}
+  renderOption={(o) => <>{o.value} - {o.name}</>}
 />`,
+    notes: ['Opening the dropdown shows all options even when a value is pre-selected (filter resets on open)', 'Escape closes only the dropdown when it is inside a Modal / Popover'],
   },
   {
     id: 'colorpicker',
@@ -1292,9 +1454,11 @@ dismiss(id);`,
       { name: 'initialDate', type: 'Date', desc: 'Initial navigation date.' },
       { name: 'minDate', type: 'Date', desc: 'Minimum selectable date.' },
       { name: 'maxDate', type: 'Date', desc: 'Maximum selectable date.' },
+      { name: 'size', type: "'sm' | 'md'", default: "'md'", desc: 'Compact calendar size: sm = 28px cells (popovers, narrow columns), md = 36px.' },
     ],
     usage: `// Compact
 <Calendar value={date} onChange={setDate} events={events} />
+<Calendar size="sm" value={date} onChange={setDate} />
 
 // Full-size with event bars
 <Calendar fullSize events={events} onEventClick={(ev) => console.log(ev)} />`,
@@ -1309,16 +1473,23 @@ dismiss(id);`,
     id: 'timeline',
     name: 'Timeline',
     category: 'Data Display',
-    description: 'Vertical or horizontal timeline with dots/icons and connecting line.',
+    description: 'Vertical or horizontal timeline with dots/icons and connecting line. Items accept ReactNode titles, a meta slot, custom content and section headings.',
     props: [
-      { name: 'items', type: 'TimelineItem[]', required: true, desc: 'Items: { title, description?, date?, icon?, color? }.' },
+      { name: 'items', type: 'TimelineItem[]', required: true, desc: 'Items: { title: ReactNode, description?: ReactNode, date?, icon?, color?, meta?, content?, variant?: "dot" | "section" }.' },
       { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'", desc: 'Timeline orientation.' },
     ],
     usage: `<Timeline items={[
   { title: 'Created', date: '10:00', description: 'Order placed.' },
   { title: 'Shipped', date: '14:30', color: '#00A205' },
   { title: 'Delivered', date: '18:45' },
+]} />
+
+// Process with sections, badges and content
+<Timeline items={[
+  { variant: 'section', title: 'Phase 1', meta: <Badge label="3 steps" size="sm" variant="neutral" /> },
+  { title: <>Analysis <Badge label="Always" size="sm" variant="success" /></>, content: <Button size="sm">Open</Button> },
 ]} />`,
+    notes: ['meta renders right of the title, content below the description (vertical orientation)', 'variant section = group heading without a dot'],
   },
   {
     id: 'datalist',
@@ -1372,6 +1543,7 @@ dismiss(id);`,
       { name: 'stickyHeader', type: 'boolean', default: 'false', desc: 'Sticky table header.' },
       { name: 'rowKey', type: 'string', default: "'id'", desc: 'Key for row identification.' },
       { name: 'onRowClick', type: '(row: any) => void', desc: 'Row click callback.' },
+      { name: 'bordered', type: 'boolean', default: 'true', desc: 'Border, radius and background. false = flush grid for use inside Card.' },
     ],
     usage: `<DataGrid
   columns={[
@@ -1442,43 +1614,55 @@ dismiss(id);`,
     id: 'appsidebar',
     name: 'AppSidebar',
     category: 'Navigation',
-    description: 'Collapsible application sidebar with glass effect. No built-in toggle — consumer provides their own.',
+    description: 'Collapsible application sidebar with glass effect, edge or floating variant, optional built-in collapse toggle and header/footer slots.',
     props: [
       { name: 'children', type: 'ReactNode', required: true, desc: 'Sidebar content (nav items).' },
       { name: 'collapsed', type: 'boolean', default: 'false', desc: 'Collapsed state.' },
       { name: 'onCollapse', type: '(collapsed: boolean) => void', desc: 'Collapse change callback.' },
       { name: 'width', type: 'number', default: '260', desc: 'Expanded width in px.' },
       { name: 'collapsedWidth', type: 'number', default: '64', desc: 'Collapsed width in px.' },
+      { name: 'variant', type: "'edge' | 'floating'", default: "'edge'", desc: 'edge = attached to the layout edge; floating = card with offset, radius and shadow.' },
+      { name: 'floatingOffset', type: 'number', default: '16', desc: 'Offset of the floating panel in px.' },
+      { name: 'collapsible', type: 'boolean', default: 'false', desc: 'Built-in collapse/expand button in the footer (calls onCollapse).' },
+      { name: 'collapseLabel', type: '{ collapse: string; expand: string }', desc: 'Labels of the built-in button.' },
+      { name: 'header', type: 'ReactNode', desc: 'Non-scrolling header above the navigation (logo).' },
+      { name: 'footer', type: 'ReactNode', desc: 'Non-scrolling footer below the navigation (profile).' },
     ],
-    usage: `<AppSidebar collapsed={collapsed} onCollapse={setCollapsed}>
-  <nav>...</nav>
+    usage: `<AppSidebar collapsed={collapsed} onCollapse={setCollapsed} variant="floating" collapsible header={<Logo />}>
+  <SidebarItem label="Dashboard" icon={<HouseIcon />} collapsed={collapsed} />
 </AppSidebar>`,
-    notes: ['No built-in collapse button — add your own', 'Icons center horizontally when collapsed'],
+    notes: ['Without collapsible add your own toggle', 'Icons center horizontally when collapsed'],
   },
   {
     id: 'sidebaritem',
     name: 'SidebarItem',
     category: 'Navigation',
-    description: 'Navigation item for AppSidebar with icon, hover effect, active state, and collapsible children.',
+    description: 'Navigation item for AppSidebar with icon, hover effect, active state, collapsible children, link rendering and a collapsed flyout.',
     props: [
-      { name: 'label', type: 'string', required: true, desc: 'Item text label.' },
+      { name: 'label', type: 'string', required: true, desc: 'Item text label. In collapsed mode it is the aria-label and tooltip.' },
       { name: 'icon', type: 'ReactNode', desc: 'Icon before text.' },
-      { name: 'active', type: 'boolean', default: 'false', desc: 'Active (selected) state.' },
+      { name: 'active', type: 'boolean', default: 'false', desc: 'Active (selected) state (aria-current="page").' },
+      { name: 'href', type: 'string', desc: 'Render as <a href> (middle-click, copy address).' },
+      { name: 'as', type: 'ElementType', default: "'a'", desc: 'Component used with href (Inertia / react-router Link).' },
+      { name: 'size', type: "'sm' | 'md'", default: "'sm'", desc: 'sm = 13px font, md = 14px font and larger padding.' },
       { name: 'defaultExpanded', type: 'boolean', default: 'false', desc: 'Default expanded state (uncontrolled).' },
       { name: 'expanded', type: 'boolean', desc: 'Controlled expanded state.' },
       { name: 'onExpandedChange', type: '(expanded: boolean) => void', desc: 'Expand change callback.' },
       { name: 'onClick', type: '() => void', desc: 'Click callback.' },
       { name: 'children', type: 'ReactNode', desc: 'Nested SidebarItem components. Enables collapsible mode.' },
-      { name: 'collapsed', type: 'boolean', default: 'false', desc: 'Collapsed sidebar mode (icon only).' },
-      { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable interaction.' },
+      { name: 'collapsed', type: 'boolean', default: 'false', desc: 'Collapsed sidebar mode: icon only, aria-label, tooltip on the right; groups open a flyout with their children on click.' },
+      { name: 'collapsedTooltip', type: 'boolean', default: 'true', desc: 'Show the label tooltip in collapsed mode.' },
+      { name: 'disabled', type: 'boolean', default: 'false', desc: 'Disable interaction (muted text and icon).' },
+      { name: 'ref / ...rest', type: 'Ref<HTMLElement> / HTMLAttributes', desc: 'Forwards ref; data-* and aria-* attributes pass through.' },
     ],
     usage: `<SidebarItem label="Dashboard" icon={<HouseIcon size={18} />} active onClick={...} />
+<SidebarItem label="Projects" icon={<FolderIcon size={18} />} href="/projects" as={Link} />
 
 <SidebarItem label="Settings" icon={<GearIcon size={18} />} defaultExpanded>
   <SidebarItem label="General" onClick={...} />
   <SidebarItem label="Security" onClick={...} />
 </SidebarItem>`,
-    notes: ['Nest SidebarItem inside SidebarItem for collapsible groups', 'collapsed prop shows icon-only mode (for collapsed AppSidebar)', 'Children animate open/close with max-height transition'],
+    notes: ['Nest SidebarItem inside SidebarItem for collapsible groups', 'collapsed prop shows icon-only mode (for collapsed AppSidebar); a collapsed group opens a flyout popover with its children and closes after picking one', 'Children animate open/close with max-height transition'],
   },
   {
     id: 'navbar',
@@ -1532,9 +1716,15 @@ dismiss(id);`,
       { name: 'side', type: "'bottom' | 'right' | 'left' | 'top'", default: "'bottom'", desc: 'Slide direction.' },
       { name: 'title', type: 'string', desc: 'Panel title.' },
       { name: 'showClose', type: 'boolean', default: 'true', desc: 'Show close button.' },
+      { name: 'closeOnOverlay', type: 'boolean', default: 'true', desc: 'Close on overlay click.' },
+      { name: 'closeOnEscape', type: 'boolean', default: 'true', desc: 'Close on Escape (only when topmost).' },
+      { name: 'initialFocus', type: "'container' | 'first' | RefObject", default: "'container'", desc: 'Focus target on open; focus trap; focus returns on close.' },
+      { name: 'disableBodyPadding', type: 'boolean', default: 'false', desc: 'Remove the default body padding (20px 24px).' },
+      { name: 'bodyStyle / bodyClassName', type: 'CSSProperties / string', desc: 'Applied to the scrollable body.' },
+      { name: 'zIndex', type: 'number', desc: 'Override overlay z-index for one instance.' },
     ],
     usage: `<Sheet open={open} onClose={() => setOpen(false)} side="bottom" title="Filters">
-  <FilterForm />
+  <Select options={clients} value={client} onChange={setClient} />  {/* dropdown renders above the sheet */}
 </Sheet>`,
   },
   {
@@ -1566,11 +1756,15 @@ dismiss(id);`,
       { name: 'onConfirm', type: '() => void', required: true, desc: 'Confirm callback.' },
       { name: 'onCancel', type: '() => void', required: true, desc: 'Cancel callback.' },
       { name: 'title', type: 'string', required: true, desc: 'Dialog title.' },
-      { name: 'description', type: 'string', desc: 'Description text.' },
+      { name: 'description', type: 'ReactNode', desc: 'Description: text or node (list of affected items, emphasis).' },
+      { name: 'content', type: 'ReactNode | ({ confirm, cancel, setConfirmDisabled }) => ReactNode', desc: 'Custom content below the description, e.g. a type-to-confirm input that enables the confirm button.' },
+      { name: 'confirmDisabled', type: 'boolean', default: 'false', desc: 'Disable the confirm button.' },
       { name: 'confirmLabel', type: 'string', default: "'Potvrdit'", desc: 'Confirm button text.' },
       { name: 'cancelLabel', type: 'string', default: "'Zrušit'", desc: 'Cancel button text.' },
       { name: 'variant', type: "'default' | 'danger'", default: "'default'", desc: 'Danger variant: red confirm button.' },
       { name: 'loading', type: 'boolean', default: 'false', desc: 'Loading state on confirm button.' },
+      { name: 'zIndex', type: 'number', desc: 'Override z-index; by default it renders above the overlay it was opened from (Drawer, Modal).' },
+      { name: 'closeOnOverlay / closeOnEscape / dismissable', type: 'boolean', default: 'true', desc: 'Parity with Modal.' },
     ],
     usage: `<ConfirmDialog
   open={open}
@@ -1580,7 +1774,22 @@ dismiss(id);`,
   description="Tato akce je nevratná."
   variant="danger"
   confirmLabel="Smazat"
+/>
+
+// Type-to-confirm
+<ConfirmDialog
+  open={open}
+  title="Smazat projekt?"
+  variant="danger"
+  confirmDisabled
+  description={<>Pro potvrzení napište <strong>{slug}</strong>.</>}
+  content={({ setConfirmDisabled }) => (
+    <Input placeholder={slug} onChange={(e) => setConfirmDisabled(e.target.value !== slug)} />
+  )}
+  onConfirm={deleteProject}
+  onCancel={close}
 />`,
+    notes: ['Opened from a Drawer it is visible above the drawer without any zIndex prop', 'ConfirmOptions of useConfirm() accept the same description / content / confirmDisabled / dismissable'],
   },
   {
     id: 'copybutton',
@@ -1603,6 +1812,47 @@ dismiss(id);`,
 
 const hooks = [
   {
+    id: 'useoverlaystate',
+    name: 'useOverlayState',
+    description: 'State of the shared overlay stack (Modal, Drawer, Sheet, Popover, dropdowns...). Use it to pause global keyboard shortcuts while a kit overlay is open.',
+    returns: '{ open: boolean; count: number; topKind: "modal" | "popover" | null }',
+    usage: `import { useOverlayState } from '${PKG}';
+
+const { open } = useOverlayState();
+useEffect(() => {
+  if (open) return; // a kit overlay is open, leave shortcuts alone
+  const handler = (e: KeyboardEvent) => { if (e.key === 'n') createTask(); };
+  document.addEventListener('keydown', handler);
+  return () => document.removeEventListener('keydown', handler);
+}, [open]);`,
+    notes: ['Replaces document.querySelector("[role=dialog]") checks', 'Updates synchronously when overlays open or close'],
+  },
+  {
+    id: 'useoverlay',
+    name: 'useOverlay',
+    description: 'Registers a custom app layer (tour over a modal, lightbox, editor menu) in the kit overlay stack, so Escape closes only the topmost layer, parent outside-click ignores clicks into it and it gets a z-index above its parent.',
+    returns: '{ id, zIndex, contextValue, contains(target) }',
+    usage: `import { useOverlay, OverlayContext } from '${PKG}';
+
+function TourOverlay({ open, onClose, children }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { zIndex, contextValue } = useOverlay({
+    open,
+    kind: 'modal',            // 'modal' | 'popover' - picks the z-index base
+    onEscape: onClose,        // called only when this layer is topmost
+    getNodes: () => [ref.current],
+  });
+  if (!open) return null;
+  return createPortal(
+    <OverlayContext.Provider value={contextValue}>
+      <div ref={ref} style={{ position: 'fixed', inset: 0, zIndex }}>{children}</div>
+    </OverlayContext.Provider>,
+    document.body,
+  );
+}`,
+    notes: ['Wrap the layer content in OverlayContext.Provider so overlays rendered inside know their parent', 'Pass an empty onEscape to swallow Escape without closing', 'Z-index bases: --sm-ui-z-overlay 99998, --sm-ui-z-popover 99999, --sm-ui-z-toast 100050; constants exported as Z_INDEX, live values via getZIndexBase(kind)'],
+  },
+  {
     id: 'usetheme',
     name: 'useTheme',
     description: 'Hook to detect current theme. Returns "light" or "dark". Reacts to changes automatically.',
@@ -1621,6 +1871,8 @@ const t = tokens[useTheme()];`,
       'Reads data-theme attribute from <html> or <body>',
       'Falls back to prefers-color-scheme media query',
       'Default: "light"',
+      'Correct on the first render (no light-mode flash when data-theme is set before mount)',
+      'Works without matchMedia (jsdom, SSR) - no polyfill needed in tests',
       'Uses MutationObserver + matchMedia listener for reactivity',
     ],
   },
@@ -1640,7 +1892,7 @@ const t = tokens[useTheme()];`,
 const confirm = useConfirm();
 const ok = await confirm({ title: 'Smazat položku?', description: 'Tato akce je nevratná.', variant: 'danger', confirmLabel: 'Smazat' });
 if (ok) await deleteItem();`,
-    notes: ['Must be called inside <ConfirmProvider>', 'Resolves true on confirm, false on cancel/overlay/ESC', 'ConfirmOptions: { title, description?, confirmLabel?, cancelLabel?, variant? }', 'Declarative <ConfirmDialog> remains available for controlled usage'],
+    notes: ['Must be called inside <ConfirmProvider>', 'Resolves true on confirm, false on cancel/overlay/ESC', 'ConfirmOptions: { title, description?: ReactNode, content?, confirmDisabled?, confirmLabel?, cancelLabel?, variant?, dismissable? }', 'Declarative <ConfirmDialog> remains available for controlled usage'],
   },
   {
     id: 'usetoast',
@@ -1726,6 +1978,8 @@ all += `Package: \`${PKG}\`\n\n`;
 all += `Peer dependencies: \`react >= 18\`, \`react-dom >= 18\`, \`@phosphor-icons/react >= 2.1.0\`\n\n`;
 all += `Theme: Set \`data-theme="dark"\` or \`data-theme="light"\` on \`<body>\`. Use \`useTheme()\` hook to read.\n\n`;
 all += `Icons: Use \`@phosphor-icons/react\` with Icon suffix (e.g. \`PlusIcon\`, \`XIcon\`).\n\n`;
+all += `Overlays: all overlays share one stack. Nested overlays (Select in Modal, ConfirmDialog in Drawer) render above their parent, Escape closes only the topmost, parent outside-click ignores nested portals. Z-index CSS vars: \`--sm-ui-z-overlay\` 99998, \`--sm-ui-z-popover\` 99999, \`--sm-ui-z-toast\` 100050.\n\n`;
+all += `Tokens: \`import { tokens, Z_INDEX, getZIndexBase } from '${PKG}'\` exposes colors, theme colors, glass, shadows, radius, fonts, fieldLabel typography and the z-index scale.\n\n`;
 all += `---\n\n`;
 
 const categories = [...new Set(components.map(c => c.category))];

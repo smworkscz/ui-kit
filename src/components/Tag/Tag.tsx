@@ -43,17 +43,26 @@ export interface TagProps {
   className?: string;
 }
 
-export type BadgeVariant = 'default' | 'success' | 'info' | 'warning' | 'danger';
+export type BadgeVariant = 'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger';
+export type BadgeSize = 'sm' | 'md';
 
-export interface BadgeProps {
+/** Barva s protějškem pro tmavý režim. */
+export interface ThemedColor {
+  light: string;
+  dark: string;
+}
+
+export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'color' | 'style' | 'className'> {
   /**
    * Text zobrazený uvnitř badge.
-   * Automaticky převeden na velká písmena dle SM-UI design systému.
+   * Ve výchozím stavu převeden na velká písmena dle SM-UI design systému (viz `uppercase`).
    */
   label: string;
   /**
    * Sémantická barevná varianta.
-   * - `'default'` — oranžová (brand), výchozí
+   * - `'brand'` — oranžová (brand); pro zvýraznění, ne pro stav
+   * - `'default'` — alias pro `'brand'` (zachováno kvůli kompatibilitě), výchozí
+   * - `'neutral'` — tlumená šedá pro tiché stavy („interní", „archiv", „brzy")
    * - `'success'` — zelená (#00A205)
    * - `'info'` — modrá
    * - `'warning'` — žlutá / amber
@@ -61,8 +70,26 @@ export interface BadgeProps {
    * @default 'default'
    */
   variant?: BadgeVariant;
-  /** Vlastní barva pozadí — přepíše `variant`. */
-  color?: string;
+  /**
+   * Vlastní barva pozadí — přepíše `variant`. Řetězec (i CSS proměnná)
+   * nebo dvojice `{ light, dark }` pro oba motivy.
+   */
+  color?: string | ThemedColor;
+  /** Vlastní barva textu (řetězec nebo `{ light, dark }`). Výchozí podle varianty. */
+  textColor?: string | ThemedColor;
+  /** Ikona vlevo před textem (Phosphor, 10–12px). */
+  icon?: React.ReactNode;
+  /** Barevná tečka před textem (barva textu badge). @default false */
+  dot?: boolean;
+  /**
+   * Velikost.
+   * - `'md'` — výchozí (10px písmo, padding 2px 16px)
+   * - `'sm'` — kompaktní do hustých tabulek (9px písmo, padding 1px 8px)
+   * @default 'md'
+   */
+  size?: BadgeSize;
+  /** Převádět text na verzálky. @default true */
+  uppercase?: boolean;
   /** Další inline styly pro kořenový element. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro kořenový element. */
@@ -203,54 +230,97 @@ export const Tag: React.FC<TagProps> = ({ label, onRemove, style, className }) =
 
 // Solid semantic pills, aligned with the kit palette (StatusBadge / design tokens).
 // `default` is unchanged from previous versions for backward compatibility.
-const BADGE_VARIANTS: Record<BadgeVariant, { bg: string; color: string }> = {
+const BADGE_VARIANTS: Record<Exclude<BadgeVariant, 'neutral'>, { bg: string; color: string }> = {
   default: { bg: 'rgba(246,84,14,0.8)', color: '#ffffff' },
+  brand: { bg: 'rgba(246,84,14,0.8)', color: '#ffffff' },
   success: { bg: '#00A205', color: '#ffffff' },
   info: { bg: '#2D7FF9', color: '#ffffff' },
   warning: { bg: '#F5A623', color: '#1a1a1a' },
   danger: { bg: '#EF3838', color: '#ffffff' },
 };
 
+const NEUTRAL_VARIANT = {
+  dark: { bg: 'rgba(255,255,255,0.12)', color: '#eaeaea' },
+  light: { bg: 'rgba(0,0,0,0.08)', color: '#333333' },
+} as const;
+
+const BADGE_SIZES: Record<BadgeSize, { padding: string; fontSize: string; gap: string; dot: number }> = {
+  md: { padding: '2px 16px', fontSize: '10px', gap: '6px', dot: 6 },
+  sm: { padding: '1px 8px', fontSize: '9px', gap: '4px', dot: 5 },
+};
+
+const resolveThemed = (c: string | ThemedColor | undefined, theme: 'dark' | 'light'): string | undefined =>
+  typeof c === 'object' && c !== null ? c[theme] : c;
+
 /**
  * Malý stavový badge vykreslený jako barevná pilulka.
- * Text je automaticky převeden na velká písmena.
+ * Text je ve výchozím stavu převeden na velká písmena.
  *
- * Bez `variant` je oranžový (brand). Sémantické varianty nesou stavovou barvu.
+ * Bez `variant` je oranžový (brand, alias `default`). Pro tiché stavy použijte
+ * `variant="neutral"`; sémantické varianty nesou stavovou barvu. Stav nikdy
+ * nekódujte jen barvou — přidejte `icon` nebo `dot`.
  *
  * @example
  * ```tsx
  * <Badge label="Novinka" />
- * <Badge label="Schváleno" variant="success" />
- * <Badge label="Zamítnuto" variant="danger" />
- * <Badge label="Vlastní" color="#9C27B0" />
+ * <Badge label="Interní" variant="neutral" />
+ * <Badge label="Schváleno" variant="success" icon={<CheckIcon size={10} />} />
+ * <Badge label="Zamítnuto" variant="danger" size="sm" />
+ * <Badge label="Vlastní" color={{ light: '#DDF3E1', dark: '#1E7A2A66' }} textColor={{ light: '#1a1a1a', dark: '#ffffff' }} uppercase={false} />
  * ```
  */
-export const Badge: React.FC<BadgeProps> = ({ label, variant = 'default', color, style, className }) => {
-  const v = BADGE_VARIANTS[variant];
+export const Badge: React.FC<BadgeProps> = ({
+  label,
+  variant = 'default',
+  color,
+  textColor,
+  icon,
+  dot = false,
+  size = 'md',
+  uppercase = true,
+  style,
+  className,
+  ...rest
+}) => {
+  const theme = useTheme();
+  const v = variant === 'neutral' ? NEUTRAL_VARIANT[theme] : BADGE_VARIANTS[variant];
+  const sz = BADGE_SIZES[size];
+  const resolvedText = resolveThemed(textColor, theme) ?? v.color;
   return (
     <div
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '2px 16px',
-        backgroundColor: color ?? v.bg,
+        gap: sz.gap,
+        padding: sz.padding,
+        backgroundColor: resolveThemed(color, theme) ?? v.bg,
         borderRadius: '12px',
         fontFamily: "'Zalando Sans Expanded', sans-serif",
         fontWeight: 400,
-        fontSize: '10px',
-        color: v.color,
-        textTransform: 'uppercase',
+        fontSize: sz.fontSize,
+        color: resolvedText,
+        textTransform: uppercase ? 'uppercase' : 'none',
         whiteSpace: 'nowrap',
         lineHeight: 'normal',
         ...style,
       }}
       className={className}
+      {...rest}
     >
+      {dot && (
+        <span
+          aria-hidden="true"
+          style={{ width: sz.dot, height: sz.dot, borderRadius: '50%', backgroundColor: 'currentColor', flexShrink: 0 }}
+        />
+      )}
+      {icon && <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{icon}</span>}
       {label}
     </div>
   );
 };
+
+Badge.displayName = 'Badge';
 
 // ─── TagItem ──────────────────────────────────────────────────────────────────
 

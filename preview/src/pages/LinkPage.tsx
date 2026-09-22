@@ -5,7 +5,8 @@ import { PageLayout, H1, H2, Paragraph, PropsTable, VariantShowcase } from './sh
 import type { PropDef } from './shared';
 
 const propDefs: PropDef[] = [
-  { name: 'variant', type: "'default' | 'danger'", defaultValue: "'default'", description: 'Barevná varianta.' },
+  { name: 'variant', type: "'default' | 'danger' | 'primary' | 'muted'", defaultValue: "'default'", description: 'Barevná varianta: primary = brand oranžová (primární akce v textu), muted = tlumená šedá.' },
+  { name: 'showIcon', type: 'boolean', defaultValue: 'true', description: 'Podmíněně skryje ikonu bez odebrání prop.' },
   { name: 'icon', type: 'ReactNode', description: 'Ikona vedle textu.' },
   { name: 'iconPosition', type: "'left' | 'right'", defaultValue: "'left'", description: 'Pozice ikony.' },
   { name: 'href', type: 'string', description: 'URL odkazu.' },
@@ -14,11 +15,13 @@ const propDefs: PropDef[] = [
 export const LinkPage: React.FC = () => (
   <PageLayout>
     <H1>Link</H1>
-    <Paragraph large>Stylovaný odkaz s podporou ikon a danger varianty.</Paragraph>
+    <Paragraph large>Stylovaný odkaz s podporou ikon a variant default, primary, muted a danger.</Paragraph>
 
     <H2>Varianty</H2>
     <VariantShowcase label="Styly">
       <Link href="#">Výchozí odkaz</Link>
+      <Link href="#" variant="primary">Primární odkaz</Link>
+      <Link href="#" variant="muted">Tlumený odkaz</Link>
       <Link href="#" variant="danger">Nebezpečný odkaz</Link>
     </VariantShowcase>
     <VariantShowcase label="S ikonou">

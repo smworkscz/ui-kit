@@ -29,6 +29,7 @@ Date picker with calendar popup. Supports single and range mode with optional ti
 | `presets` | `Array<{ label, value }>` | — |  | Quick-select date presets shown in the calendar. |
 | `presetsLabel` | `string` | 'Rychlý výběr' |  | Header text for presets section. |
 | `disabledDates` | `(date: Date) => boolean` | — |  | Function to disable specific dates in the calendar. |
+| `placeholder` | `string` | — |  | Placeholder text (default derived from mode / showTime). |
 
 ## Usage
 
@@ -37,3 +38,8 @@ Date picker with calendar popup. Supports single and range mode with optional ti
 <DatePicker mode="range" value={[start, end]} onChange={setRange} />
 <DatePicker showTime label="Date & Time" />
 ```
+
+## Notes
+
+- Popover has a fixed width per size (does not stretch to the trigger)
+- Registered in the overlay stack: works inside Modal / Popover, Escape closes only the calendar

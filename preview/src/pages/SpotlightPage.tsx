@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Spotlight, Button } from '../../../src';
 import type { SpotlightItem } from '../../../src';
-import { PageLayout, H1, H2, Paragraph, PropsTable } from './shared';
+import { PageLayout, H1, H2, Paragraph, PropsTable, InfoBox } from './shared';
 import type { PropDef } from './shared';
 
 const demoItems: SpotlightItem[] = [
@@ -37,10 +37,17 @@ const SpotlightDemo: React.FC = () => {
 export const SpotlightPage: React.FC = () => (
   <PageLayout>
     <H1>Spotlight</H1>
-    <Paragraph large>Command palette pro rychlé vyhledávání a navigaci. Řízená komponenta — filtrování je na konzumentovi.</Paragraph>
+    <Paragraph large>Command palette pro rychlé vyhledávání a navigaci. Řízená komponenta - filtrování je na konzumentovi.</Paragraph>
 
     <H2>Ukázka</H2>
     <SpotlightDemo />
+
+    <H2>Klávesnice a přístupnost</H2>
+    <InfoBox>
+      První výsledek je zvýrazněný hned po otevření i po každé změně výsledků, takže Enter bez předchozí šipky otevře
+      první položku (jako Spotlight v macOS nebo Raycast). Kořen okna má <code>role="dialog"</code> a <code>aria-modal</code>,
+      vstup <code>role="combobox"</code>, seznam <code>role="listbox"</code>. Escape zavře jen Spotlight, ne overlay pod ním.
+    </InfoBox>
 
     <H2>Props</H2>
     <PropsTable props={propDefs} />

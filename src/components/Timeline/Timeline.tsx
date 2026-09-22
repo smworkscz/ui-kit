@@ -32,16 +32,25 @@ const tokens = {
 
 /** Položka časové osy. */
 export interface TimelineItem {
-  /** Nadpis události. */
-  title: string;
-  /** Volitelný popis události. */
-  description?: string;
+  /** Nadpis události (text nebo ReactNode, např. s Badge). */
+  title: React.ReactNode;
+  /** Volitelný popis události (text nebo ReactNode). */
+  description?: React.ReactNode;
   /** Volitelný datum / časový údaj. */
   date?: string;
   /** Vlastní ikona místo výchozí tečky. */
   icon?: React.ReactNode;
   /** Barva tečky nebo pozadí ikony. @default '#FC4F00' */
   color?: string;
+  /** Obsah vpravo od nadpisu (štítek, badge, počet). Vertikální osa. */
+  meta?: React.ReactNode;
+  /** Libovolný obsah pod popisem (tlačítka, seznam, vnořený blok). Vertikální osa. */
+  content?: React.ReactNode;
+  /**
+   * `'section'` = nadpis skupiny bez tečky (uvozuje blok položek).
+   * @default 'dot'
+   */
+  variant?: 'dot' | 'section';
 }
 
 export interface TimelineProps {
@@ -72,6 +81,12 @@ export interface TimelineProps {
  *     { title: 'Doručeno', date: '14:30', color: '#00A205' },
  *   ]}
  * />
+ *
+ * // Sekce, štítky a vlastní obsah
+ * <Timeline items={[
+ *   { variant: 'section', title: 'Fáze 1', meta: <Badge label="8 kroků" size="sm" variant="neutral" /> },
+ *   { title: <>Analýza <Badge label="Vždy" variant="success" size="sm" /></>, content: <Button size="sm">Otevřít</Button> },
+ * ]} />
  * ```
  */
 export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertical', style, className }) => {
@@ -204,7 +219,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                   </span>
                 )}
                 {item.description && (
-                  <p
+                  <div
                     style={{
                       margin: '4px 0 0',
                       fontSize: '12px',
@@ -213,7 +228,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                     }}
                   >
                     {item.description}
-                  </p>
+                  </div>
                 )}
               </div>
             </div>
@@ -238,6 +253,30 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1;
         const dotColor = item.color || t.dotBorder;
+
+        if (item.variant === 'section') {
+          return (
+            <div
+              key={idx}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: idx === 0 ? '0 0 10px' : '14px 0 10px',
+                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontSize: '10px',
+                fontWeight: 500,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                color: t.textMuted,
+              }}
+            >
+              <span>{item.title}</span>
+              {item.meta && <span style={{ display: 'flex', alignItems: 'center' }}>{item.meta}</span>}
+              <span style={{ flex: 1, height: '1px', backgroundColor: t.line }} />
+            </div>
+          );
+        }
 
         return (
           <div
@@ -308,10 +347,13 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
             </div>
 
             {/* Right column: content */}
-            <div style={{ flex: 1, minWidth: 0, paddingTop: item.icon ? '5px' : 0 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+            <div style={{ flex: 1, minWidth: 0, paddingTop: item.icon ? '5px' : 0, paddingBottom: isLast ? 0 : '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span
                   style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
                     fontFamily: "'Zalando Sans Expanded', sans-serif",
                     fontWeight: 600,
                     fontSize: '14px',
@@ -331,9 +373,14 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                     {item.date}
                   </span>
                 )}
+                {item.meta && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', flexShrink: 0 }}>
+                    {item.meta}
+                  </span>
+                )}
               </div>
               {item.description && (
-                <p
+                <div
                   style={{
                     margin: '3px 0 0',
                     fontSize: '13px',
@@ -342,7 +389,12 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                   }}
                 >
                   {item.description}
-                </p>
+                </div>
+              )}
+              {item.content && (
+                <div style={{ marginTop: '8px', fontSize: '13px', color: t.textSecondary }}>
+                  {item.content}
+                </div>
               )}
             </div>
           </div>

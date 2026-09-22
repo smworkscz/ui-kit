@@ -36,6 +36,12 @@ export interface BreadcrumbProps {
   items: BreadcrumbItem[];
   /** Oddělovací znak mezi položkami. @default '/' */
   separator?: React.ReactNode;
+  /**
+   * Komponenta pro vykreslení odkazu (položky s `href`), např. `Link` z Inertie
+   * nebo react-routeru. Dostane `href`, `onClick`, `style`, `children`.
+   * @default 'a'
+   */
+  linkComponent?: React.ElementType;
   /** Dodatečná CSS třída pro obalový element. */
   className?: string;
   /** Další inline styly pro obalový element. */
@@ -59,11 +65,15 @@ export interface BreadcrumbProps {
  *     { label: 'Detail' },
  *   ]}
  * />
+ *
+ * // Klientský router (Inertia / react-router)
+ * <Breadcrumb linkComponent={InertiaLink} items={items} />
  * ```
  */
 export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   items,
   separator = '/',
+  linkComponent: LinkComponent = 'a',
   className,
   style,
 }) => {
@@ -120,9 +130,15 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                 )}
                 {item.label}
               </span>
-            ) : (
-              <a
-                href={item.href ?? '#'}
+            ) : (() => {
+              // Položka bez href = tlačítko (žádné href="#", které skáče na začátek stránky)
+              const Tag: React.ElementType = item.href ? LinkComponent : 'button';
+              const tagProps = item.href
+                ? { href: item.href }
+                : { type: 'button' as const };
+              return (
+              <Tag
+                {...tagProps}
                 onClick={item.onClick}
                 style={{
                   display: 'inline-flex',
@@ -133,11 +149,15 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                   textDecoration: 'none',
                   cursor: 'pointer',
                   transition: 'color 0.12s ease',
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  font: 'inherit',
                 }}
-                onMouseEnter={(e) => {
+                onMouseEnter={(e: React.MouseEvent<HTMLElement>) => {
                   e.currentTarget.style.color = t.linkHover;
                 }}
-                onMouseLeave={(e) => {
+                onMouseLeave={(e: React.MouseEvent<HTMLElement>) => {
                   e.currentTarget.style.color = t.text;
                 }}
               >
@@ -147,8 +167,9 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                   </span>
                 )}
                 {item.label}
-              </a>
-            )}
+              </Tag>
+              );
+            })()}
           </React.Fragment>
         );
       })}

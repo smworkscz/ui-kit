@@ -56,6 +56,16 @@ export interface LineChartProps {
 }
 
 const DEFAULT_MARGIN = { top: 12, right: 16, bottom: 24, left: 44 };
+const Y_LABEL_FONT = 11;
+const Y_LABEL_GAP = 8;
+
+// Odhad šířky popisku osy Y (11px Zalando Sans ~ 0.6em na znak), aby se levý
+// okraj odvodil od nejširšího popisku a "200 ms" se neořízlo na "00 ms".
+const estimateTextWidth = (text: string): number => {
+  let w = 0;
+  for (const ch of text) w += /[0-9]/.test(ch) ? 6.4 : ch === ' ' ? 3 : /[.,:]/.test(ch) ? 3 : /[A-Z]/.test(ch) ? 7.6 : 6;
+  return Math.ceil(w);
+};
 
 const LineChartBase: React.FC<LineChartProps & { defaultArea: boolean }> = ({
   series,
@@ -91,7 +101,6 @@ const LineChartBase: React.FC<LineChartProps & { defaultArea: boolean }> = ({
 
   const isArea = area ?? defaultArea;
   const legendPos: LegendPosition = legend ?? (series.length > 1 ? 'top' : 'none');
-  const m = { ...DEFAULT_MARGIN, ...margin };
   const w = measuredWidth;
   const n = categories.length;
 
@@ -103,13 +112,19 @@ const LineChartBase: React.FC<LineChartProps & { defaultArea: boolean }> = ({
     if (!hasData) return <ChartEmpty height={height} text="Žádná data" />;
     if (w === 0) return <div style={{ height }} />; // wait for measurement
 
-    const plotW = Math.max(0, w - m.left - m.right);
-    const plotH = Math.max(0, height - m.top - m.bottom);
-
     const [dMin, dMax] = seriesExtent(series);
     const scale = yDomain
       ? { min: yDomain[0], max: yDomain[1], ticks: linearTicks(yDomain[0], yDomain[1], yTickCount) }
       : niceScale(dMin, dMax, yTickCount);
+
+    // Levý okraj podle nejširšího popisku osy Y (explicitní margin.left má přednost)
+    const autoLeft = showYAxis
+      ? Math.max(...scale.ticks.map((tick) => estimateTextWidth(valueFormat(tick)))) + Y_LABEL_GAP + 4
+      : 8;
+    const m = { ...DEFAULT_MARGIN, left: Math.max(DEFAULT_MARGIN.left, autoLeft), ...margin };
+
+    const plotW = Math.max(0, w - m.left - m.right);
+    const plotH = Math.max(0, height - m.top - m.bottom);
 
     const xPos = (i: number) => m.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
     const yPos = (v: number) =>
@@ -159,7 +174,7 @@ const LineChartBase: React.FC<LineChartProps & { defaultArea: boolean }> = ({
               <g key={tick}>
                 {showGrid && <line x1={m.left} y1={y} x2={m.left + plotW} y2={y} stroke={t.gridLine} strokeWidth={1} />}
                 {showYAxis && (
-                  <text x={m.left - 8} y={y} textAnchor="end" dominantBaseline="middle" fontFamily={FONT} fontSize={11} fill={t.axisText}>
+                  <text x={m.left - Y_LABEL_GAP} y={y} textAnchor="end" dominantBaseline="middle" fontFamily={FONT} fontSize={Y_LABEL_FONT} fill={t.axisText}>
                     {valueFormat(tick)}
                   </text>
                 )}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Minus as MinusIcon, Plus as PlusIcon, CaretUp as CaretUpIcon, CaretDown as CaretDownIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -18,6 +19,7 @@ const tokens = {
     buttonBg: 'rgba(255,255,255,0.06)',
     buttonHoverBg: 'rgba(255,255,255,0.12)',
     buttonText: '#ffffff',
+    inlineHoverBorder: 'rgba(255,255,255,0.15)',
   },
   light: {
     background: 'rgba(255,255,255,0.85)',
@@ -32,6 +34,7 @@ const tokens = {
     buttonBg: 'rgba(0,0,0,0.04)',
     buttonHoverBg: 'rgba(0,0,0,0.08)',
     buttonText: '#1a1a1a',
+    inlineHoverBorder: 'rgba(0,0,0,0.12)',
   },
 } as const;
 
@@ -46,13 +49,9 @@ const sizeConfig = {
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type NumberInputSize = 'sm' | 'md' | 'lg';
-export type NumberInputVariant = 'default' | 'compact';
+export type NumberInputVariant = 'default' | 'compact' | 'inline';
 
-export interface NumberInputProps {
-  /** Aktuální numerická hodnota. */
-  value: number;
-  /** Callback volaný při změně hodnoty. */
-  onChange: (value: number) => void;
+interface NumberInputBaseProps {
   /** Minimální povolená hodnota. */
   min?: number;
   /** Maximální povolená hodnota. */
@@ -61,8 +60,14 @@ export interface NumberInputProps {
   step?: number;
   /** Popisek zobrazený nad polem. Stylizován velkými písmeny dle SM-UI design systému. */
   label?: string;
+  /** Označí pole jako povinné (hvězdička u popisku). */
+  required?: boolean;
+  /** Zástupný text zobrazený při prázdném poli. */
+  placeholder?: string;
   /** Při `true` se pole zobrazí jako nevalidní. Při zadání řetězce se zobrazí chybová zpráva. */
   error?: boolean | string;
+  /** Nápovědný text zobrazený pod polem. Nezobrazí se pokud je aktivní chybová zpráva. */
+  helperText?: string;
   /** Zakáže celé pole včetně tlačítek. */
   disabled?: boolean;
   /**
@@ -77,6 +82,7 @@ export interface NumberInputProps {
    * Varianta rozložení.
    * - `'default'` -- tlačítka −/+ po stranách
    * - `'compact'` -- šipky nahoru/dolů vpravo uvnitř pole
+   * - `'inline'` -- bez tlačítek, bez rámečku v klidu (editace v buňce); šipky na klávesnici fungují
    * @default 'default'
    */
   variant?: NumberInputVariant;
@@ -89,10 +95,48 @@ export interface NumberInputProps {
   prefix?: string;
   /** Text zobrazený za hodnotou (např. jednotka). */
   suffix?: string;
+  /**
+   * Voláno při potvrzení hodnoty — na blur a na Enter — jen pokud se hodnota
+   * od získání fokusu změnila.
+   */
+  onCommit?: (value: number | null) => void;
+  /** `id` nativního inputu. Automaticky generováno, pokud chybí. */
+  id?: string;
+  /** Atribut `name` nativního inputu. */
+  name?: string;
   /** Další inline styly pro obalový `<div>`. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro obalový `<div>`. */
   className?: string;
+}
+
+export interface NumberInputStrictProps extends NumberInputBaseProps {
+  /** Pole nemůže být prázdné (výchozí) — blur doplní poslední platnou hodnotu. */
+  allowEmpty?: false;
+  /** Aktuální numerická hodnota. */
+  value: number;
+  /** Callback volaný při změně hodnoty. */
+  onChange(value: number): void;
+}
+
+export interface NumberInputEmptyProps extends NumberInputBaseProps {
+  /**
+   * Povolí prázdné pole ("není nastaveno"). Vymazání pole zavolá `onChange(null)`
+   * a blur prázdné pole nenahradí hodnotou `min`.
+   */
+  allowEmpty: true;
+  /** Aktuální numerická hodnota; `null` = prázdné pole. */
+  value: number | null;
+  /** Callback volaný při změně hodnoty; `null`, když uživatel pole vymaže. */
+  onChange(value: number | null): void;
+}
+
+export type NumberInputProps = NumberInputStrictProps | NumberInputEmptyProps;
+
+interface NumberInputInternalProps extends NumberInputBaseProps {
+  allowEmpty?: boolean;
+  value: number | null;
+  onChange: (value: any) => void;
 }
 
 // ─── NumberInput ─────────────────────────────────────────────────────────────
@@ -101,30 +145,39 @@ export interface NumberInputProps {
  * Numerické vstupní pole s tlačítky +/− dle SM-UI design systému.
  *
  * Podržením tlačítka se hodnota plynule inkrementuje / dekrementuje.
- * Hodnota je automaticky omezena na rozsah `min`–`max`.
+ * Hodnota mimo rozsah `min`–`max` se ořízne při opuštění pole; během psaní se
+ * propaguje jen hodnota v rozsahu. S `allowEmpty` může být pole prázdné (`null`).
  *
  * @example
  * ```tsx
  * <NumberInput value={count} onChange={setCount} min={0} max={100} step={5} />
  * <NumberInput value={price} onChange={setPrice} prefix="$" suffix="USD" />
+ * <NumberInput value={port} onChange={setPort} allowEmpty min={1} max={65535} helperText="Port kontejneru" />
  * ```
  */
-export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
+const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalProps>(
   (
     {
       value,
       onChange,
+      allowEmpty = false,
       min,
       max,
       step = 1,
       label,
+      required,
+      placeholder,
       error,
+      helperText,
       disabled = false,
       size = 'md',
       variant = 'default',
       fullWidth = false,
       prefix,
       suffix,
+      onCommit,
+      id,
+      name,
       style,
       className,
     },
@@ -133,13 +186,24 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const theme = useTheme();
     const t = tokens[theme];
     const autoId = useId();
-    const inputId = autoId;
+    const inputId = id ?? autoId;
     const sc = sizeConfig[size];
     const [focused, setFocused] = useState(false);
+    const [hovered, setHovered] = useState(false);
     const [hoveredBtn, setHoveredBtn] = useState<'minus' | 'plus' | 'up' | 'down' | null>(null);
+    const [text, setText] = useState<string>(value == null ? '' : String(value));
+    const focusValueRef = useRef<number | null>(null);
+    const isInline = variant === 'inline';
+
+    ensurePlaceholderStyle();
 
     const hasError = Boolean(error);
     const errorMessage = typeof error === 'string' ? error : undefined;
+
+    // Text v poli sleduje hodnotu, pokud uživatel zrovna nepíše
+    useEffect(() => {
+      if (!focused) setText(value == null ? '' : String(value));
+    }, [value, focused]);
 
     // ── Clamp helper ────────────────────────────────────────────────────
 
@@ -153,15 +217,22 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       [min, max]
     );
 
+    const inRange = (v: number) => (min === undefined || v >= min) && (max === undefined || v <= max);
+
     // ── Increment / Decrement ───────────────────────────────────────────
 
+    const base = value ?? (min !== undefined ? min : 0);
     const increment = useCallback(() => {
-      onChange(clamp(value + step));
-    }, [value, step, onChange, clamp]);
+      const next = clamp((value ?? (min !== undefined ? min - step : -step)) + step);
+      onChange(next);
+      setText(String(next));
+    }, [value, step, min, onChange, clamp]);
 
     const decrement = useCallback(() => {
-      onChange(clamp(value - step));
-    }, [value, step, onChange, clamp]);
+      const next = clamp((value ?? (max !== undefined ? max + step : step)) - step);
+      onChange(next);
+      setText(String(next));
+    }, [value, step, max, onChange, clamp]);
 
     // ── Hold to repeat ──────────────────────────────────────────────────
 
@@ -198,36 +269,88 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
-      if (raw === '' || raw === '-') return;
-      const parsed = parseFloat(raw);
-      if (!isNaN(parsed)) {
-        onChange(clamp(parsed));
+      setText(raw);
+      if (raw === '' || raw === '-') {
+        if (allowEmpty && raw === '') onChange(null);
+        return;
       }
+      const parsed = parseFloat(raw);
+      // Během psaní se propaguje jen hodnota v rozsahu; ořez až na blur
+      if (!isNaN(parsed) && inRange(parsed)) {
+        onChange(parsed);
+      }
+    };
+
+    const commitValue = (): number | null => {
+      const raw = text.trim();
+      if (raw === '' || raw === '-') {
+        if (allowEmpty) {
+          setText('');
+          if (value !== null) onChange(null);
+          return null;
+        }
+        const fallback = clamp(value ?? base);
+        setText(String(fallback));
+        if (fallback !== value) onChange(fallback);
+        return fallback;
+      }
+      const parsed = parseFloat(raw);
+      const next = isNaN(parsed) ? clamp(value ?? base) : clamp(parsed);
+      setText(String(next));
+      if (next !== value) onChange(next);
+      return next;
     };
 
     const handleBlur = () => {
       setFocused(false);
-      onChange(clamp(value));
+      const committed = commitValue();
+      if (onCommit && committed !== focusValueRef.current) onCommit(committed);
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        increment();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        decrement();
+      } else if (e.key === 'Enter') {
+        const committed = commitValue();
+        if (onCommit && committed !== focusValueRef.current) {
+          focusValueRef.current = committed;
+          onCommit(committed);
+        }
+      }
     };
 
     // ── Can increment / decrement ───────────────────────────────────────
 
-    const canDecrement = min === undefined || value > min;
-    const canIncrement = max === undefined || value < max;
+    const canDecrement = min === undefined || value === null || value > min;
+    const canIncrement = max === undefined || value === null || value < max;
 
     // ── Styles ───────────────────────────────────────────────────────────
+
+    const inlineBorder = hasError
+      ? t.borderError
+      : focused
+        ? t.borderFocus
+        : hovered && !disabled
+          ? t.inlineHoverBorder
+          : 'transparent';
 
     const wrapperStyle: React.CSSProperties = {
       display: 'flex',
       alignItems: 'center',
-      backgroundColor: disabled ? t.backgroundDisabled : t.background,
-      border: `1px solid ${hasError ? t.borderError : focused ? t.borderFocus : t.border}`,
-      borderRadius: '8px',
+      backgroundColor: isInline
+        ? (focused ? t.background : 'transparent')
+        : (disabled ? t.backgroundDisabled : t.background),
+      border: `1px solid ${isInline ? inlineBorder : (hasError ? t.borderError : focused ? t.borderFocus : t.border)}`,
+      borderRadius: isInline ? '6px' : '8px',
       boxSizing: 'border-box',
-      transition: 'border-color 0.15s ease',
+      transition: 'border-color 0.15s ease, background-color 0.15s ease',
       opacity: disabled ? 0.6 : 1,
       overflow: 'hidden',
-      height: sc.height,
+      height: isInline ? undefined : sc.height,
     };
 
     const buttonStyle = (side: 'minus' | 'plus', canClick: boolean): React.CSSProperties => ({
@@ -261,6 +384,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       textAlign: 'center',
       cursor: disabled ? 'not-allowed' : 'text',
       MozAppearance: 'textfield',
+      ...placeholderVar(t.placeholder),
     };
 
     const labelStyle: React.CSSProperties = {
@@ -283,6 +407,12 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       lineHeight: 'normal',
     };
 
+    const bottomTextStyle: React.CSSProperties = {
+      fontFamily: "'Zalando Sans', sans-serif",
+      fontSize: '12px',
+      lineHeight: 'normal',
+    };
+
     // ── Compact chevron button style ──────────────────────────────────
 
     const chevronBtnStyle = (side: 'up' | 'down', canClick: boolean): React.CSSProperties => ({
@@ -301,40 +431,89 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       borderRadius: '2px',
     });
 
+    const inputEl = (align: 'left' | 'center') => (
+      <input
+        ref={ref}
+        id={inputId}
+        name={name}
+        type="text"
+        inputMode="decimal"
+        className={PLACEHOLDER_CLASS}
+        value={text}
+        placeholder={placeholder}
+        required={required}
+        onChange={handleInputChange}
+        onFocus={() => { setFocused(true); focusValueRef.current = value; }}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        disabled={disabled}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value ?? undefined}
+        style={{ ...nativeStyle, textAlign: align }}
+      />
+    );
+
+    const labelEl = label && (
+      <label htmlFor={inputId} style={labelStyle}>
+        {label}
+        {required && <span style={{ color: t.borderError, marginLeft: '3px' }}>*</span>}
+      </label>
+    );
+
+    const bottomEl = (
+      <>
+        {errorMessage && (
+          <span style={{ ...bottomTextStyle, color: t.borderError }}>
+            {errorMessage}
+          </span>
+        )}
+        {!errorMessage && helperText && (
+          <span style={{ ...bottomTextStyle, color: t.helperText }}>
+            {helperText}
+          </span>
+        )}
+      </>
+    );
+
+    const rootStyle: React.CSSProperties = {
+      display: fullWidth ? 'flex' : 'inline-flex',
+      width: fullWidth ? '100%' : undefined,
+      flexDirection: 'column',
+      gap: '6px',
+      ...style,
+    };
+
+    if (variant === 'inline') {
+      return (
+        <div style={rootStyle} className={className}>
+          {labelEl}
+          <div
+            style={wrapperStyle}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+          >
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 6px', minWidth: 0 }}>
+              {prefix && <span style={affixStyle}>{prefix}</span>}
+              {inputEl('left')}
+              {suffix && <span style={affixStyle}>{suffix}</span>}
+            </div>
+          </div>
+          {bottomEl}
+        </div>
+      );
+    }
+
     if (variant === 'compact') {
       return (
-        <div
-          style={{
-            display: fullWidth ? 'flex' : 'inline-flex',
-            width: fullWidth ? '100%' : undefined,
-            flexDirection: 'column',
-            gap: '6px',
-            ...style,
-          }}
-          className={className}
-        >
-          {label && (
-            <label htmlFor={inputId} style={labelStyle}>
-              {label}
-            </label>
-          )}
+        <div style={rootStyle} className={className}>
+          {labelEl}
 
           <div style={wrapperStyle}>
             {/* Input area */}
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '4px', padding: sc.padding, minWidth: 0 }}>
               {prefix && <span style={affixStyle}>{prefix}</span>}
-              <input
-                ref={ref}
-                id={inputId}
-                type="text"
-                inputMode="numeric"
-                value={value}
-                onChange={handleInputChange}
-                onFocus={() => setFocused(true)}
-                onBlur={handleBlur}
-                disabled={disabled}
-                style={{ ...nativeStyle, textAlign: 'left' }}
-              />
+              {inputEl('left')}
               {suffix && <span style={affixStyle}>{suffix}</span>}
             </div>
 
@@ -377,31 +556,14 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             </div>
           </div>
 
-          {errorMessage && (
-            <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
-              {errorMessage}
-            </span>
-          )}
+          {bottomEl}
         </div>
       );
     }
 
     return (
-      <div
-        style={{
-          display: fullWidth ? 'flex' : 'inline-flex',
-          width: fullWidth ? '100%' : undefined,
-          flexDirection: 'column',
-          gap: '6px',
-          ...style,
-        }}
-        className={className}
-      >
-        {label && (
-          <label htmlFor={inputId} style={labelStyle}>
-            {label}
-          </label>
-        )}
+      <div style={rootStyle} className={className}>
+        {labelEl}
 
         <div style={wrapperStyle}>
           {/* Minus button */}
@@ -425,18 +587,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           {/* Input area */}
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: '0 4px', minWidth: 0 }}>
             {prefix && <span style={affixStyle}>{prefix}</span>}
-            <input
-              ref={ref}
-              id={inputId}
-              type="text"
-              inputMode="numeric"
-              value={value}
-              onChange={handleInputChange}
-              onFocus={() => setFocused(true)}
-              onBlur={handleBlur}
-              disabled={disabled}
-              style={nativeStyle}
-            />
+            {inputEl('center')}
             {suffix && <span style={affixStyle}>{suffix}</span>}
           </div>
 
@@ -459,14 +610,16 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           </button>
         </div>
 
-        {errorMessage && (
-          <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
-            {errorMessage}
-          </span>
-        )}
+        {bottomEl}
       </div>
     );
   }
 );
+
+NumberInputInner.displayName = 'NumberInput';
+
+export const NumberInput = NumberInputInner as unknown as ((
+  props: NumberInputProps & React.RefAttributes<HTMLInputElement>,
+) => React.ReactElement | null) & { displayName?: string };
 
 NumberInput.displayName = 'NumberInput';

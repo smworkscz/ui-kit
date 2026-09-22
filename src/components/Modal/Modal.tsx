@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useFocusTrap, FocusTrapInitialFocus } from '../../hooks/useFocusTrap';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
@@ -44,7 +47,12 @@ const sizeConfig = {
   fullscreen: { width: '100vw', maxHeight: '100vh' },
 } as const;
 
+/** Breakpointy pro `fullscreenBelow` (max-width v px). */
+const BREAKPOINTS = { sm: 640, md: 768, lg: 1024 } as const;
+
 // ─── Types ──────────────────────────────────────────────────────────────────
+
+export type ModalBreakpoint = keyof typeof BREAKPOINTS;
 
 export interface ModalProps {
   /** Řídí zobrazení modálního okna. */
@@ -62,6 +70,11 @@ export interface ModalProps {
   /** Velikostní preset modálu. `xl` je velký, ale ne fullscreen (1080px / 90vh). @default 'md' */
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen';
   /**
+   * Pod tímto breakpointem (šířka viewportu) se modál vykreslí jako fullscreen,
+   * nad ním jako karta dle `size`. Breakpointy: sm 640px, md 768px, lg 1024px.
+   */
+  fullscreenBelow?: ModalBreakpoint;
+  /**
    * Explicitní šířka modálu. Přepíše `size`.
    * Přijímá číslo (px) nebo CSS string (např. '90vw').
    */
@@ -73,8 +86,8 @@ export interface ModalProps {
   maxHeight?: number | string;
   /**
    * z-index kořenového overlay kontejneru.
-   * Výchozí hodnota čerpá z CSS proměnné `--sm-ui-z-overlay` (fallback 99998),
-   * takže lze vrstvení řídit globálně. Tento prop ji přepíše pro jednu instanci.
+   * Výchozí hodnota čerpá z CSS proměnné `--sm-ui-z-overlay` (fallback 99998)
+   * a u vnořených overlayů se automaticky zvedá nad rodiče. Tento prop ji přepíše pro jednu instanci.
    */
   zIndex?: number;
   /** Zavře modál kliknutím na překryvnou vrstvu. @default true */
@@ -91,10 +104,26 @@ export interface ModalProps {
   showClose?: boolean;
   /** Zobrazí oddělovací čáru pod hlavičkou. @default true */
   showHeaderDivider?: boolean;
+  /**
+   * Kam přesunout fokus po otevření: na kartu (`'container'`), první
+   * fokusovatelný prvek (`'first'`) nebo konkrétní ref.
+   * @default 'container'
+   */
+  initialFocus?: FocusTrapInitialFocus;
   /** Dodatečná CSS třída pro kartu modálu. */
   className?: string;
   /** Další inline styly pro kartu modálu. */
   style?: React.CSSProperties;
+  /**
+   * Vypne výchozí vnitřní padding těla (`20px 24px`).
+   * Vhodné pro full-bleed obsah (tabulky, taby edge-to-edge).
+   * @default false
+   */
+  disableBodyPadding?: boolean;
+  /** Dodatečná CSS třída pro tělo (scrollovací oblast). */
+  bodyClassName?: string;
+  /** Vlastní inline styly pro tělo (scrollovací oblast). */
+  bodyStyle?: React.CSSProperties;
 }
 
 // ─── Modal ──────────────────────────────────────────────────────────────────
@@ -104,7 +133,7 @@ export interface ModalProps {
  *
  * Vykresluje se přes React portál s překryvnou vrstvou,
  * podporuje animace otevření / zavření, focus trap
- * a zamezení scrollu pozadí.
+ * a zamezení scrollu pozadí. Escape zavře jen nejvyšší otevřený overlay.
  *
  * @example
  * ```tsx
@@ -121,35 +150,68 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   footer,
   size = 'md',
+  fullscreenBelow,
   width,
   maxHeight,
-  zIndex,
+  zIndex: zIndexProp,
   closeOnOverlay = true,
   closeOnEscape = true,
   dismissable = true,
   showClose = true,
   showHeaderDivider = true,
+  initialFocus = 'container',
   className,
   style,
+  disableBodyPadding = false,
+  bodyClassName,
+  bodyStyle,
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
-  const sc = sizeConfig[size];
-  const resolvedWidth = width ? (typeof width === 'number' ? `${width}px` : width) : sc.width;
-  const resolvedMaxHeight = maxHeight !== undefined
-    ? (typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight)
-    : sc.maxHeight;
+  const reducedMotion = useReducedMotion();
+  const duration = reducedMotion ? 0 : ANIM_DURATION;
 
   const [visible, setVisible] = useState(false);
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
+  const [belowBreakpoint, setBelowBreakpoint] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<Element | null>(null);
+
+  // ── Responsive fullscreen ───────────────────────────────────────────────
+
+  useEffect(() => {
+    if (!fullscreenBelow || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      setBelowBreakpoint(false);
+      return;
+    }
+    const mq = window.matchMedia(`(max-width: ${BREAKPOINTS[fullscreenBelow] - 1}px)`);
+    setBelowBreakpoint(mq.matches);
+    const listener = (e: MediaQueryListEvent) => setBelowBreakpoint(e.matches);
+    mq.addEventListener('change', listener);
+    return () => mq.removeEventListener('change', listener);
+  }, [fullscreenBelow]);
+
+  const isFullscreen = size === 'fullscreen' || belowBreakpoint;
+  const sc = sizeConfig[isFullscreen ? 'fullscreen' : size];
+  const resolvedWidth = !isFullscreen && width ? (typeof width === 'number' ? `${width}px` : width) : sc.width;
+  const resolvedMaxHeight = !isFullscreen && maxHeight !== undefined
+    ? (typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight)
+    : sc.maxHeight;
+
+  // ── Overlay stack (Escape, z-index) ─────────────────────────────────────
+
+  const { zIndex, contextValue } = useOverlay({
+    open: visible,
+    kind: 'modal',
+    // Nedismissable modal Escape pohltí (prázdný handler), aby se nezavřel rodič
+    onEscape: closeOnEscape && dismissable ? onClose : () => {},
+    getNodes: () => [cardRef.current],
+    zIndex: zIndexProp,
+  });
 
   // ── Open / close animation ──────────────────────────────────────────────
 
   useEffect(() => {
     if (open) {
-      previousFocusRef.current = document.activeElement;
       setVisible(true);
       setAnimState('opening');
       // Force reflow then trigger transition — more reliable than double rAF
@@ -165,13 +227,10 @@ export const Modal: React.FC<ModalProps> = ({
         setVisible(false);
         setAnimState('idle');
         document.body.style.overflow = '';
-        // Vrátit focus
-        if (previousFocusRef.current instanceof HTMLElement) {
-          previousFocusRef.current.focus();
-        }
-      }, ANIM_DURATION);
+      }, duration);
       return () => clearTimeout(timer);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // ── Cleanup při unmount ─────────────────────────────────────────────────
@@ -182,59 +241,18 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, []);
 
-  // ── Escape key ──────────────────────────────────────────────────────────
+  // ── Focus trap (skryté prvky se přeskakují, fokus se po zavření vrací) ──
 
-  useEffect(() => {
-    if (!visible || !closeOnEscape || !dismissable) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [visible, closeOnEscape, onClose]);
-
-  // ── Focus trap ──────────────────────────────────────────────────────────
-
-  useEffect(() => {
-    if (!visible || !cardRef.current) return;
-    const card = cardRef.current;
-    const focusableSelector = 'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
-
-    const handleTab = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
-      const focusable = card.querySelectorAll(focusableSelector);
-      if (focusable.length === 0) {
-        e.preventDefault();
-        return;
-      }
-      const first = focusable[0] as HTMLElement;
-      const last = focusable[focusable.length - 1] as HTMLElement;
-
-      if (e.shiftKey) {
-        if (document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    document.addEventListener('keydown', handleTab);
-    // Automatický focus na kartu
-    card.focus();
-    return () => document.removeEventListener('keydown', handleTab);
-  }, [visible]);
+  useFocusTrap(cardRef, { active: visible, initialFocus });
 
   // ── Animation styles ────────────────────────────────────────────────────
 
+  const transition = duration
+    ? `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1)`
+    : 'none';
+
   const getCardAnimStyle = (): React.CSSProperties => {
-    const base: React.CSSProperties = {
-      transition: `opacity ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1)`,
-    };
+    const base: React.CSSProperties = { transition };
     if (animState === 'opening' || animState === 'idle') {
       return { ...base, opacity: 0, transform: 'scale(0.95)' };
     }
@@ -246,23 +264,24 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!visible) return null;
 
-  const isFullscreen = size === 'fullscreen';
-
   const getBackdropStyle = (): React.CSSProperties => {
     const base: React.CSSProperties = {
-      transition: `opacity ${ANIM_DURATION}ms ease`,
+      transition: duration ? `opacity ${duration}ms ease` : 'none',
     };
     if (animState === 'opening' || animState === 'idle') return { ...base, opacity: 0 };
     if (animState === 'open') return { ...base, opacity: 1 };
     return { ...base, opacity: 0 };
   };
 
+  const showHeader = titleSlot || title || (showClose && dismissable);
+
   return createPortal(
+    <OverlayContext.Provider value={contextValue}>
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: zIndex ?? 'var(--sm-ui-z-overlay, 99998)',
+        zIndex,
         display: 'flex',
         alignItems: isFullscreen ? 'stretch' : 'center',
         justifyContent: 'center',
@@ -297,7 +316,8 @@ export const Modal: React.FC<ModalProps> = ({
           flexDirection: 'column',
           width: resolvedWidth,
           maxWidth: isFullscreen ? undefined : 'calc(100vw - 32px)',
-          maxHeight: isFullscreen ? '100vh' : resolvedMaxHeight,
+          maxHeight: isFullscreen ? '100dvh' : resolvedMaxHeight,
+          height: isFullscreen ? '100dvh' : undefined,
           backgroundColor: t.cardBg,
           border: isFullscreen ? 'none' : `1px solid ${t.cardBorder}`,
           borderRadius: isFullscreen ? 0 : '16px',
@@ -316,7 +336,7 @@ export const Modal: React.FC<ModalProps> = ({
           <div style={{ flexShrink: 0, borderBottom: showHeaderDivider ? `1px solid ${t.divider}` : 'none' }}>
             {titleSlot}
           </div>
-        ) : (title || (showClose && dismissable)) ? (
+        ) : showHeader ? (
           <div
             style={{
               display: 'flex',
@@ -380,14 +400,16 @@ export const Modal: React.FC<ModalProps> = ({
 
         {/* Tělo */}
         <div
+          className={bodyClassName}
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '20px 24px',
+            padding: disableBodyPadding ? 0 : '20px 24px',
             fontFamily: "'Zalando Sans', sans-serif",
             fontSize: '14px',
             lineHeight: '1.6',
             color: t.bodyText,
+            ...bodyStyle,
           }}
         >
           {children}
@@ -410,7 +432,8 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
       </div>
-    </div>,
+    </div>
+    </OverlayContext.Provider>,
     document.body
   );
 };

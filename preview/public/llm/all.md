@@ -8,6 +8,10 @@ Theme: Set `data-theme="dark"` or `data-theme="light"` on `<body>`. Use `useThem
 
 Icons: Use `@phosphor-icons/react` with Icon suffix (e.g. `PlusIcon`, `XIcon`).
 
+Overlays: all overlays share one stack. Nested overlays (Select in Modal, ConfirmDialog in Drawer) render above their parent, Escape closes only the topmost, parent outside-click ignores nested portals. Z-index CSS vars: `--sm-ui-z-overlay` 99998, `--sm-ui-z-popover` 99999, `--sm-ui-z-toast` 100050.
+
+Tokens: `import { tokens, Z_INDEX, getZIndexBase } from '@smworks-cz/ui-kit'` exposes colors, theme colors, glass, shadows, radius, fonts, fieldLabel typography and the z-index scale.
+
 ---
 
 # Forms
@@ -22,12 +26,12 @@ Button for primary actions, secondary operations, and outline variants. Supports
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'` | 'primary' |  | Visual style. Danger is filled red (#EF3838); danger-outline is a red outline with red text. |
+| `variant` | `'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'` | 'primary' |  | Visual style. secondary has a subtle tinted background, outline only a border. Danger is filled red (#EF3838); danger-outline is a red outline with red text. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `icon` | `ReactNode` | — |  | Optional icon (SVG or component). |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position relative to text. |
 | `loading` | `boolean` | false |  | Shows spinner and disables interaction. |
-| `fullWidth` | `boolean` | false |  | Stretches button to full container width. |
+| `fullWidth` | `boolean` | false |  | Fills the available width (flex: 1 1 auto, min-width: 0). In a flex row next to other buttons it fills the remainder without overflowing. |
 | `disabled` | `boolean` | false |  | Disables interaction. |
 | `onClick` | `() => void` | — |  | Click callback. Inherited from native HTML attributes. |
 | `href` | `string` | — |  | If provided, renders as <a> instead of <button>. |
@@ -47,6 +51,7 @@ Button for primary actions, secondary operations, and outline variants. Supports
 
 - Renders as `<a>` when `href` is provided, otherwise `<button>`
 - Icon-only mode (square) when no children provided
+- An icon passed as a child (`<Button><PlusIcon /> Add</Button>`) stays on one line; prefer the `icon` prop
 - Uses `@phosphor-icons/react` for icons
 
 ---
@@ -67,7 +72,10 @@ Icon-only button with required accessible label. Compact alternative to Button f
 | `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `disabled` | `boolean` | false |  | Disables interaction. |
 | `loading` | `boolean` | false |  | Shows spinner and disables interaction. |
+| `active` | `boolean` | false |  | Pressed toggle state (toolbar bold/italic). Highlights the background and sets aria-pressed. |
 | `tooltip` | `string` | — |  | Tooltip text on hover. |
+| `type` | `'button' | 'submit' | 'reset'` | 'button' |  | Native button type. |
+| `...rest` | `ButtonHTMLAttributes` | — |  | title, form, tabIndex, onKeyDown, aria-*, data-* pass through to the <button>. |
 
 ## Usage
 
@@ -75,7 +83,12 @@ Icon-only button with required accessible label. Compact alternative to Button f
 <IconButton icon={<TrashIcon size={16} />} label="Delete" variant="danger" onClick={handleDelete} />
 <IconButton icon={<PencilSimpleIcon size={16} />} label="Edit" variant="ghost" />
 <IconButton icon={<PlusIcon size={16} />} label="Add" loading />
+<IconButton icon={<TextBIcon size={16} />} label="Bold" active={isBold} onClick={toggleBold} />
 ```
+
+## Notes
+
+- Forwards ref to the <button> (usable directly as a Tooltip / Popover trigger)
 
 ---
 
@@ -110,6 +123,36 @@ Wrapper for form controls providing label, helper text, error message, and optio
 
 ---
 
+# FieldLabel
+
+Standalone field label in the kit typography (Zalando Sans Expanded, 10px, uppercase) for custom controls that have no label prop.
+
+**Import:** `import { FieldLabel } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `children` | `ReactNode` | — | Yes | Label text. |
+| `required` | `boolean` | false |  | Required asterisk. |
+| `as` | `'label' | 'span'` | 'label' |  | Render as <label> (with htmlFor) or <span> for non-form elements. |
+| `...rest` | `LabelHTMLAttributes` | — |  | htmlFor, id, style, className, data-*. |
+
+## Usage
+
+```tsx
+<FieldLabel htmlFor="color" required>Color</FieldLabel>
+<ColorSwatches id="color" />
+
+<FieldLabel as="span">Settings</FieldLabel>
+```
+
+## Notes
+
+- Same typography as the label prop of Input / Select / Textarea; the values are also exported as tokens.fieldLabel
+
+---
+
 # Input
 
 Text input with icon support, loading state, validation, clear button, and password toggle.
@@ -129,8 +172,11 @@ Text input with icon support, loading state, validation, clear button, and passw
 | `clearable` | `boolean` | false |  | Shows clear button. |
 | `passwordToggle` | `boolean` | — |  | Shows eye icon for password visibility. Auto-enabled for type="password". |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `variant` | `'default' | 'inline'` | 'default' |  | inline = no background/border at rest, border on hover/focus. For click-to-edit in table cells. |
+| `onCommit` | `(value: string) => void` | — |  | Called on blur and Enter only when the value changed since focus (click-to-edit save). |
 | `fullWidth` | `boolean` | false |  | Stretches to full width. |
 | `disabled` | `boolean` | false |  | Disables input. |
+| `inputStyle` | `CSSProperties` | — |  | Inline styles for the native <input> (style goes to the wrapper). |
 
 ## Usage
 
@@ -140,19 +186,21 @@ Text input with icon support, loading state, validation, clear button, and passw
 <Input type="password" label="Password" />
 <Input error="This field is required" />
 <Input loading clearable />
+<Input variant="inline" value={name} onChange={...} onCommit={save} />
 ```
 
 ## Notes
 
 - Extends native `<input>` HTML attributes
-- Password toggle auto-enabled for type="password"
+- Password toggle auto-enabled for type="password"; toggle and clear are real <button> elements (keyboard accessible)
+- Placeholder color follows the theme tokens (#888888 light, #ACACAC dark)
 - Forward ref supported
 
 ---
 
 # Select
 
-Dropdown select with search, multi-select, clear, and keyboard navigation.
+Dropdown select with search, option groups, multi-select, clear, and keyboard navigation. Values can be string or number; the onChange type follows multiple / clearable.
 
 **Import:** `import { Select } from '@smworks-cz/ui-kit'`
 
@@ -162,22 +210,27 @@ Dropdown select with search, multi-select, clear, and keyboard navigation.
 |------|------|---------|----------|-------------|
 | `label` | `string` | — |  | Label text above the select (uppercase styled). |
 | `required` | `boolean` | false |  | Shows a required asterisk on the label (parity with Input/FormField). |
-| `options` | `SelectOption[]` | — | Yes | Array of { value: string; label?: string; disabled?: boolean }. |
-| `value` | `string | string[] | null` | — |  | Current value (string for single, array for multiple). |
-| `onChange` | `(value: any) => void` | — |  | Change callback. |
+| `options` | `(SelectOption<V> | { label: string; options: SelectOption<V>[] })[]` | — | Yes | Options { value: V; label?; disabled? } or groups { label, options } (optgroup). V = string | number, inferred from options. |
+| `value` | `V | null (multiple: V[])` | — |  | Current value. |
+| `onChange` | `(value: V) => void` | — |  | Change callback. With clearable: (value: V | null); with multiple: (value: V[]). |
 | `multiple` | `boolean` | false |  | Enable multi-select. |
 | `searchable` | `boolean` | false |  | Show search/filter input in dropdown. |
-| `clearable` | `boolean` | false |  | Show clear button. |
+| `clearable` | `boolean` | false |  | Show clear button (onChange may then receive null). |
 | `disabled` | `boolean` | false |  | Disable select. |
 | `loading` | `boolean` | false |  | Show spinner instead of chevron. |
 | `error` | `boolean | string` | — |  | Error state or message. |
+| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset, same heights as Input / DatePicker / Combobox. |
 | `placeholder` | `string` | 'Vyberte…' |  | Placeholder text. |
+| `onOpenChange` | `(open: boolean) => void` | — |  | Called when the dropdown opens/closes. |
+| `id` | `string` | — |  | id of the trigger (for label htmlFor). Auto-generated. |
+| `ref` | `Ref<HTMLDivElement>` | — |  | Forwarded ref to the trigger: ref.current.focus(). |
 | `onSearch` | `(query: string) => Promise<SelectOption[]>` | — |  | Async server-side search. |
 | `creatable` | `boolean` | false |  | Allow creating new values. |
 | `onCreateOption` | `(label: string) => void` | — |  | Called when creating new value. |
 | `chipDisplay` | `'inline' | 'count'` | 'inline' |  | How to display selected items in multiple mode. |
-| `renderOption` | `(option, selected) => ReactNode` | — |  | Custom option rendering. |
+| `renderOption` | `(option, selected) => ReactNode` | — |  | Custom option rendering (replaces the whole row including the check icon). |
 | `renderValue` | `(option) => ReactNode` | — |  | Custom selected value rendering. |
+| `maxDropdownHeight` | `number` | 240 |  | Max height of the list before scrolling. |
 
 ## Usage
 
@@ -194,13 +247,26 @@ Dropdown select with search, multi-select, clear, and keyboard navigation.
   searchable
   clearable
 />
+
+// Groups + number values
+<Select
+  options={[
+    { label: 'Spring', options: [{ value: 3, label: 'March' }, { value: 4, label: 'April' }] },
+    { label: 'Summer', options: [{ value: 6, label: 'June' }] },
+  ]}
+  value={month}                 // number | null
+  onChange={(v) => setMonth(v)} // (value: number | null) with clearable
+  clearable
+/>
 ```
 
 ## Notes
 
-- Portal-based dropdown for proper stacking
-- Keyboard navigation (arrows, enter, escape)
+- Portal-based dropdown for proper stacking; works inside Modal, Popover and Sheet (nested overlay stack)
+- Dropdown grows to content width (min = field width, max = viewport); long labels wrap instead of being cut
+- Keyboard navigation (arrows, enter, escape); Escape closes only the dropdown, not the parent modal
 - Multi-select shows tags for selected values
+- Values are compared with ===, so 0 and "0" are different options
 
 ---
 
@@ -231,6 +297,7 @@ Date picker with calendar popup. Supports single and range mode with optional ti
 | `presets` | `Array<{ label, value }>` | — |  | Quick-select date presets shown in the calendar. |
 | `presetsLabel` | `string` | 'Rychlý výběr' |  | Header text for presets section. |
 | `disabledDates` | `(date: Date) => boolean` | — |  | Function to disable specific dates in the calendar. |
+| `placeholder` | `string` | — |  | Placeholder text (default derived from mode / showTime). |
 
 ## Usage
 
@@ -239,6 +306,11 @@ Date picker with calendar popup. Supports single and range mode with optional ti
 <DatePicker mode="range" value={[start, end]} onChange={setRange} />
 <DatePicker showTime label="Date & Time" />
 ```
+
+## Notes
+
+- Popover has a fixed width per size (does not stretch to the trigger)
+- Registered in the overlay stack: works inside Modal / Popover, Escape closes only the calendar
 
 ---
 
@@ -259,12 +331,15 @@ Checkbox with indeterminate state, error messages, and size variants.
 | `error` | `boolean | string` | — |  | Error state or message. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `indeterminate` | `boolean` | false |  | Show dash instead of checkmark. |
+| `block` | `boolean` | false |  | Block layout (display: flex; width: fit-content): stacked checkboxes do not flow inline even without a wrapper. Default stays inline-flex. |
+| `name / value / id / aria-label` | `string` | — |  | Native input attributes pass through (FormData, label htmlFor, accessible name). data-* too. |
 
 ## Usage
 
 ```tsx
-<Checkbox label="I agree" checked={agreed} onChange={setAgreed} />
+<Checkbox label="I agree" checked={agreed} onChange={setAgreed} name="agree" />
 <Checkbox indeterminate label="Select all" />
+<Checkbox block label="Stacked without a wrapper" />
 ```
 
 ---
@@ -281,7 +356,8 @@ Radio button group for selecting one option from a list.
 |------|------|---------|----------|-------------|
 | `value` | `string` | — |  | Currently selected value. |
 | `onChange` | `(value: string) => void` | — |  | Change callback. |
-| `options` | `{ value: string; label: string; disabled?: boolean }[]` | — | Yes | List of options. |
+| `options` | `{ value: string; label: string; helperText?: string; disabled?: boolean }[]` | — | Yes | List of options. helperText renders muted under the option label. |
+| `name` | `string` | — |  | name for all radios in the group (FormData, arrow keys). Auto-generated. |
 | `label` | `string` | — |  | Group label. |
 | `direction` | `'vertical' | 'horizontal'` | 'vertical' |  | Layout direction. |
 | `error` | `boolean | string` | — |  | Error state. |
@@ -295,12 +371,17 @@ Radio button group for selecting one option from a list.
   options={[
     { value: 'email', label: 'Email' },
     { value: 'sms', label: 'SMS' },
-    { value: 'push', label: 'Push' },
+    { value: 'push', label: 'Push', helperText: 'Only on mobile devices' },
   ]}
   value={method}
   onChange={setMethod}
 />
 ```
+
+## Notes
+
+- Standalone Radio: { value, checked, onChange, label, helperText?, name?, disabled? } plus native input attributes
+- Arrow keys move the selection within radios sharing the same name
 
 ---
 
@@ -319,11 +400,14 @@ Toggle switch with smooth animation.
 | `label` | `string` | — |  | Label text. |
 | `disabled` | `boolean` | false |  | Disable interaction. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `aria-label / aria-labelledby` | `string` | — |  | Accessible name when there is no visible label (switch matrices). |
+| `name / value / id` | `string` | — |  | Native input attributes pass through (FormData). data-* too. |
 
 ## Usage
 
 ```tsx
 <Switch label="Dark mode" checked={dark} onChange={setDark} />
+<Switch aria-label="Email: new tasks" name="email_tasks" checked={on} onChange={setOn} />
 ```
 
 ---
@@ -348,12 +432,15 @@ Multi-line text input with character counter, auto-height, and resize options.
 | `autoHeight` | `boolean` | false |  | Auto-grow to fit content. |
 | `minRows` | `number` | 1 |  | Min rows (with autoHeight). |
 | `maxRows` | `number` | — |  | Max rows before scrolling (with autoHeight). |
+| `variant` | `'default' | 'inline'` | 'default' |  | inline = no background/border at rest, border on hover/focus (cell editing). Pair with autoHeight. |
+| `onCommit` | `(value: string) => void` | — |  | Called on blur and Ctrl/Cmd+Enter only when the value changed since focus. |
 
 ## Usage
 
 ```tsx
 <Textarea label="Description" placeholder="Write..." maxLength={500} />
 <Textarea autoHeight minRows={2} maxRows={10} />
+<Textarea variant="inline" autoHeight value={note} onChange={...} onCommit={save} />
 ```
 
 ---
@@ -369,7 +456,8 @@ Range slider for selecting numeric values. Supports range mode.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `value` | `number | [number, number]` | — | Yes | Current value. |
-| `onChange` | `(value) => void` | — |  | Change callback. |
+| `onChange` | `(value) => void` | — |  | Change callback (every step while dragging). |
+| `onChangeEnd` | `(value) => void` | — |  | Called once on mouse release with the final value (save without debounce). |
 | `min` | `number` | 0 |  | Minimum value. |
 | `max` | `number` | 100 |  | Maximum value. |
 | `step` | `number` | 1 |  | Step size. |
@@ -402,11 +490,15 @@ File upload with drag & drop zone, compact input-style, or primary button varian
 | `showFileList` | `boolean` | true |  | Show uploaded file list below component. |
 | `value` | `File[]` | — |  | Controlled file list. Pass [] to hide files (e.g. after processing upload elsewhere). |
 | `onFiles` | `(files: File[]) => void` | — |  | Callback with selected files. |
+| `onReject` | `(rejected: { file: File; reason: "size" | "duplicate" }[]) => void` | — |  | Files the kit rejected (over maxSize, duplicate in multiple). The rest of the batch is still accepted. |
 | `accept` | `string` | — |  | Allowed file types (e.g. 'image/*,.pdf'). |
 | `multiple` | `boolean` | false |  | Allow multiple files. |
-| `maxSize` | `number` | — |  | Max file size in bytes. |
+| `maxSize` | `number` | — |  | Max file size in bytes. Rejects only oversized files, not the whole batch. |
+| `dedupe` | `boolean` | true |  | In multiple mode skip files already in the list (name + size + lastModified). |
 | `disabled` | `boolean` | false |  | Disable upload. |
 | `label` | `string` | — |  | Label text. |
+| `helperText` | `string` | — |  | Helper text under the zone. |
+| `buttonLabel` | `string` | — |  | Button variant text (overrides the file name). |
 | `error` | `boolean | string` | — |  | Error state. |
 
 ## Usage
@@ -544,7 +636,7 @@ Canvas-based image crop tool with drag, resize, aspect ratio lock, and circle mo
 
 # NumberInput
 
-Numeric input with +/- buttons, min/max clamping, step, prefix/suffix. Compact variant with stacked chevrons.
+Numeric input with +/- buttons, min/max clamping on blur, step, prefix/suffix, helper text and an optional empty (null) state. Compact variant with stacked chevrons, inline variant for cell editing.
 
 **Import:** `import { NumberInput } from '@smworks-cz/ui-kit'`
 
@@ -552,19 +644,25 @@ Numeric input with +/- buttons, min/max clamping, step, prefix/suffix. Compact v
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `number` | — | Yes | Current value. |
-| `onChange` | `(value: number) => void` | — | Yes | Change callback. |
-| `variant` | `'default' | 'compact'` | 'default' |  | Default: side buttons. Compact: stacked chevrons on right. |
-| `min` | `number` | — |  | Minimum value. |
+| `value` | `number (number | null with allowEmpty)` | — | Yes | Current value. |
+| `onChange` | `(value: number) => void` | — | Yes | Change callback. With allowEmpty the type is (value: number | null) => void. |
+| `allowEmpty` | `boolean` | false |  | Allow an empty field: clearing calls onChange(null) and blur does not replace an empty field with min. |
+| `variant` | `'default' | 'compact' | 'inline'` | 'default' |  | default: side buttons. compact: stacked chevrons. inline: no buttons, no border at rest (cell editing), arrow keys still step. |
+| `min` | `number` | — |  | Minimum value. Out-of-range input is clamped on blur, not while typing. |
 | `max` | `number` | — |  | Maximum value. |
-| `step` | `number` | 1 |  | Increment/decrement step. |
+| `step` | `number` | 1 |  | Increment/decrement step (buttons and ArrowUp/ArrowDown). |
 | `label` | `string` | — |  | Label text. |
+| `required` | `boolean` | — |  | Required asterisk on the label. |
+| `placeholder` | `string` | — |  | Placeholder of the empty field. |
+| `helperText` | `string` | — |  | Helper text below the field (parity with Input). |
 | `prefix` | `string` | — |  | Text before value (e.g. "$"). |
 | `suffix` | `string` | — |  | Text after value (e.g. "kg"). |
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable input. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `fullWidth` | `boolean` | false |  | Stretch to full container width (parity with Input/Button). |
+| `onCommit` | `(value: number | null) => void` | — |  | Called on blur and Enter only when the value changed since focus. |
+| `id / name` | `string` | — |  | Native input attributes. |
 
 ## Usage
 
@@ -572,18 +670,20 @@ Numeric input with +/- buttons, min/max clamping, step, prefix/suffix. Compact v
 <NumberInput value={qty} onChange={setQty} min={0} max={100} label="Množství" />
 <NumberInput variant="compact" value={count} onChange={setCount} suffix="ks" />
 <NumberInput value={qty} onChange={setQty} fullWidth />
+<NumberInput value={port} onChange={setPort} allowEmpty min={1} max={65535} helperText="Container port" />
 ```
 
 ## Notes
 
 - Hold +/- button for continuous increment
-- Value is clamped to min/max on change
+- While typing only in-range values propagate; the value is clamped when the field loses focus
+- Without allowEmpty an empty field falls back to the last valid value on blur
 
 ---
 
 # Combobox
 
-Input with autocomplete dropdown. Type to filter, select from options or enter custom values.
+Input with autocomplete dropdown. Type to filter, select from options or enter custom values. Client-side filter can be disabled for server-side search.
 
 **Import:** `import { Combobox } from '@smworks-cz/ui-kit'`
 
@@ -591,12 +691,13 @@ Input with autocomplete dropdown. Type to filter, select from options or enter c
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `options` | `{ value: string; label?: string }[]` | — | Yes | Available options. |
-| `value` | `string | string[]` | — | Yes | Current value. string[] when multiple. |
-| `onChange` | `(value: any) => void` | — | Yes | Change callback. Returns string[] when multiple. |
+| `options` | `ComboboxOption<V>[]` | — | Yes | { value: V; label?: string; ...any extra fields } for renderOption / filterOption. V = string | number, inferred from options. |
+| `value` | `V | null (multiple: V[])` | — | Yes | Current value. |
+| `onChange` | `(value: V) => void` | — | Yes | Change callback. With clearable: (value: V | null); with multiple: (value: V[]). |
 | `multiple` | `boolean` | false |  | Allow selecting multiple options (renders tags). |
-| `clearable` | `boolean` | false |  | Show clear button to reset selection. |
-| `onInputChange` | `(input: string) => void` | — |  | Callback for input text changes (for async filtering). |
+| `clearable` | `boolean` | false |  | Show clear button to reset selection (onChange receives null / []). |
+| `onInputChange` | `(input: string) => void` | — |  | Called on every input text change, both from the user and when the kit resets the text itself (blur, select). Use for server-side search. |
+| `filterOption` | `boolean | (input, option) => boolean` | true |  | Client-side filter. false = none (server-side search shows exactly the given options); function = custom. Applied only after the user typed since opening; the pre-filled label of the selected option is not a filter. |
 | `onCreate` | `(value: string) => void` | — |  | Called when Enter pressed with custom value (allowCustom only). |
 | `renderOption` | `(option, highlighted) => ReactNode` | — |  | Custom option rendering. |
 | `notFoundContent` | `ReactNode` | — |  | Custom "no results" content. |
@@ -612,8 +713,9 @@ Input with autocomplete dropdown. Type to filter, select from options or enter c
 | `label` | `string` | — |  | Label text. |
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable input. |
-| `loading` | `boolean` | false |  | Show loading spinner. |
+| `loading` | `boolean` | false |  | Show loading spinner instead of the search icon. The input stays editable (use disabled to lock it). |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `id` | `string` | — |  | id of the native input. Auto-generated. |
 
 ## Usage
 
@@ -635,7 +737,23 @@ Input with autocomplete dropdown. Type to filter, select from options or enter c
   onChange={setSelectedCountries}
   placeholder="Vyberte země..."
 />
+
+// Server-side search: no client filter, results may match fields other than label
+<Combobox
+  options={results}           // { value, label, name, client } - extra fields allowed
+  value={op}
+  onChange={setOp}
+  onInputChange={searchOnServer}
+  filterOption={false}
+  loading={loading}
+  renderOption={(o) => <>{o.value} - {o.name}</>}
+/>
 ```
+
+## Notes
+
+- Opening the dropdown shows all options even when a value is pre-selected (filter resets on open)
+- Escape closes only the dropdown when it is inside a Modal / Popover
 
 ---
 
@@ -744,6 +862,8 @@ Data table with sorting, loading state, custom cell rendering, clickable rows, a
 | `hoverable` | `boolean` | true |  | Row hover highlight. |
 | `onRowClick` | `(row, index) => void` | — |  | Row click callback. |
 | `rowActions` | `(row) => ReactNode` | — |  | Render action buttons for each row. |
+| `bordered` | `boolean` | true |  | Border, radius and background. false = flush table for use inside Card (no double frame). |
+| `sortKey / sortDirection` | `string / 'asc' | 'desc'` | — |  | Visual sort indicator (sorting itself is done by the consumer). |
 
 ## Usage
 
@@ -771,14 +891,16 @@ Content card for grouping related information.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `title` | `string` | — |  | Card heading. |
-| `subtitle` | `string` | — |  | Secondary subheading. |
-| `header` | `ReactNode` | — |  | Custom header (overrides title/subtitle). |
+| `title` | `ReactNode` | — |  | Card heading. |
+| `subtitle` | `ReactNode` | — |  | Secondary subheading. |
+| `headerActions` | `ReactNode` | — |  | Actions on the right of the title row (link, button, badge). Keeps the kit title typography and header padding. |
+| `header` | `ReactNode` | — |  | Custom header replacing title/subtitle/headerActions; rendered without padding. |
 | `footer` | `ReactNode` | — |  | Footer content (separated by divider). |
 | `children` | `ReactNode` | — |  | Card body. |
 | `hoverable` | `boolean` | false |  | Lift on hover. |
 | `bordered` | `boolean` | true |  | Show border. |
-| `padding` | `'none' | 'sm' | 'md' | 'lg'` | 'md' |  | Inner spacing. |
+| `padding` | `'none' | 'sm' | 'md' | 'lg'` | 'md' |  | Spacing of body and footer. The header keeps md padding (and gets a divider) when padding is none. |
+| `...rest` | `HTMLAttributes<div>` | — |  | onClick, data-*, aria-* pass through to the root. |
 
 ## Usage
 
@@ -786,13 +908,18 @@ Content card for grouping related information.
 <Card title="Project" subtitle="Details" footer={<Button>Save</Button>}>
   <p>Card body content</p>
 </Card>
+
+// Title + action, flush table
+<Card title="Recent changes" headerActions={<Link href="/log">All</Link>} padding="none">
+  <Table bordered={false} columns={cols} data={rows} />
+</Card>
 ```
 
 ---
 
 # Accordion / AccordionItem
 
-Collapsible content sections.
+Collapsible content sections. Optional controlled open state; open items resize to their content.
 
 **Import:** `import { Accordion } from '@smworks-cz/ui-kit'`
 
@@ -801,8 +928,14 @@ Collapsible content sections.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `multiple` | `boolean` | false |  | Allow multiple open items (Accordion). |
-| `title` | `string` | — | Yes | Item title (AccordionItem). |
-| `children` | `ReactNode` | — | Yes | Item content (AccordionItem). |
+| `value` | `string[]` | — |  | Controlled open item ids (Accordion). |
+| `defaultValue` | `string[]` | — |  | Initially open item ids, uncontrolled (Accordion). |
+| `onChange` | `(open: string[]) => void` | — |  | Called when open items change (Accordion). |
+| `title` | `ReactNode` | — | Yes | Item title, text or node with a Badge (AccordionItem). |
+| `id` | `string` | — |  | Item id for controlled mode; defaults to its index (AccordionItem). |
+| `icon` | `ReactNode` | — |  | Icon left of the title (AccordionItem). |
+| `extra` | `ReactNode` | — |  | Right slot in the header outside the toggle button, e.g. a Badge or a Button (AccordionItem). |
+| `children` | `ReactNode` | — | Yes | Item content (AccordionItem). Height becomes auto after the animation, so dynamic content is not clipped. |
 | `defaultOpen` | `boolean` | false |  | Start expanded (AccordionItem). |
 | `disabled` | `boolean` | false |  | Disable toggle (AccordionItem). |
 
@@ -812,6 +945,11 @@ Collapsible content sections.
 <Accordion>
   <AccordionItem title="Section 1">Content 1</AccordionItem>
   <AccordionItem title="Section 2" defaultOpen>Content 2</AccordionItem>
+</Accordion>
+
+// Controlled + header extras
+<Accordion multiple value={open} onChange={setOpen}>
+  <AccordionItem id="phase1" title="Phase 1" extra={<Badge label="8 steps" size="sm" variant="neutral" />}>...</AccordionItem>
 </Accordion>
 ```
 
@@ -856,8 +994,8 @@ Hover tooltip bubble.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `content` | `string | ReactNode` | — | Yes | Tooltip content. |
-| `children` | `ReactElement` | — | Yes | Trigger element. |
+| `content` | `string | ReactNode` | — |  | Tooltip content. undefined / null / "" / false renders no bubble (conditional hint pattern). |
+| `children` | `ReactElement` | — | Yes | Trigger element. Components without forwardRef are wrapped in a display: contents span automatically. |
 | `position` | `'top' | 'bottom' | 'left' | 'right'` | 'top' |  | Position. |
 | `delay` | `number` | 0 |  | Show delay in ms. |
 | `mode` | `'anchor' | 'cursor'` | 'anchor' |  | Positioning mode. cursor follows mouse. |
@@ -872,13 +1010,23 @@ Hover tooltip bubble.
 <Tooltip content="Delete this item" position="top">
   <Button variant="outline">Delete</Button>
 </Tooltip>
+
+// Conditional hint: no bubble when there is no reason
+<Tooltip content={canBuild ? undefined : 'No server assigned'}>
+  <Button disabled={!canBuild}>Build</Button>
+</Tooltip>
 ```
+
+## Notes
+
+- Clamped to the viewport in both axes, also in cursor mode
+- Renders above the overlay it is inside (Modal, Drawer)
 
 ---
 
 # Popover
 
-Floating panel with arbitrary content, triggered by click or hover.
+Floating panel with arbitrary content, triggered by click or hover. Never leaves the viewport (flip + shift), optionally controlled.
 
 **Import:** `import { Popover } from '@smworks-cz/ui-kit'`
 
@@ -886,10 +1034,19 @@ Floating panel with arbitrary content, triggered by click or hover.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `content` | `ReactNode` | — | Yes | Popover content. |
-| `children` | `ReactElement` | — | Yes | Trigger element. |
-| `position` | `'top' | 'bottom' | 'left' | 'right'` | 'bottom' |  | Position. |
+| `content` | `ReactNode | (close: () => void) => ReactNode` | — | Yes | Popover content. A function receives close() to dismiss from inside (single-select pickers). |
+| `children` | `ReactElement` | — | Yes | Trigger element. Its own onClick/onMouseEnter are composed, not overridden. Components without forwardRef are wrapped automatically. |
+| `position` | `'top' | 'bottom' | 'left' | 'right'` | 'bottom' |  | Preferred side. |
+| `align` | `'start' | 'center' | 'end'` | 'center' |  | Alignment along the trigger axis (horizontal for top/bottom, vertical for left/right). |
+| `offset` | `number` | 8 |  | Gap between trigger and panel in px. |
+| `autoFlip` | `boolean` | true |  | Flip to the opposite side when there is no room. The panel is always shifted to stay 4px inside the viewport. |
 | `trigger` | `'click' | 'hover'` | 'click' |  | Trigger type. |
+| `open` | `boolean` | — |  | Controlled open state; the kit only calls onOpenChange. |
+| `defaultOpen` | `boolean` | false |  | Initial state for uncontrolled usage. |
+| `onOpenChange` | `(open: boolean) => void` | — |  | Called on open/close requests (click, outside click, Escape, hover). |
+| `closeOnClickInside` | `boolean` | false |  | Any click inside the content closes the popover (menu-like content). |
+| `disablePadding` | `boolean` | false |  | Remove the default 16px panel padding. |
+| `padding` | `number | string` | — |  | Custom panel padding. |
 
 ## Usage
 
@@ -897,7 +1054,19 @@ Floating panel with arbitrary content, triggered by click or hover.
 <Popover content={<div>Popover content here</div>} trigger="click">
   <Button>Open popover</Button>
 </Popover>
+
+// Controlled, closed from content, aligned to the trigger start
+<Popover open={open} onOpenChange={setOpen} align="start" disablePadding
+  content={(close) => <OwnerList onPick={(p) => { setOwner(p); close(); }} />}>
+  <Button>Owner: {owner}</Button>
+</Popover>
 ```
+
+## Notes
+
+- Position is measured from the panel at its final size (animation scale ignored)
+- Escape closes only the topmost overlay; clicks into nested portals (Select, DatePicker) do not close the popover
+- DatePicker and SidebarItem flyouts build on the same positioning
 
 ---
 
@@ -939,16 +1108,16 @@ Empty state with icon, title, description, and optional action.
 |------|------|---------|----------|-------------|
 | `title` | `string` | — |  | Main heading. |
 | `description` | `string` | — |  | Description text. |
-| `icon` | `ReactNode` | — |  | Illustration icon. |
+| `icon` | `ReactNode` | — |  | Illustration icon. A Phosphor icon without an explicit size scales with the size prop. |
 | `action` | `ReactNode` | — |  | Action button. |
 | `preset` | `'no-data' | 'no-results' | 'no-permission' | 'error' | 'coming-soon'` | — |  | Preset with default icon, title, description. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset: padding, fonts and icon (32 / 48 / 64 px), including preset icons. |
 
 ## Usage
 
 ```tsx
 <EmptyState
-  icon={<TrayIcon size={48} />}
+  icon={<TrayIcon />}
   title="No data"
   description="Nothing here yet."
   action={<Button>Add item</Button>}
@@ -1051,7 +1220,7 @@ Grouped avatars with overlap and automatic +N overflow indicator.
 
 # Tag / Badge
 
-Tag for categorization. Badge for status labels with semantic color variants.
+Tag for categorization. Badge for status labels with semantic color variants, sizes, icon and dot.
 
 **Import:** `import { Tag } from '@smworks-cz/ui-kit'`
 
@@ -1060,24 +1229,32 @@ Tag for categorization. Badge for status labels with semantic color variants.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `label` | `string` | — | Yes | Tag/Badge text. |
-| `onRemove` | `() => void` | — |  | Remove callback — shows ✕ button (Tag only). |
-| `variant` | `'default' | 'success' | 'info' | 'warning' | 'danger'` | 'default' |  | Badge semantic color. default = orange (brand). (Badge only). |
-| `color` | `string` | — |  | Custom Badge background color, overrides variant (Badge only). |
+| `onRemove` | `() => void` | — |  | Remove callback, shows an x button (Tag only). |
+| `variant` | `'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'` | 'default' |  | Badge color. default = alias of brand (orange, for emphasis, not for status). neutral = muted grey for quiet states. (Badge only). |
+| `size` | `'sm' | 'md'` | 'md' |  | sm is compact for dense tables (Badge only). |
+| `uppercase` | `boolean` | true |  | Uppercase the label (Badge only). |
+| `icon` | `ReactNode` | — |  | Icon left of the text, 10-12px (Badge only). |
+| `dot` | `boolean` | false |  | Colored dot before the text (Badge only). |
+| `color` | `string | { light: string; dark: string }` | — |  | Custom background, string or per-theme pair; overrides variant (Badge only). |
+| `textColor` | `string | { light: string; dark: string }` | — |  | Custom text color (Badge only). |
 
 ## Usage
 
 ```tsx
 <Tag label="React" onRemove={() => remove('react')} />
 <Badge label="NEW" />
-<Badge label="Schváleno" variant="success" />
-<Badge label="Zamítnuto" variant="danger" />
+<Badge label="Internal" variant="neutral" dot />
+<Badge label="Approved" variant="success" icon={<CheckIcon size={10} />} />
+<Badge label="Rejected" variant="danger" size="sm" />
+<Badge label="Type A" uppercase={false} color={{ light: '#DDF3E1', dark: 'rgba(30,122,42,0.4)' }} textColor={{ light: '#1a1a1a', dark: '#fff' }} />
 ```
 
 ## Notes
 
-- Badge text is automatically uppercased
-- Badge variant default is unchanged (orange) — additive, no breaking change
+- Never encode a status by color alone: add icon or dot
+- Badge variant default stays orange (alias of brand); use neutral for quiet states
 - Tag and Badge are separate exports from the same module
+- Badge passes native div attributes (title, data-*) through
 
 ---
 
@@ -1103,12 +1280,14 @@ Calendar with compact (date-picker with event dots) and full-size (month grid wi
 | `initialDate` | `Date` | — |  | Initial navigation date. |
 | `minDate` | `Date` | — |  | Minimum selectable date. |
 | `maxDate` | `Date` | — |  | Maximum selectable date. |
+| `size` | `'sm' | 'md'` | 'md' |  | Compact calendar size: sm = 28px cells (popovers, narrow columns), md = 36px. |
 
 ## Usage
 
 ```tsx
 // Compact
 <Calendar value={date} onChange={setDate} events={events} />
+<Calendar size="sm" value={date} onChange={setDate} />
 
 // Full-size with event bars
 <Calendar fullSize events={events} onEventClick={(ev) => console.log(ev)} />
@@ -1125,7 +1304,7 @@ Calendar with compact (date-picker with event dots) and full-size (month grid wi
 
 # Timeline
 
-Vertical or horizontal timeline with dots/icons and connecting line.
+Vertical or horizontal timeline with dots/icons and connecting line. Items accept ReactNode titles, a meta slot, custom content and section headings.
 
 **Import:** `import { Timeline } from '@smworks-cz/ui-kit'`
 
@@ -1133,7 +1312,7 @@ Vertical or horizontal timeline with dots/icons and connecting line.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `items` | `TimelineItem[]` | — | Yes | Items: { title, description?, date?, icon?, color? }. |
+| `items` | `TimelineItem[]` | — | Yes | Items: { title: ReactNode, description?: ReactNode, date?, icon?, color?, meta?, content?, variant?: "dot" | "section" }. |
 | `orientation` | `'vertical' | 'horizontal'` | 'vertical' |  | Timeline orientation. |
 
 ## Usage
@@ -1144,7 +1323,18 @@ Vertical or horizontal timeline with dots/icons and connecting line.
   { title: 'Shipped', date: '14:30', color: '#00A205' },
   { title: 'Delivered', date: '18:45' },
 ]} />
+
+// Process with sections, badges and content
+<Timeline items={[
+  { variant: 'section', title: 'Phase 1', meta: <Badge label="3 steps" size="sm" variant="neutral" /> },
+  { title: <>Analysis <Badge label="Always" size="sm" variant="success" /></>, content: <Button size="sm">Open</Button> },
+]} />
 ```
+
+## Notes
+
+- meta renders right of the title, content below the description (vertical orientation)
+- variant section = group heading without a dot
 
 ---
 
@@ -1224,6 +1414,7 @@ Advanced table with row selection, sticky header, and custom cell rendering.
 | `stickyHeader` | `boolean` | false |  | Sticky table header. |
 | `rowKey` | `string` | 'id' |  | Key for row identification. |
 | `onRowClick` | `(row: any) => void` | — |  | Row click callback. |
+| `bordered` | `boolean` | true |  | Border, radius and background. false = flush grid for use inside Card. |
 
 ## Usage
 
@@ -1344,7 +1535,8 @@ Dependency-free SVG line & area chart. Multiple series, smooth/linear curve, gri
 | `strokeWidth` | `number` | 2 |  | Line thickness. |
 | `fillOpacity` | `number` | 0.15 |  | Area fill opacity. |
 | `animate` | `boolean` | true |  | Draw-in animation on mount. |
-| `valueFormat` | `(value: number) => string` | — |  | Format axis/tooltip numbers. |
+| `valueFormat` | `(value: number) => string` | — |  | Format axis/tooltip numbers. The left margin grows with the widest label (e.g. "1 200 ms"). |
+| `margin` | `{ top?, right?, bottom?, left? }` | — |  | Plot margins; an explicit left overrides the automatic one. |
 | `onPointClick` | `(info) => void` | — |  | info: { category, categoryIndex, series, value }. |
 
 ## Usage
@@ -1497,7 +1689,7 @@ Tiny axis-less chart for embedding in Stat cards, tables, and rows. Line, area, 
 
 # Modal
 
-Modal dialog with overlay, focus trap, and glass effect.
+Modal dialog with overlay, focus trap, and glass effect. Part of the shared overlay stack: nested overlays render above it and Escape closes only the topmost one.
 
 **Import:** `import { Modal } from '@smworks-cz/ui-kit'`
 
@@ -1512,14 +1704,20 @@ Modal dialog with overlay, focus trap, and glass effect.
 | `children` | `ReactNode` | — | Yes | Body content. |
 | `footer` | `ReactNode` | — |  | Footer content (buttons). |
 | `size` | `'sm' | 'md' | 'lg' | 'xl' | 'fullscreen'` | 'md' |  | Size preset. xl is large but not fullscreen (1080px / 90vh). |
+| `fullscreenBelow` | `'sm' | 'md' | 'lg'` | — |  | Below this viewport breakpoint (640 / 768 / 1024px) the modal is fullscreen, above it a card per size. |
 | `width` | `number | string` | — |  | Explicit width. Overrides size. |
 | `maxHeight` | `number | string` | — |  | Explicit max height of the card; body scrolls beyond it. Overrides size height. |
-| `zIndex` | `number` | — |  | Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998). |
+| `zIndex` | `number` | — |  | Override overlay z-index for one instance (default reads --sm-ui-z-overlay, fallback 99998, and rises above the parent overlay). |
 | `dismissable` | `boolean` | true |  | Allow closing via overlay/ESC/close button. |
 | `showHeaderDivider` | `boolean` | true |  | Show divider line under header. |
 | `closeOnOverlay` | `boolean` | true |  | Close on overlay click. |
-| `closeOnEscape` | `boolean` | true |  | Close on Escape key. |
-| `showClose` | `boolean` | true |  | Show close button (×). |
+| `closeOnEscape` | `boolean` | true |  | Close on Escape key (only when the modal is the topmost overlay). |
+| `showClose` | `boolean` | true |  | Show close button (x). |
+| `initialFocus` | `'container' | 'first' | RefObject` | 'container' |  | Where focus goes on open. Focus returns to the previously focused element on close. |
+| `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px) for full-bleed content. |
+| `bodyClassName` | `string` | — |  | Class for the scrollable body. |
+| `bodyStyle` | `CSSProperties` | — |  | Inline styles for the scrollable body. |
+| `className / style` | `string / CSSProperties` | — |  | Applied to the card element. |
 
 ## Usage
 
@@ -1530,12 +1728,19 @@ const [open, setOpen] = useState(false);
 <Modal open={open} onClose={() => setOpen(false)} title="Confirm">
   <p>Are you sure?</p>
 </Modal>
+
+// Fullscreen on mobile, xl card on desktop, tabs edge-to-edge
+<Modal open={open} onClose={close} size="xl" fullscreenBelow="md" disableBodyPadding>
+  <Tabs ... />
+</Modal>
 ```
 
 ## Notes
 
 - Renders via React portal to document.body
-- Includes focus trap and body scroll lock
+- Focus trap skips hidden (display: none) elements; body scroll lock
+- Select / Popover / ConfirmDialog opened inside render above the modal; clicking their portals does not close it
+- Animations respect prefers-reduced-motion
 - Glass effect with backdrop-filter: blur(32px)
 
 ---
@@ -1553,16 +1758,20 @@ Side panel that slides in from left or right.
 | `open` | `boolean` | — | Yes | Controls visibility. |
 | `onClose` | `() => void` | — | Yes | Close callback. |
 | `position` | `'left' | 'right'` | 'right' |  | Slide direction. |
+| `variant` | `'edge' | 'floating'` | 'edge' |  | edge = attached to the viewport edge; floating = card with offset, radius and full border. |
+| `floatingOffset` | `number` | 16 |  | Offset from the viewport edges for variant floating. |
 | `title` | `string` | — |  | Header title. |
 | `children` | `ReactNode` | — | Yes | Body content. |
 | `footer` | `ReactNode` | — |  | Footer content. |
 | `width` | `string | number` | 400 |  | Panel width. |
 | `showClose` | `boolean` | true |  | Show close button. |
 | `closeOnOverlay` | `boolean` | true |  | Close on overlay click. |
+| `closeOnEscape` | `boolean` | true |  | Close on Escape (only when the drawer is the topmost overlay). |
+| `initialFocus` | `'container' | 'first' | RefObject` | 'container' |  | Where focus goes on open; focus trap; focus returns on close. |
 | `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px) for custom layouts. |
 | `bodyStyle` | `CSSProperties` | — |  | Inline styles for the scrollable body. |
 | `bodyClassName` | `string` | — |  | Class for the scrollable body. |
-| `zIndex` | `number` | — |  | Override overlay z-index (default reads CSS var --sm-ui-z-overlay, fallback 99998). |
+| `zIndex` | `number` | — |  | Override overlay z-index (default reads --sm-ui-z-overlay, fallback 99998, and rises above the parent overlay). |
 
 ## Usage
 
@@ -1575,7 +1784,14 @@ Side panel that slides in from left or right.
 <Drawer open={open} onClose={close} disableBodyPadding>
   <nav>...</nav>
 </Drawer>
+
+// Floating panel
+<Drawer open={open} onClose={close} variant="floating" width={360}>...</Drawer>
 ```
+
+## Notes
+
+- A ConfirmDialog or Modal opened from a Drawer renders above it without a zIndex prop
 
 ---
 
@@ -1589,8 +1805,9 @@ Breadcrumb navigation showing page hierarchy.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `items` | `{ label: string; href?: string }[]` | — | Yes | Navigation items. |
+| `items` | `{ label: string; href?: string; onClick?; icon? }[]` | — | Yes | Navigation items. Items without href render as a <button> (no href="#"). |
 | `separator` | `ReactNode` | '/' |  | Separator between items. |
+| `linkComponent` | `ElementType` | 'a' |  | Component used for items with href (Inertia / react-router Link). Receives href, onClick, style, children. |
 
 ## Usage
 
@@ -1600,6 +1817,9 @@ Breadcrumb navigation showing page hierarchy.
   { label: 'Projects', href: '/projects' },
   { label: 'Current' },
 ]} />
+
+// Client-side router
+<Breadcrumb linkComponent={Link} items={items} />
 ```
 
 ---
@@ -1661,7 +1881,7 @@ Step wizard for multi-step processes.
 
 # DropdownMenu
 
-Dropdown action menu with keyboard navigation.
+Dropdown action menu with keyboard navigation, top/bottom positions, auto-flip and optional controlled state.
 
 **Import:** `import { DropdownMenu } from '@smworks-cz/ui-kit'`
 
@@ -1669,9 +1889,13 @@ Dropdown action menu with keyboard navigation.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `trigger` | `ReactNode` | — | Yes | Trigger element. |
-| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, onClick?, disabled?, danger?, divider?, category?, shortcut?, keepOpenOnClick?, subItems? }. |
-| `position` | `'bottom-left' | 'bottom-right'` | 'bottom-left' |  | Menu position. |
+| `trigger` | `ReactNode` | — | Yes | Trigger element. Its own onClick (even with stopPropagation) does not block opening. |
+| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, suffix?, shortcut? (ReactNode), onClick?, disabled?, danger?, divider?, category?, keepOpenOnClick?, subItems?, unstyled? }. |
+| `position` | `'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'` | 'bottom-left' |  | bottom-* opens below, top-* above; -left / -right = edge alignment. |
+| `autoFlip` | `boolean` | true |  | Flip to the other side when there is no room. |
+| `open` | `boolean` | — |  | Controlled open state. |
+| `defaultOpen` | `boolean` | false |  | Initial state for uncontrolled usage. |
+| `onOpenChange` | `(open: boolean) => void` | — |  | Called on open/close requests. |
 | `triggerOnRightClick` | `boolean` | false |  | Open on right-click instead of left. |
 
 ## Usage
@@ -1688,16 +1912,20 @@ Dropdown action menu with keyboard navigation.
   ]}
 />
 
-// ReactNode label without onClick — passive custom content (no padding, no hover, no close)
-// ReactNode label with onClick — clickable custom item (no padding, has hover, closes)
+// Badge next to a label, menu above a bottom tab bar
+<DropdownMenu position="top-right" trigger={<Avatar initials="JN" />} items={[
+  { label: 'Changelog', suffix: <Badge label="3" size="sm" variant="danger" />, onClick: openChangelog },
+  { unstyled: true, label: <UserCard /> },
+]} />
 ```
 
 ## Notes
 
-- label accepts ReactNode for custom content
-- ReactNode label without onClick: no padding, no hover, no close on click
-- ReactNode label with onClick: no padding, has hover, closes on click
+- label accepts ReactNode; it gets the same padding as text so it stays in the vertical grid
+- unstyled: true renders the label raw (no padding, hover or close) for fully custom rows
+- suffix renders on the right of the label (badge dot, count); shortcut is a ReactNode too
 - category: string renders an uppercase section header to group items
+- Escape closes only the menu when it is the topmost overlay
 
 ---
 
@@ -1711,7 +1939,7 @@ Styled anchor link with icon support.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'default' | 'danger'` | 'default' |  | Color variant. |
+| `variant` | `'default' | 'danger' | 'primary' | 'muted'` | 'default' |  | Color variant. primary = brand orange, muted = grey. |
 | `icon` | `ReactNode` | — |  | Icon. |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position. |
 | `href` | `string` | — |  | URL. |
@@ -1764,7 +1992,9 @@ const filtered = items.filter(i => i.label.toLowerCase().includes(query.toLowerC
 
 - Consumer handles all filtering logic
 - Results grouped by category automatically
-- Keyboard: arrows navigate, enter selects, escape closes
+- First result is highlighted on open and whenever results change, so Enter selects it without pressing ArrowDown
+- Root has role="dialog" + aria-modal, the input role="combobox", the list role="listbox"
+- Keyboard: arrows navigate, enter selects, escape closes (only the Spotlight, not an overlay below it)
 - loading=true shows skeleton rows while fetching results
 
 ---
@@ -1810,7 +2040,7 @@ Multi-step form wizard wrapping Stepper with content areas and navigation button
 
 # AppSidebar
 
-Collapsible application sidebar with glass effect. No built-in toggle — consumer provides their own.
+Collapsible application sidebar with glass effect, edge or floating variant, optional built-in collapse toggle and header/footer slots.
 
 **Import:** `import { AppSidebar } from '@smworks-cz/ui-kit'`
 
@@ -1823,25 +2053,31 @@ Collapsible application sidebar with glass effect. No built-in toggle — consum
 | `onCollapse` | `(collapsed: boolean) => void` | — |  | Collapse change callback. |
 | `width` | `number` | 260 |  | Expanded width in px. |
 | `collapsedWidth` | `number` | 64 |  | Collapsed width in px. |
+| `variant` | `'edge' | 'floating'` | 'edge' |  | edge = attached to the layout edge; floating = card with offset, radius and shadow. |
+| `floatingOffset` | `number` | 16 |  | Offset of the floating panel in px. |
+| `collapsible` | `boolean` | false |  | Built-in collapse/expand button in the footer (calls onCollapse). |
+| `collapseLabel` | `{ collapse: string; expand: string }` | — |  | Labels of the built-in button. |
+| `header` | `ReactNode` | — |  | Non-scrolling header above the navigation (logo). |
+| `footer` | `ReactNode` | — |  | Non-scrolling footer below the navigation (profile). |
 
 ## Usage
 
 ```tsx
-<AppSidebar collapsed={collapsed} onCollapse={setCollapsed}>
-  <nav>...</nav>
+<AppSidebar collapsed={collapsed} onCollapse={setCollapsed} variant="floating" collapsible header={<Logo />}>
+  <SidebarItem label="Dashboard" icon={<HouseIcon />} collapsed={collapsed} />
 </AppSidebar>
 ```
 
 ## Notes
 
-- No built-in collapse button — add your own
+- Without collapsible add your own toggle
 - Icons center horizontally when collapsed
 
 ---
 
 # SidebarItem
 
-Navigation item for AppSidebar with icon, hover effect, active state, and collapsible children.
+Navigation item for AppSidebar with icon, hover effect, active state, collapsible children, link rendering and a collapsed flyout.
 
 **Import:** `import { SidebarItem } from '@smworks-cz/ui-kit'`
 
@@ -1849,21 +2085,27 @@ Navigation item for AppSidebar with icon, hover effect, active state, and collap
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `label` | `string` | — | Yes | Item text label. |
+| `label` | `string` | — | Yes | Item text label. In collapsed mode it is the aria-label and tooltip. |
 | `icon` | `ReactNode` | — |  | Icon before text. |
-| `active` | `boolean` | false |  | Active (selected) state. |
+| `active` | `boolean` | false |  | Active (selected) state (aria-current="page"). |
+| `href` | `string` | — |  | Render as <a href> (middle-click, copy address). |
+| `as` | `ElementType` | 'a' |  | Component used with href (Inertia / react-router Link). |
+| `size` | `'sm' | 'md'` | 'sm' |  | sm = 13px font, md = 14px font and larger padding. |
 | `defaultExpanded` | `boolean` | false |  | Default expanded state (uncontrolled). |
 | `expanded` | `boolean` | — |  | Controlled expanded state. |
 | `onExpandedChange` | `(expanded: boolean) => void` | — |  | Expand change callback. |
 | `onClick` | `() => void` | — |  | Click callback. |
 | `children` | `ReactNode` | — |  | Nested SidebarItem components. Enables collapsible mode. |
-| `collapsed` | `boolean` | false |  | Collapsed sidebar mode (icon only). |
-| `disabled` | `boolean` | false |  | Disable interaction. |
+| `collapsed` | `boolean` | false |  | Collapsed sidebar mode: icon only, aria-label, tooltip on the right; groups open a flyout with their children on click. |
+| `collapsedTooltip` | `boolean` | true |  | Show the label tooltip in collapsed mode. |
+| `disabled` | `boolean` | false |  | Disable interaction (muted text and icon). |
+| `ref / ...rest` | `Ref<HTMLElement> / HTMLAttributes` | — |  | Forwards ref; data-* and aria-* attributes pass through. |
 
 ## Usage
 
 ```tsx
 <SidebarItem label="Dashboard" icon={<HouseIcon size={18} />} active onClick={...} />
+<SidebarItem label="Projects" icon={<FolderIcon size={18} />} href="/projects" as={Link} />
 
 <SidebarItem label="Settings" icon={<GearIcon size={18} />} defaultExpanded>
   <SidebarItem label="General" onClick={...} />
@@ -1874,7 +2116,7 @@ Navigation item for AppSidebar with icon, hover effect, active state, and collap
 ## Notes
 
 - Nest SidebarItem inside SidebarItem for collapsible groups
-- collapsed prop shows icon-only mode (for collapsed AppSidebar)
+- collapsed prop shows icon-only mode (for collapsed AppSidebar); a collapsed group opens a flyout popover with its children and closes after picking one
 - Children animate open/close with max-height transition
 
 ---
@@ -1960,12 +2202,18 @@ Lightweight panel sliding from any direction. Glass effect with overlay.
 | `side` | `'bottom' | 'right' | 'left' | 'top'` | 'bottom' |  | Slide direction. |
 | `title` | `string` | — |  | Panel title. |
 | `showClose` | `boolean` | true |  | Show close button. |
+| `closeOnOverlay` | `boolean` | true |  | Close on overlay click. |
+| `closeOnEscape` | `boolean` | true |  | Close on Escape (only when topmost). |
+| `initialFocus` | `'container' | 'first' | RefObject` | 'container' |  | Focus target on open; focus trap; focus returns on close. |
+| `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px). |
+| `bodyStyle / bodyClassName` | `CSSProperties / string` | — |  | Applied to the scrollable body. |
+| `zIndex` | `number` | — |  | Override overlay z-index for one instance. |
 
 ## Usage
 
 ```tsx
 <Sheet open={open} onClose={() => setOpen(false)} side="bottom" title="Filters">
-  <FilterForm />
+  <Select options={clients} value={client} onChange={setClient} />  {/* dropdown renders above the sheet */}
 </Sheet>
 ```
 
@@ -1983,7 +2231,7 @@ Toast notifications with auto-dismiss and stack animation. Requires ToasterProvi
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'info' | 'success' | 'error'` | 'info' |  | Notification type. |
+| `variant` | `'info' | 'success' | 'warning' | 'error'` | 'info' |  | Notification type. warning = between success and error (saved but not deployed). |
 | `title` | `string` | — | Yes | Notification title. |
 | `content` | `string` | — |  | Optional description. |
 | `icon` | `ReactNode` | — |  | Custom icon. |
@@ -2011,6 +2259,7 @@ dismiss(id);
 - ToasterProvider must wrap the app
 - toast() returns an ID for manual dismiss
 - duration prop on ToasterProvider sets global default
+- Toasts sit in their own layer (--sm-ui-z-toast, default 100050) above all kit overlays
 
 ---
 
@@ -2173,11 +2422,15 @@ Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally.
 | `onConfirm` | `() => void` | — | Yes | Confirm callback. |
 | `onCancel` | `() => void` | — | Yes | Cancel callback. |
 | `title` | `string` | — | Yes | Dialog title. |
-| `description` | `string` | — |  | Description text. |
+| `description` | `ReactNode` | — |  | Description: text or node (list of affected items, emphasis). |
+| `content` | `ReactNode | ({ confirm, cancel, setConfirmDisabled }) => ReactNode` | — |  | Custom content below the description, e.g. a type-to-confirm input that enables the confirm button. |
+| `confirmDisabled` | `boolean` | false |  | Disable the confirm button. |
 | `confirmLabel` | `string` | 'Potvrdit' |  | Confirm button text. |
 | `cancelLabel` | `string` | 'Zrušit' |  | Cancel button text. |
 | `variant` | `'default' | 'danger'` | 'default' |  | Danger variant: red confirm button. |
 | `loading` | `boolean` | false |  | Loading state on confirm button. |
+| `zIndex` | `number` | — |  | Override z-index; by default it renders above the overlay it was opened from (Drawer, Modal). |
+| `closeOnOverlay / closeOnEscape / dismissable` | `boolean` | true |  | Parity with Modal. |
 
 ## Usage
 
@@ -2191,7 +2444,26 @@ Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally.
   variant="danger"
   confirmLabel="Smazat"
 />
+
+// Type-to-confirm
+<ConfirmDialog
+  open={open}
+  title="Smazat projekt?"
+  variant="danger"
+  confirmDisabled
+  description={<>Pro potvrzení napište <strong>{slug}</strong>.</>}
+  content={({ setConfirmDisabled }) => (
+    <Input placeholder={slug} onChange={(e) => setConfirmDisabled(e.target.value !== slug)} />
+  )}
+  onConfirm={deleteProject}
+  onCancel={close}
+/>
 ```
+
+## Notes
+
+- Opened from a Drawer it is visible above the drawer without any zIndex prop
+- ConfirmOptions of useConfirm() accept the same description / content / confirmDisabled / dismissable
 
 ---
 
@@ -2414,6 +2686,74 @@ Resizable panel splitter with draggable divider. Supports horizontal/vertical or
 
 # Hooks
 
+# useOverlayState
+
+State of the shared overlay stack (Modal, Drawer, Sheet, Popover, dropdowns...). Use it to pause global keyboard shortcuts while a kit overlay is open.
+
+**Import:** `import { useOverlayState } from '@smworks-cz/ui-kit'`
+
+**Returns:** `{ open: boolean; count: number; topKind: "modal" | "popover" | null }`
+
+## Usage
+
+```tsx
+import { useOverlayState } from '@smworks-cz/ui-kit';
+
+const { open } = useOverlayState();
+useEffect(() => {
+  if (open) return; // a kit overlay is open, leave shortcuts alone
+  const handler = (e: KeyboardEvent) => { if (e.key === 'n') createTask(); };
+  document.addEventListener('keydown', handler);
+  return () => document.removeEventListener('keydown', handler);
+}, [open]);
+```
+
+## Notes
+
+- Replaces document.querySelector("[role=dialog]") checks
+- Updates synchronously when overlays open or close
+
+---
+
+# useOverlay
+
+Registers a custom app layer (tour over a modal, lightbox, editor menu) in the kit overlay stack, so Escape closes only the topmost layer, parent outside-click ignores clicks into it and it gets a z-index above its parent.
+
+**Import:** `import { useOverlay } from '@smworks-cz/ui-kit'`
+
+**Returns:** `{ id, zIndex, contextValue, contains(target) }`
+
+## Usage
+
+```tsx
+import { useOverlay, OverlayContext } from '@smworks-cz/ui-kit';
+
+function TourOverlay({ open, onClose, children }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { zIndex, contextValue } = useOverlay({
+    open,
+    kind: 'modal',            // 'modal' | 'popover' - picks the z-index base
+    onEscape: onClose,        // called only when this layer is topmost
+    getNodes: () => [ref.current],
+  });
+  if (!open) return null;
+  return createPortal(
+    <OverlayContext.Provider value={contextValue}>
+      <div ref={ref} style={{ position: 'fixed', inset: 0, zIndex }}>{children}</div>
+    </OverlayContext.Provider>,
+    document.body,
+  );
+}
+```
+
+## Notes
+
+- Wrap the layer content in OverlayContext.Provider so overlays rendered inside know their parent
+- Pass an empty onEscape to swallow Escape without closing
+- Z-index bases: --sm-ui-z-overlay 99998, --sm-ui-z-popover 99999, --sm-ui-z-toast 100050; constants exported as Z_INDEX, live values via getZIndexBase(kind)
+
+---
+
 # useTheme
 
 Hook to detect current theme. Returns "light" or "dark". Reacts to changes automatically.
@@ -2442,6 +2782,8 @@ const t = tokens[useTheme()];
 - Reads data-theme attribute from <html> or <body>
 - Falls back to prefers-color-scheme media query
 - Default: "light"
+- Correct on the first render (no light-mode flash when data-theme is set before mount)
+- Works without matchMedia (jsdom, SSR) - no polyfill needed in tests
 - Uses MutationObserver + matchMedia listener for reactivity
 
 ---
@@ -2474,7 +2816,7 @@ if (ok) await deleteItem();
 
 - Must be called inside <ConfirmProvider>
 - Resolves true on confirm, false on cancel/overlay/ESC
-- ConfirmOptions: { title, description?, confirmLabel?, cancelLabel?, variant? }
+- ConfirmOptions: { title, description?: ReactNode, content?, confirmDisabled?, confirmLabel?, cancelLabel?, variant?, dismissable? }
 - Declarative <ConfirmDialog> remains available for controlled usage
 
 ---

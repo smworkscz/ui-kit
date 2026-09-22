@@ -34,7 +34,8 @@ const sizeConfig = {
 
 export type SwitchSize = 'sm' | 'md' | 'lg';
 
-export interface SwitchProps {
+export interface SwitchProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'size' | 'checked' | 'type' | 'style' | 'className'> {
   /** Stav přepínače. */
   checked?: boolean;
   /** Callback volaný při změně stavu. */
@@ -48,9 +49,13 @@ export interface SwitchProps {
    * @default 'md'
    */
   size?: SwitchSize;
-  /** Dodatečná CSS třída. */
+  /** Přístupný název bez viditelného popisku (matice přepínačů apod.). */
+  'aria-label'?: string;
+  /** ID prvku s přístupným názvem. */
+  'aria-labelledby'?: string;
+  /** Dodatečná CSS třída pro obalový element. */
   className?: string;
-  /** Další inline styly. */
+  /** Další inline styly pro obalový element. */
   style?: React.CSSProperties;
 }
 
@@ -62,9 +67,12 @@ export interface SwitchProps {
  * Pilulkový tvar s plynulou animací posunu.
  * Oranžový ve stavu zapnuto, jemný okraj ve stavu vypnuto.
  *
+ * Nativní atributy (`name`, `value`, `aria-label`, `data-*`…) se předávají na `<input>`.
+ *
  * @example
  * ```tsx
  * <Switch label="Noční režim" checked={dark} onChange={setDark} />
+ * <Switch aria-label="E-mail: nové úkoly" checked={on} onChange={setOn} name="email_tasks" />
  * ```
  */
 export const Switch: React.FC<SwitchProps> = ({
@@ -75,11 +83,14 @@ export const Switch: React.FC<SwitchProps> = ({
   size = 'md',
   className,
   style,
+  id: idProp,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
   const sc = sizeConfig[size];
-  const id = useId();
+  const autoId = useId();
+  const id = idProp ?? autoId;
 
   const handleClick = () => {
     if (disabled) return;
@@ -154,6 +165,7 @@ export const Switch: React.FC<SwitchProps> = ({
           onChange={() => onChange?.(!checked)}
           style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
           aria-checked={checked}
+          {...rest}
         />
         <span style={trackStyle}>
           <span style={thumbStyle} />

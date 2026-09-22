@@ -4,7 +4,7 @@ import { PageLayout, H1, H2, Paragraph, PropsTable, VariantShowcase } from './sh
 import type { PropDef } from './shared';
 
 const propDefs: PropDef[] = [
-  { name: 'variant', type: "'info' | 'success' | 'error'", defaultValue: "'info'", description: 'Typ notifikace.' },
+  { name: 'variant', type: "'info' | 'success' | 'warning' | 'error'", defaultValue: "'info'", description: 'Typ notifikace. warning = stav mezi úspěchem a chybou (uloženo, ale nenasazeno).' },
   { name: 'title', type: 'string', required: true, description: 'Nadpis notifikace.' },
   { name: 'content', type: 'string', description: 'Volitelný popis.' },
   { name: 'icon', type: 'ReactNode', description: 'Vlastní ikona.' },
@@ -16,6 +16,7 @@ const providerPropDefs: PropDef[] = [
   { name: 'toastWidth', type: 'number', defaultValue: '380', description: 'Šířka notifikace v px.' },
   { name: 'maxToasts', type: 'number', defaultValue: '5', description: 'Maximální počet viditelných.' },
   { name: 'duration', type: 'number', defaultValue: '4000', description: 'Globální výchozí doba trvání v ms. Přepíše se per-toast hodnotou.' },
+  { name: 'gap / offset', type: 'number', defaultValue: '8 / 16', description: 'Mezera mezi rozbalenými toasty a vzdálenost od okraje obrazovky.' },
 ];
 
 const ToastDemo: React.FC = () => {
@@ -24,6 +25,7 @@ const ToastDemo: React.FC = () => {
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <Button size="sm" onClick={() => toast({ variant: 'info', title: 'Informace', content: 'Toto je informační zpráva.' })}>Info</Button>
       <Button size="sm" onClick={() => toast({ variant: 'success', title: 'Úspěch', content: 'Operace dokončena.' })}>Success</Button>
+      <Button size="sm" onClick={() => toast({ variant: 'warning', title: 'Uloženo, ale nenasazeno', content: 'Router je nedosažitelný, změna se nasadí později.' })}>Warning</Button>
       <Button size="sm" onClick={() => toast({ variant: 'error', title: 'Chyba', content: 'Nastala neočekávaná chyba.' })}>Error</Button>
     </div>
   );
@@ -32,7 +34,7 @@ const ToastDemo: React.FC = () => {
 export const ToastPage: React.FC = () => (
   <PageLayout>
     <H1>Toast</H1>
-    <Paragraph large>Notifikační zprávy s auto-dismiss a stack animací. Vyžaduje ToasterProvider.</Paragraph>
+    <Paragraph large>Notifikační zprávy s auto-dismiss a stack animací. Vyžaduje ToasterProvider. Toasty leží ve vlastní vrstvě (--sm-ui-z-toast) nad všemi overlayi kitu.</Paragraph>
 
     <H2>Ukázka</H2>
     <ToastDemo />

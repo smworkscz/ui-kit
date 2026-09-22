@@ -1,5 +1,6 @@
-import React from 'react';
-import { Tooltip, Button } from '../../../src';
+import React, { useState } from 'react';
+import { Tooltip, Button, Switch, SidebarItem } from '../../../src';
+import { House } from '@phosphor-icons/react';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
 
@@ -11,8 +12,8 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'content', type: 'string | ReactNode', required: true, description: 'Obsah tooltipu.' },
-  { name: 'children', type: 'ReactElement', required: true, description: 'Trigger element.' },
+  { name: 'content', type: 'string | ReactNode', description: 'Obsah tooltipu. undefined / null / "" / false = bublina se nezobrazí (podmíněná nápověda).' },
+  { name: 'children', type: 'ReactElement', required: true, description: 'Trigger element. Komponenta bez forwardRef se obalí neviditelným obalem (display: contents).' },
   { name: 'position', type: "'top' | 'bottom' | 'left' | 'right'", defaultValue: "'top'", description: 'Pozice vůči triggeru.' },
   { name: 'delay', type: 'number', defaultValue: '0', description: 'Zpoždění zobrazení v ms.' },
   { name: 'mode', type: "'anchor' | 'cursor'", defaultValue: "'anchor'", description: 'Režim pozicování. cursor sleduje myš.' },
@@ -21,6 +22,19 @@ const propDefs: PropDef[] = [
   { name: 'openDelay', type: 'number', description: 'Prodleva otevření (ms). Přepíše delay.' },
   { name: 'closeDelay', type: 'number', defaultValue: '0', description: 'Prodleva zavření (ms) pro hover-out grace.' },
 ];
+
+const ConditionalDemo: React.FC = () => {
+  const [canBuild, setCanBuild] = useState(false);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+      <Switch label="Build je možný" checked={canBuild} onChange={setCanBuild} />
+      <Tooltip content={canBuild ? undefined : 'Chybí přiřazený server'}>
+        <Button disabled={!canBuild}>Postavit</Button>
+      </Tooltip>
+      <span style={{ fontSize: 12, opacity: 0.6 }}>content={canBuild ? 'undefined' : "'Chybí přiřazený server'"}</span>
+    </div>
+  );
+};
 
 export const TooltipPage: React.FC = () => (
   <PageLayout>
@@ -45,16 +59,34 @@ export const TooltipPage: React.FC = () => (
     </VariantShowcase>
 
     <H2>Cursor mode</H2>
-    <VariantShowcase label="Tooltip sleduje kurzor myši — ideální pro široké prvky (Gantt bary)">
+    <VariantShowcase label="Tooltip sleduje kurzor myši - ideální pro široké prvky (Gantt bary)">
       <Tooltip content="Detail úkolu #42" mode="cursor" delay={0}>
         <div style={{ width: 600, padding: '16px 24px', background: 'rgba(252,79,0,0.15)', borderRadius: 8, fontFamily: "'Zalando Sans', sans-serif", fontSize: 14, cursor: 'default' }}>
-          Široký Gantt bar — najeďte kamkoli
+          Široký Gantt bar - najeďte kamkoli
         </div>
       </Tooltip>
     </VariantShowcase>
 
+    <H2>Podmíněná nápověda</H2>
+    <Paragraph>
+      Tlačítko se neschovává, jen zešedne s důvodem. Když důvod není, <code>content</code> je <code>undefined</code>
+      a žádná bublina nevznikne - není nutné podmíněně obalovat.
+    </Paragraph>
+    <VariantShowcase label="content={muze ? undefined : 'proč ne'}">
+      <ConditionalDemo />
+    </VariantShowcase>
+
+    <H2>Komponenta bez refu</H2>
+    <VariantShowcase label="Tooltip obalí i komponentu, která neforwarduje ref, bez blokového obalu">
+      <div style={{ width: 200 }}>
+        <Tooltip content="Přehled projektů" position="right">
+          <SidebarItem label="Dashboard" icon={<House size={18} />} active />
+        </Tooltip>
+      </div>
+    </VariantShowcase>
+
     <H2>Close delay</H2>
-    <VariantShowcase label="Prodleva zavření 300 ms — hover-out grace perioda">
+    <VariantShowcase label="Prodleva zavření 300 ms - hover-out grace perioda">
       <Tooltip content="Zmizím se zpožděním" closeDelay={300} delay={0}>
         <Button variant="outline" size="sm">Hover a odjeďte pomalu</Button>
       </Tooltip>

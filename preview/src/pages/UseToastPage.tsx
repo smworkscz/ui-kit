@@ -9,7 +9,7 @@ const returnDefs: PropDef[] = [
 ];
 
 const optionsDefs: PropDef[] = [
-  { name: 'variant', type: "'info' | 'success' | 'error'", defaultValue: "'info'", description: 'Typ notifikace.' },
+  { name: 'variant', type: "'info' | 'success' | 'warning' | 'error'", defaultValue: "'info'", description: 'Typ notifikace.' },
   { name: 'title', type: 'string', required: true, description: 'Nadpis notifikace.' },
   { name: 'content', type: 'string', description: 'Volitelný popis pod nadpisem.' },
   { name: 'icon', type: 'ReactNode', description: 'Vlastní ikona.' },
@@ -26,6 +26,9 @@ const ToastDemo: React.FC = () => {
       </Button>
       <Button size="sm" onClick={() => toast({ variant: 'success', title: 'Uloženo', content: 'Změny byly úspěšně uloženy.' })}>
         Success
+      </Button>
+      <Button size="sm" onClick={() => toast({ variant: 'warning', title: 'Uloženo, ale nenasazeno', content: 'Router je nedosažitelný.' })}>
+        Warning
       </Button>
       <Button size="sm" onClick={() => toast({ variant: 'error', title: 'Chyba', content: 'Nastala neočekávaná chyba.' })}>
         Error

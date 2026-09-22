@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, createContext, useContext } from 'react';
+import React, { useState, useCallback, useRef, useEffect, createContext, useContext } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import { Modal } from '../Modal';
 
@@ -37,6 +37,18 @@ const tokens = {
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
+/** Kontext předaný funkci `content` — umožňuje řídit dialog z vlastního obsahu. */
+export interface ConfirmContentContext {
+  /** Potvrdí dialog (stejné jako klik na potvrzovací tlačítko). */
+  confirm: () => void;
+  /** Zruší dialog. */
+  cancel: () => void;
+  /** Zapne / vypne potvrzovací tlačítko (např. type-to-confirm). */
+  setConfirmDisabled: (disabled: boolean) => void;
+}
+
+export type ConfirmContent = React.ReactNode | ((ctx: ConfirmContentContext) => React.ReactNode);
+
 export interface ConfirmDialogProps {
   /** Řídí zobrazení potvrzovacího dialogu. */
   open: boolean;
@@ -46,8 +58,15 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   /** Titulek dialogu. */
   title: string;
-  /** Volitelný popis akce. */
-  description?: string;
+  /** Volitelný popis akce. Text nebo ReactNode (seznam položek, zvýraznění…). */
+  description?: React.ReactNode;
+  /**
+   * Vlastní obsah pod popisem (input pro type-to-confirm, checkbox…).
+   * Funkce dostane `{ confirm, cancel, setConfirmDisabled }`.
+   */
+  content?: ConfirmContent;
+  /** Zakáže potvrzovací tlačítko (např. dokud uživatel nepotvrdí vstup). @default false */
+  confirmDisabled?: boolean;
   /** Text potvrzovacího tlačítka. @default 'Potvrdit' */
   confirmLabel?: string;
   /** Text zrušovacího tlačítka. @default 'Zrušit' */
@@ -56,6 +75,14 @@ export interface ConfirmDialogProps {
   variant?: 'default' | 'danger';
   /** Stav načítání potvrzovacího tlačítka. @default false */
   loading?: boolean;
+  /** z-index overlaye. Výchozí se počítá automaticky nad nadřazený overlay (Drawer, Modal). */
+  zIndex?: number;
+  /** Zavře dialog kliknutím na překryvnou vrstvu. @default true */
+  closeOnOverlay?: boolean;
+  /** Zavře dialog stisknutím klávesy Escape. @default true */
+  closeOnEscape?: boolean;
+  /** Umožní zavření dialogu jinak než tlačítky. @default true */
+  dismissable?: boolean;
   /** Další inline styly. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída. */
@@ -68,7 +95,7 @@ export interface ConfirmDialogProps {
  * Předpřipravený modální dialog pro potvrzení akce.
  *
  * Interně používá komponentu `Modal`. Podporuje standardní a danger variantu
- * s volitelným stavem načítání.
+ * s volitelným stavem načítání. Otevřený z Draweru / Modalu se vždy vykreslí nad ním.
  *
  * @example
  * ```tsx
@@ -80,6 +107,17 @@ export interface ConfirmDialogProps {
  *   description="Tato akce je nevratná."
  *   variant="danger"
  * />
+ *
+ * // Type-to-confirm
+ * <ConfirmDialog
+ *   open={open}
+ *   title="Smazat projekt?"
+ *   confirmDisabled
+ *   content={({ setConfirmDisabled }) => (
+ *     <Input placeholder={slug} onChange={(e) => setConfirmDisabled(e.target.value !== slug)} />
+ *   )}
+ *   …
+ * />
  * ```
  */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -88,10 +126,16 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onCancel,
   title,
   description,
+  content,
+  confirmDisabled = false,
   confirmLabel = 'Potvrdit',
   cancelLabel = 'Zrušit',
   variant = 'default',
   loading = false,
+  zIndex,
+  closeOnOverlay = true,
+  closeOnEscape = true,
+  dismissable = true,
   style,
   className,
 }) => {
@@ -100,12 +144,25 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   const [cancelHovered, setCancelHovered] = useState(false);
   const [confirmHovered, setConfirmHovered] = useState(false);
+  const [contentDisabled, setContentDisabled] = useState(false);
+
+  // Reset stavu z obsahu při každém otevření
+  useEffect(() => {
+    if (open) setContentDisabled(false);
+  }, [open]);
 
   const isDanger = variant === 'danger';
   const confirmBg = isDanger
     ? confirmHovered ? t.dangerHover : t.dangerBg
     : confirmHovered ? t.confirmHover : t.confirmBg;
   const confirmTextColor = isDanger ? t.dangerText : t.confirmText;
+  const isConfirmDisabled = loading || confirmDisabled || contentDisabled;
+
+  const ctx: ConfirmContentContext = {
+    confirm: () => { if (!isConfirmDisabled) onConfirm(); },
+    cancel: onCancel,
+    setConfirmDisabled: setContentDisabled,
+  };
 
   return (
     <Modal
@@ -113,6 +170,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       onClose={onCancel}
       title={title}
       size="sm"
+      zIndex={zIndex}
+      closeOnOverlay={closeOnOverlay}
+      closeOnEscape={closeOnEscape}
+      dismissable={dismissable}
       className={className}
       style={style}
       footer={
@@ -147,7 +208,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading}
+            disabled={isConfirmDisabled}
             onMouseEnter={() => setConfirmHovered(true)}
             onMouseLeave={() => setConfirmHovered(false)}
             style={{
@@ -158,13 +219,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               background: confirmBg,
               border: 'none',
               borderRadius: '6px',
-              cursor: loading ? 'not-allowed' : 'pointer',
+              cursor: isConfirmDisabled ? 'not-allowed' : 'pointer',
               fontFamily: "'Zalando Sans', sans-serif",
               fontSize: '14px',
               fontWeight: 500,
               color: confirmTextColor,
               lineHeight: 'normal',
-              opacity: loading ? 0.7 : 1,
+              opacity: isConfirmDisabled ? 0.6 : 1,
               transition: 'background-color 0.12s ease, opacity 0.12s ease',
             }}
           >
@@ -174,7 +235,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       }
     >
       {description && (
-        <p
+        <div
           style={{
             margin: 0,
             fontFamily: "'Zalando Sans', sans-serif",
@@ -184,7 +245,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           }}
         >
           {description}
-        </p>
+        </div>
+      )}
+      {content && (
+        <div style={{ marginTop: description ? '16px' : 0 }}>
+          {typeof content === 'function' ? content(ctx) : content}
+        </div>
       )}
     </Modal>
   );
@@ -198,14 +264,23 @@ ConfirmDialog.displayName = 'ConfirmDialog';
 export interface ConfirmOptions {
   /** Titulek dialogu. */
   title: string;
-  /** Volitelný popis akce. */
-  description?: string;
+  /** Volitelný popis akce. Text nebo ReactNode. */
+  description?: React.ReactNode;
+  /**
+   * Vlastní obsah pod popisem. Funkce dostane `{ confirm, cancel, setConfirmDisabled }`,
+   * takže lze potvrzení podmínit vstupem (type-to-confirm).
+   */
+  content?: ConfirmContent;
+  /** Počáteční stav potvrzovacího tlačítka. @default false */
+  confirmDisabled?: boolean;
   /** Text potvrzovacího tlačítka. @default 'Potvrdit' */
   confirmLabel?: string;
   /** Text zrušovacího tlačítka. @default 'Zrušit' */
   cancelLabel?: string;
   /** Varianta dialogu – 'danger' zvýrazní potvrzovací tlačítko červeně. @default 'default' */
   variant?: 'default' | 'danger';
+  /** Umožní zavření dialogu overlay klikem / Escape (= zrušení). @default true */
+  dismissable?: boolean;
 }
 
 interface ConfirmContextValue {
@@ -259,9 +334,12 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
         onCancel={() => finish(false)}
         title={options?.title ?? ''}
         description={options?.description}
+        content={options?.content}
+        confirmDisabled={options?.confirmDisabled}
         confirmLabel={options?.confirmLabel}
         cancelLabel={options?.cancelLabel}
         variant={options?.variant}
+        dismissable={options?.dismissable}
       />
     </ConfirmContext.Provider>
   );

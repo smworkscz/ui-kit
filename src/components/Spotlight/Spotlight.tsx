@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 import { Skeleton } from '../Skeleton/Skeleton';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
@@ -127,6 +130,8 @@ export const Spotlight: React.FC<SpotlightProps> = ({
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
+  const reducedMotion = useReducedMotion();
+  const duration = reducedMotion ? 0 : ANIM_DURATION;
 
   const [visible, setVisible] = useState(false);
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
@@ -134,6 +139,16 @@ export const Spotlight: React.FC<SpotlightProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  ensurePlaceholderStyle();
+
+  const { zIndex, contextValue } = useOverlay({
+    open: visible,
+    kind: 'modal',
+    onEscape: onClose,
+    getNodes: () => [cardRef.current],
+  });
 
   // ── Hide scrollbar (webkit) ──────────────────────────────────────────
 
@@ -166,9 +181,10 @@ export const Spotlight: React.FC<SpotlightProps> = ({
       const timer = setTimeout(() => {
         setVisible(false);
         setAnimState('idle');
-      }, ANIM_DURATION);
+      }, duration);
       return () => clearTimeout(timer);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // ── Auto-focus input ────────────────────────────────────────────────────
@@ -180,9 +196,10 @@ export const Spotlight: React.FC<SpotlightProps> = ({
   }, [visible, animState]);
 
   // ── Reset highlight when results change ─────────────────────────────────
+  // První výsledek je zvýrazněný rovnou, takže Enter bez šipky otevře první položku.
 
   useEffect(() => {
-    setHighlightIndex(-1);
+    setHighlightIndex(results.length > 0 ? 0 : -1);
   }, [results]);
 
   // ── Scroll highlighted item into view ───────────────────────────────────
@@ -252,7 +269,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
 
   const getOverlayStyle = (): React.CSSProperties => {
     const base: React.CSSProperties = {
-      transition: `opacity ${ANIM_DURATION}ms ease`,
+      transition: duration ? `opacity ${duration}ms ease` : 'none',
     };
     if (animState === 'opening' || animState === 'idle') return { ...base, opacity: 0 };
     if (animState === 'open') return { ...base, opacity: 1 };
@@ -261,7 +278,9 @@ export const Spotlight: React.FC<SpotlightProps> = ({
 
   const getCardAnimStyle = (): React.CSSProperties => {
     const base: React.CSSProperties = {
-      transition: `opacity ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${ANIM_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+      transition: duration
+        ? `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1), transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1)`
+        : 'none',
     };
     if (animState === 'opening' || animState === 'idle') {
       return { ...base, opacity: 0, transform: 'scale(0.95) translateY(-10px)' };
@@ -275,11 +294,12 @@ export const Spotlight: React.FC<SpotlightProps> = ({
   if (!visible) return null;
 
   return createPortal(
+    <OverlayContext.Provider value={contextValue}>
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 'var(--sm-ui-z-overlay, 99998)',
+        zIndex,
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'center',
@@ -303,9 +323,10 @@ export const Spotlight: React.FC<SpotlightProps> = ({
 
       {/* Karta spotlightu */}
       <div
-        role="combobox"
-        aria-expanded={open}
-        aria-haspopup="listbox"
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={placeholder}
         className={className}
         style={{
           position: 'relative',
@@ -340,6 +361,11 @@ export const Spotlight: React.FC<SpotlightProps> = ({
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={open}
+            aria-haspopup="listbox"
+            aria-autocomplete="list"
+            className={PLACEHOLDER_CLASS}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
@@ -355,6 +381,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
               fontWeight: 400,
               color: t.inputText,
               caretColor: '#FC4F00',
+              ...placeholderVar(t.inputPlaceholder),
             }}
           />
           <kbd
@@ -522,7 +549,8 @@ export const Spotlight: React.FC<SpotlightProps> = ({
           )}
         </div>
       </div>
-    </div>,
+    </div>
+    </OverlayContext.Provider>,
     document.body,
   );
 };

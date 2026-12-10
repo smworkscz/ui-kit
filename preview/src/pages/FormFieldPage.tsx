@@ -9,12 +9,15 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
+  { name: 'children', type: 'ReactNode', required: true, description: 'Formulářový prvek (Input, Select, ...).' },
   { name: 'label', type: 'string | ReactNode', description: 'Popisek pole.' },
   { name: 'required', type: 'boolean', defaultValue: 'false', description: 'Zobrazí hvězdičku povinného pole.' },
   { name: 'helperText', type: 'string | ReactNode', description: 'Pomocný text pod polem.' },
   { name: 'error', type: 'string | ReactNode', description: 'Chybová zpráva. Přepne pole do chybového stavu.' },
   { name: 'inline', type: 'boolean', defaultValue: 'false', description: 'Zobrazí label a pole vedle sebe (horizontálně).' },
-  { name: 'labelWidth', type: 'number | string', description: 'Šířka labelu v inline režimu (px nebo CSS hodnota).' },
+  { name: 'labelWidth', type: 'number | string', defaultValue: "'120px'", description: 'Šířka labelu v inline režimu (px nebo CSS hodnota).' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový element.' },
+  { name: 'className', type: 'string', description: 'CSS třída obalového elementu.' },
 ];
 
 export const FormFieldPage: React.FC = () => (

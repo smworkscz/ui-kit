@@ -36,16 +36,7 @@ const sizeConfig = {
 
 export type SliderSize = 'sm' | 'md' | 'lg';
 
-export interface SliderProps {
-  /** Aktuální hodnota. Při `range` je to `[number, number]`. */
-  value: number | [number, number];
-  /** Callback volaný při změně hodnoty (během tažení na každý krok). */
-  onChange?: (value: number | [number, number]) => void;
-  /**
-   * Voláno jednou po dokončení tažení (uvolnění myši) s finální hodnotou.
-   * Vhodné pro uložení / request bez debounce.
-   */
-  onChangeEnd?: (value: number | [number, number]) => void;
+interface SliderBaseProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'children'> {
   /**
    * Minimální hodnota.
    * @default 0
@@ -71,11 +62,6 @@ export interface SliderProps {
    */
   showValue?: boolean;
   /**
-   * Režim rozsahu — value musí být `[number, number]`.
-   * @default false
-   */
-  range?: boolean;
-  /**
    * Velikostní preset.
    * @default 'md'
    */
@@ -84,6 +70,43 @@ export interface SliderProps {
   className?: string;
   /** Další inline styly. */
   style?: React.CSSProperties;
+}
+
+export interface SliderSingleProps extends SliderBaseProps {
+  /**
+   * Režim rozsahu — `true` přepne `value` na `[number, number]`.
+   * @default false
+   */
+  range?: false;
+  /** Aktuální hodnota. */
+  value: number;
+  /** Callback volaný při změně hodnoty (během tažení na každý krok). */
+  onChange?: (value: number) => void;
+  /**
+   * Voláno jednou po dokončení tažení (uvolnění myši) s finální hodnotou.
+   * Vhodné pro uložení / request bez debounce.
+   */
+  onChangeEnd?: (value: number) => void;
+}
+
+export interface SliderRangeProps extends SliderBaseProps {
+  /** Režim rozsahu — `value` je `[number, number]`. */
+  range: true;
+  /** Aktuální rozsah `[od, do]`. */
+  value: [number, number];
+  /** Callback volaný při změně rozsahu (během tažení na každý krok). */
+  onChange?: (value: [number, number]) => void;
+  /** Voláno jednou po dokončení tažení s finálním rozsahem. */
+  onChangeEnd?: (value: [number, number]) => void;
+}
+
+export type SliderProps = SliderSingleProps | SliderRangeProps;
+
+interface SliderInternalProps extends SliderBaseProps {
+  range?: boolean;
+  value: number | [number, number];
+  onChange?: (value: any) => void;
+  onChangeEnd?: (value: any) => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -98,20 +121,7 @@ function snapToStep(val: number, min: number, step: number) {
 
 // ─── Slider ──────────────────────────────────────────────────────────────────
 
-/**
- * Posuvník dle SM-UI design systému.
- *
- * Podporuje jednoduchý i rozsahový režim, zobrazení hodnoty,
- * velikostní presety a tmavý / světlý režim.
- *
- * @example
- * ```tsx
- * <Slider label="Hlasitost" value={volume} onChange={setVolume} showValue />
- * <Slider range value={[20, 80]} onChange={setRange} label="Cenový rozsah" />
- * <Slider value={density} onChange={setDensity} onChangeEnd={savePreference} />
- * ```
- */
-export const Slider: React.FC<SliderProps> = ({
+const SliderInner: React.FC<SliderInternalProps> = ({
   value,
   onChange,
   onChangeEnd,
@@ -125,6 +135,7 @@ export const Slider: React.FC<SliderProps> = ({
   size = 'md',
   className,
   style,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -207,7 +218,7 @@ export const Slider: React.FC<SliderProps> = ({
   );
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',
@@ -238,6 +249,7 @@ export const Slider: React.FC<SliderProps> = ({
 
   return (
     <div
+      {...rest}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -252,7 +264,7 @@ export const Slider: React.FC<SliderProps> = ({
           {label && <label htmlFor={id} style={labelStyle}>{label}</label>}
           {showValue && (
             <span style={{
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: sc.fontSize,
               color: t.text,
               userSelect: 'none',
@@ -313,5 +325,21 @@ export const Slider: React.FC<SliderProps> = ({
     </div>
   );
 };
+
+/**
+ * Posuvník dle SM-UI design systému.
+ *
+ * Podporuje jednoduchý i rozsahový režim, zobrazení hodnoty,
+ * velikostní presety a tmavý / světlý režim. Typ `value` / `onChange`
+ * se řídí propem `range` (`number` nebo `[number, number]`).
+ *
+ * @example
+ * ```tsx
+ * <Slider label="Hlasitost" value={volume} onChange={setVolume} showValue />
+ * <Slider range value={[20, 80]} onChange={setRange} label="Cenový rozsah" />
+ * <Slider value={density} onChange={setDensity} onChangeEnd={savePreference} />
+ * ```
+ */
+export const Slider = SliderInner as React.FC<SliderProps>;
 
 Slider.displayName = 'Slider';

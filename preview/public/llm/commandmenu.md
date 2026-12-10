@@ -15,7 +15,8 @@ Command palette with grouped commands, search, keyboard shortcuts display.
 | `open` | `boolean` | — | Yes | Controls visibility. |
 | `onClose` | `() => void` | — | Yes | Close callback. |
 | `groups` | `CommandGroup[]` | — | Yes | Command groups: { label, items: CommandItem[] }. |
-| `placeholder` | `string` | — |  | Search placeholder. |
+| `placeholder` | `string` | 'Zadejte příkaz...' |  | Search placeholder. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the command menu card. |
 
 ## Usage
 

@@ -13,7 +13,8 @@ import { spotlightItems } from './spotlightData';
 import { Sidebar } from './Sidebar';
 import { version } from '../../package.json';
 import {
-  IntroductionPage, InstallationPage, UsagePage, ThemingPage, DesignTokensPage,
+  IntroductionPage, InstallationPage, UsagePage, ThemingPage, DesignTokensPage, AlignmentPage,
+  PeriodFilterPage, AccessDeniedPage, HeatmapPage, FunnelChartPage, ChatPage, MarkdownPage, WidgetGridPage,
   ButtonPage, InputPage, NumberInputPage, SelectPage, ComboboxPage, DatePickerPage,
   CheckboxPage, RadioPage, SwitchPage, TextareaPage, SliderPage, FileUploadPage,
   SegmentedControlPage, ColorPickerPage, RatingPage, OTPInputPage, PhoneInputPage, ImageCropperPage,
@@ -126,7 +127,7 @@ const LlmCopyButton: React.FC<{ activeId: string }> = ({ activeId }) => {
   const isDark = theme === 'dark';
 
   // Pages that have per-component LLM docs
-  const introPages = ['introduction', 'installation', 'usage', 'theming', 'design-tokens'];
+  const introPages = ['introduction', 'installation', 'usage', 'theming', 'design-tokens', 'alignment'];
   const hasComponentDoc = !introPages.includes(activeId);
 
   const baseUrl = window.location.origin;
@@ -223,6 +224,14 @@ const pages: Record<string, React.FC> = {
   usage: UsagePage,
   theming: ThemingPage,
   'design-tokens': DesignTokensPage,
+  alignment: AlignmentPage,
+  periodfilter: PeriodFilterPage,
+  accessdenied: AccessDeniedPage,
+  heatmap: HeatmapPage,
+  funnelchart: FunnelChartPage,
+  chat: ChatPage,
+  markdown: MarkdownPage,
+  widgetgrid: WidgetGridPage,
   // Formuláře
   button: ButtonPage,
   input: InputPage,
@@ -473,7 +482,7 @@ export function App() {
         {/* Theme switcher */}
         <DropdownMenu
           trigger={
-            <Button variant="secondary" size="sm" icon={currentThemeIcon} />
+            <Button variant="secondary" size="sm" icon={currentThemeIcon} aria-label="Motiv" />
           }
           items={themeItems}
           position="bottom-right"

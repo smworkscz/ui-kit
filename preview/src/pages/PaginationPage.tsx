@@ -4,7 +4,7 @@ import { PageLayout, H1, H2, Paragraph, Playground, PropsTable } from './shared'
 import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
 ];
 
 const propDefs: PropDef[] = [
@@ -12,7 +12,12 @@ const propDefs: PropDef[] = [
   { name: 'totalPages', type: 'number', required: true, description: 'Celkový počet stránek.' },
   { name: 'onChange', type: '(page: number) => void', required: true, description: 'Callback při změně stránky.' },
   { name: 'siblings', type: 'number', defaultValue: '1', description: 'Počet stránek kolem aktuální.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'showFirst', type: 'boolean', defaultValue: 'true', description: 'Zobrazí tlačítko pro první stránku.' },
+  { name: 'showLast', type: 'boolean', defaultValue: 'true', description: 'Zobrazí tlačítko pro poslední stránku.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset, výška tlačítek 28 / 32 / 36 / 40 px.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro obalový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro obalový element.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLElement>', description: 'Nativní atributy (aria-*, data-*, id...) prochází na kořenový <nav>.' },
 ];
 
 const PaginationDemo: React.FC<{ size: string }> = ({ size }) => {

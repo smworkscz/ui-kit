@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { CaretUpDownIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
 import { Skeleton } from '../Skeleton/Skeleton';
 
@@ -18,6 +19,8 @@ const tokens = {
     checkboxCheckedBg: '#FC4F00',
     checkboxCheckedBorder: '#FC4F00',
     checkboxCheck: '#ffffff',
+    sortActive: '#FC4F00',
+    sortInactive: 'rgba(255,255,255,0.25)',
   },
   light: {
     background: 'rgba(255,255,255,0.85)',
@@ -32,13 +35,15 @@ const tokens = {
     checkboxCheckedBg: '#FC4F00',
     checkboxCheckedBorder: '#FC4F00',
     checkboxCheck: '#ffffff',
+    sortActive: '#FC4F00',
+    sortInactive: 'rgba(0,0,0,0.2)',
   },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 /** Definice sloupce pro DataGrid. */
-export interface DataGridColumn {
+export interface DataGridColumn<T = any> {
   /** Klíč odpovídající hodnotě v datovém objektu. */
   key: string;
   /** Text záhlaví sloupce. */
@@ -54,14 +59,15 @@ export interface DataGridColumn {
   /** Povolí editaci buňky (placeholder pro budoucí implementaci). @default false */
   editable?: boolean;
   /** Vlastní vykreslovací funkce pro buňku. */
-  render?: (value: any, row: any, index: number) => React.ReactNode;
+  render?: (value: any, row: T, index: number) => React.ReactNode;
 }
 
-export interface DataGridProps {
+export interface DataGridProps<T = any>
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'style' | 'className'> {
   /** Definice sloupců. */
-  columns: DataGridColumn[];
+  columns: DataGridColumn<T>[];
   /** Data k zobrazení — pole objektů. */
-  data: any[];
+  data: T[];
   /** Povolí výběr řádků pomocí zaškrtávacích políček. @default false */
   selectable?: boolean;
   /** Callback při změně výběru řádků. */
@@ -71,7 +77,13 @@ export interface DataGridProps {
   /** Klíč pro identifikaci řádků. @default 'id' */
   rowKey?: string;
   /** Callback při kliknutí na řádek. */
-  onRowClick?: (row: any) => void;
+  onRowClick?: (row: T) => void;
+  /** Voláno při kliknutí na řaditelný sloupec. Řazení dat je na straně uživatele, komponenta pouze informuje o zvoleném klíči a směru. */
+  onSort?: (key: string, direction: 'asc' | 'desc') => void;
+  /** Aktuální klíč řazení (pouze vizuální indikátor, samotné řazení provádí uživatel). */
+  sortKey?: string;
+  /** Aktuální směr řazení (pouze vizuální indikátor). */
+  sortDirection?: 'asc' | 'desc';
   /** Fixní záhlaví při scrollování. @default false */
   stickyHeader?: boolean;
   /** Text zobrazený při prázdných datech. @default 'Žádná data' */
@@ -186,7 +198,7 @@ const InternalCheckbox: React.FC<InternalCheckboxProps> = ({
  * />
  * ```
  */
-export const DataGrid: React.FC<DataGridProps> = ({
+export function DataGrid<T = any>({
   columns,
   data,
   selectable = false,
@@ -194,19 +206,23 @@ export const DataGrid: React.FC<DataGridProps> = ({
   loading = false,
   rowKey = 'id',
   onRowClick,
+  onSort,
+  sortKey,
+  sortDirection,
   stickyHeader = false,
   emptyText = 'Žádná data',
   bordered = true,
   style,
   className,
-}) => {
+  ...rest
+}: DataGridProps<T>) {
   const theme = useTheme();
   const t = tokens[theme];
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
 
-  const allIds = useMemo(() => data.map((row) => String(row[rowKey])), [data, rowKey]);
+  const allIds = useMemo(() => data.map((row) => String((row as any)[rowKey])), [data, rowKey]);
 
   const allSelected = allIds.length > 0 && allIds.every((id) => selectedIds.has(id));
   const someSelected = allIds.some((id) => selectedIds.has(id)) && !allSelected;
@@ -233,20 +249,27 @@ export const DataGrid: React.FC<DataGridProps> = ({
     [onSelectionChange],
   );
 
+  const handleSort = (col: DataGridColumn<T>) => {
+    if (!col.sortable || !onSort) return;
+    const nextDir: 'asc' | 'desc' =
+      sortKey === col.key && sortDirection === 'asc' ? 'desc' : 'asc';
+    onSort(col.key, nextDir);
+  };
+
   const tableStyle: React.CSSProperties = {
     width: '100%',
     borderCollapse: 'separate',
     borderSpacing: 0,
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '14px',
     color: t.text,
     backgroundColor: bordered ? t.background : 'transparent',
   };
 
-  const thStyle = (col: DataGridColumn): React.CSSProperties => ({
+  const thStyle = (col: DataGridColumn<T>): React.CSSProperties => ({
     padding: '12px 16px',
     textAlign: col.align || 'left',
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontWeight: 500,
     fontSize: '11px',
     textTransform: 'uppercase',
@@ -256,6 +279,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
     borderBottom: `1px solid ${t.border}`,
     whiteSpace: 'nowrap',
     userSelect: 'none',
+    cursor: col.sortable ? 'pointer' : 'default',
     width: col.width != null ? (typeof col.width === 'number' ? `${col.width}px` : col.width) : undefined,
     minWidth: col.minWidth != null ? `${col.minWidth}px` : undefined,
     ...(stickyHeader
@@ -269,7 +293,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
       : {}),
   });
 
-  const tdStyle = (col: DataGridColumn): React.CSSProperties => ({
+  const tdStyle = (col: DataGridColumn<T>): React.CSSProperties => ({
     padding: '10px 16px',
     borderBottom: `1px solid ${t.border}`,
     lineHeight: 'normal',
@@ -302,6 +326,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
   return (
     <div
+      {...rest}
       className={className}
       style={{
         overflow: stickyHeader ? 'auto' : 'hidden',
@@ -324,8 +349,33 @@ export const DataGrid: React.FC<DataGridProps> = ({
               </th>
             )}
             {columns.map((col) => (
-              <th key={col.key} style={thStyle(col)}>
-                {col.header}
+              <th
+                key={col.key}
+                style={thStyle(col)}
+                aria-sort={
+                  col.sortable && sortKey === col.key
+                    ? sortDirection === 'desc' ? 'descending' : 'ascending'
+                    : undefined
+                }
+                onClick={() => handleSort(col)}
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent:
+                      col.align === 'right' ? 'flex-end' : col.align === 'center' ? 'center' : 'flex-start',
+                  }}
+                >
+                  {col.header}
+                  {col.sortable && (
+                    <CaretUpDownIcon
+                      size={14}
+                      color={sortKey === col.key ? t.sortActive : t.sortInactive}
+                      style={{ flexShrink: 0, marginLeft: '4px' }}
+                    />
+                  )}
+                </span>
               </th>
             ))}
           </tr>
@@ -363,7 +413,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                   </tr>
                 )
               : data.map((row, rowIdx) => {
-                  const id = String(row[rowKey]);
+                  const id = String((row as any)[rowKey]);
                   const isSelected = selectedIds.has(id);
                   const isHovered = hoveredRow === id;
                   const isLastRow = rowIdx === data.length - 1;
@@ -407,8 +457,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
                           }}
                         >
                           {col.render
-                            ? col.render(row[col.key], row, rowIdx)
-                            : row[col.key]}
+                            ? col.render((row as any)[col.key], row, rowIdx)
+                            : (row as any)[col.key]}
                         </td>
                       ))}
                     </tr>
@@ -418,6 +468,6 @@ export const DataGrid: React.FC<DataGridProps> = ({
       </table>
     </div>
   );
-};
+}
 
 DataGrid.displayName = 'DataGrid';

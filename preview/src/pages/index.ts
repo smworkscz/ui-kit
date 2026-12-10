@@ -4,6 +4,14 @@ export { InstallationPage } from './InstallationPage';
 export { UsagePage } from './UsagePage';
 export { ThemingPage } from './ThemingPage';
 export { DesignTokensPage } from './DesignTokensPage';
+export { AlignmentPage } from './AlignmentPage';
+export { PeriodFilterPage } from './PeriodFilterPage';
+export { AccessDeniedPage } from './AccessDeniedPage';
+export { HeatmapPage } from './HeatmapPage';
+export { FunnelChartPage } from './FunnelChartPage';
+export { ChatPage } from './ChatPage';
+export { MarkdownPage } from './MarkdownPage';
+export { WidgetGridPage } from './WidgetGridPage';
 
 // ── Formuláře ───────────────────────────────────────────────────────────────
 export { ButtonPage } from './ButtonPage';

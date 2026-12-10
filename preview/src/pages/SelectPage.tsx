@@ -45,7 +45,7 @@ const SelectDemo: React.FC<{ size: string; searchable: boolean; clearable: boole
 };
 
 const controls: PlaygroundControl[] = [
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
   { type: 'text', prop: 'label', label: 'Label', defaultValue: 'Framework' },
   { type: 'boolean', prop: 'searchable', label: 'Searchable', defaultValue: false },
   { type: 'boolean', prop: 'clearable', label: 'Clearable', defaultValue: false },
@@ -68,8 +68,8 @@ const propDefs: PropDef[] = [
   { name: 'clearable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí tlačítko pro vymazání výběru (onChange pak může dostat null).' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže interakci.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí spinner místo šipky.' },
-  { name: 'error', type: 'boolean | string', defaultValue: 'false', description: 'Chybový stav nebo zpráva.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset shodný s Input / DatePicker / Combobox.' },
+  { name: 'error', type: 'boolean | string', description: 'Chybový stav nebo zpráva.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset shodný s Input / DatePicker / Combobox. Pevná výška pole 28 / 32 / 36 / 40 px, písmo 12 / 13 / 14 / 16 px.' },
   { name: 'placeholder', type: 'string', defaultValue: "'Vyberte…'", description: 'Zástupný text.' },
   { name: 'maxDropdownHeight', type: 'number', defaultValue: '240', description: 'Maximální výška dropdown v px.' },
   { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Voláno při otevření / zavření dropdownu.' },
@@ -81,6 +81,9 @@ const propDefs: PropDef[] = [
   { name: 'chipDisplay', type: "'inline' | 'count'", defaultValue: "'inline'", description: 'Způsob zobrazení vybraných v multiple režimu.' },
   { name: 'renderOption', type: '(option, selected) => ReactNode', description: 'Vlastní renderování položky v seznamu.' },
   { name: 'renderValue', type: '(option) => ReactNode', description: 'Vlastní renderování vybrané hodnoty.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly pro kořenový obal.' },
+  { name: 'className', type: 'string', description: 'CSS třída kořenového obalu.' },
+  { name: 'aria-*, data-*, title, role…', type: 'HTMLAttributes<HTMLDivElement>', description: 'Ostatní HTML atributy se propouštějí na kořenový obal. S label má trigger aria-labelledby na popisek; bez label se použije aria-label.' },
 ];
 
 const monthOptions = [
@@ -118,15 +121,28 @@ const LongLabelsDemo: React.FC = () => {
 };
 
 const SizesDemo: React.FC = () => {
+  const [x, setX] = useState<string | null>(null);
   const [a, setA] = useState<string | null>(null);
   const [b, setB] = useState<string | null>(null);
   const [c, setC] = useState<string | null>(null);
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
       <Input size="sm" label="Input sm" placeholder="Hledat" />
+      <div style={{ width: 160 }}><Select size="xs" label="Select xs" options={demoOptions} value={x} onChange={setX} /></div>
       <div style={{ width: 160 }}><Select size="sm" label="Select sm" options={demoOptions} value={a} onChange={setA} /></div>
       <div style={{ width: 160 }}><Select size="md" label="Select md" options={demoOptions} value={b} onChange={setB} /></div>
       <div style={{ width: 160 }}><Select size="lg" label="Select lg" options={demoOptions} value={c} onChange={setC} /></div>
+    </div>
+  );
+};
+
+const KeyboardDemo: React.FC = () => {
+  const [single, setSingle] = useState<string | null>('vue');
+  const [multi, setMulti] = useState<string[]>(['react', 'svelte']);
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+      <div style={{ width: 240 }}><Select label="Clearable" options={demoOptions} value={single} onChange={setSingle} clearable /></div>
+      <div style={{ width: 280 }}><Select label="Multiple" options={demoOptions} value={multi} onChange={setMulti} multiple clearable /></div>
     </div>
   );
 };
@@ -167,7 +183,7 @@ export const SelectPage: React.FC = () => (
     </VariantShowcase>
 
     <H2>Velikosti</H2>
-    <VariantShowcase label="size sm / md / lg - stejná výška jako Input se stejným size">
+    <VariantShowcase label="size xs / sm / md / lg - výška 28 / 32 / 36 / 40 px, stejná jako Input se stejným size">
       <SizesDemo />
     </VariantShowcase>
 
@@ -193,6 +209,15 @@ export const SelectPage: React.FC = () => (
     <Paragraph>Seznam roste do obsahu (min. šířka = šířka pole, max. = viewport) a dlouhé popisky se zalamují místo utnutí.</Paragraph>
     <VariantShowcase label="Úzké pole v řádkovém filtru">
       <LongLabelsDemo />
+    </VariantShowcase>
+
+    <H2>Ovládání klávesnicí</H2>
+    <Paragraph>
+      Křížek vymazání i křížek na tagu jsou skutečná tlačítka (<code>type="button"</code>, <code>aria-label</code>, focus ring):
+      dostanete se na ně Tabem a aktivujete Enterem / mezerníkem. Trigger má <code>aria-labelledby</code> na viditelný <code>label</code>.
+    </Paragraph>
+    <VariantShowcase label="Tab na trigger, pak na křížky tagů a na vymazání">
+      <KeyboardDemo />
     </VariantShowcase>
 
     <H2>Ref a stav dropdownu</H2>

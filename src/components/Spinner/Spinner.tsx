@@ -49,7 +49,7 @@ const sizeMap: Record<string, number> = {
  * @example
  * ```tsx
  * <Spinner />
- * <Spinner size="lg" color="#E8612D" />
+ * <Spinner size="lg" color="#FC4F00" />
  * <Spinner size={32} label="Ukládání dat" />
  * ```
  */

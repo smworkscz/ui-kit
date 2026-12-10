@@ -16,15 +16,18 @@ Calendar with compact (date-picker with event dots) and full-size (month grid wi
 | `onChange` | `(date: Date) => void` | — |  | Date select callback. |
 | `view` | `'month' | 'week'` | 'month' |  | Calendar view (compact mode only). |
 | `fullSize` | `boolean` | false |  | Full-size mode with event bars instead of dots. |
-| `events` | `CalendarEvent[]` | — |  | Events: { date, endDate?, title, color?, textColor?, emoji? }. |
+| `events` | `CalendarEvent[]` | — |  | Events: { id?, date, endDate?, title, color? (default #FC4F00), textColor? (default #ffffff), emoji?, tooltip?: ReactNode }. |
 | `onEventClick` | `(event: CalendarEvent) => void` | — |  | Event click callback (fullSize). |
 | `firstDay` | `0 | 1` | 1 |  | First day of week (0=Sun, 1=Mon). |
 | `locale` | `'cs' | 'en'` | 'cs' |  | Language for labels. |
 | `maxEventsPerDay` | `number` | 3 |  | Max visible events per cell (fullSize). |
-| `initialDate` | `Date` | — |  | Initial navigation date. |
+| `showHeader` | `boolean` | true |  | Show the navigation header (month + arrows). |
+| `onNavigate` | `(date: Date) => void` | — |  | Called when the displayed month / week changes; receives the first day of the displayed period. |
+| `initialDate` | `Date` | new Date() |  | Initial navigation date (uncontrolled). |
 | `minDate` | `Date` | — |  | Minimum selectable date. |
 | `maxDate` | `Date` | — |  | Maximum selectable date. |
 | `size` | `'sm' | 'md'` | 'md' |  | Compact calendar size: sm = 28px cells (popovers, narrow columns), md = 36px. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

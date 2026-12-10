@@ -16,15 +16,17 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'value', type: 'string', description: 'Aktuálně vybraná hodnota.' },
-  { name: 'onChange', type: '(value: string) => void', description: 'Callback při změně.' },
-  { name: 'options', type: 'RadioGroupOption[]', required: true, description: 'Seznam voleb: { value, label, helperText?, disabled? }.' },
+  { name: 'value', type: 'V', description: 'Aktuálně vybraná hodnota. Komponenta je generická, `V` se odvodí z `options`.' },
+  { name: 'onChange', type: '(value: V) => void', description: 'Callback při změně.' },
+  { name: 'options', type: 'RadioGroupOption<V>[]', required: true, description: 'Seznam voleb: { value: V, label, helperText?, disabled? }.' },
   { name: 'name', type: 'string', description: 'Atribut name pro všechny přepínače (FormData, šipky). Automaticky generováno.' },
   { name: 'label', type: 'string', description: 'Popisek skupiny.' },
   { name: 'direction', type: "'vertical' | 'horizontal'", defaultValue: "'vertical'", description: 'Rozložení položek.' },
   { name: 'error', type: 'boolean | string', description: 'Chybový stav.' },
   { name: 'helperText', type: 'string', description: 'Nápovědný text pod skupinou.' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost přepínačů.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
 ];
 
 const radioPropDefs: PropDef[] = [
@@ -36,7 +38,9 @@ const radioPropDefs: PropDef[] = [
   { name: 'name', type: 'string', description: 'Spojuje přepínače do skupiny (šipky přepínají v rámci name).' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže přepínač.' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost.' },
-  { name: 'id / aria-*', type: 'string', description: 'Nativní atributy inputu prochází dál.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: '...rest', type: 'InputHTMLAttributes<HTMLInputElement>', description: 'Nativní atributy inputu (id, aria-*, data-*, ...) se předají dál.' },
 ];
 
 const RadioDemo: React.FC<{ size: string; direction: string; error: boolean }> = (props) => {

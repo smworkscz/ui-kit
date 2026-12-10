@@ -15,15 +15,15 @@ Dropdown select with search, option groups, multi-select, clear, and keyboard na
 | `label` | `string` | — |  | Label text above the select (uppercase styled). |
 | `required` | `boolean` | false |  | Shows a required asterisk on the label (parity with Input/FormField). |
 | `options` | `(SelectOption<V> | { label: string; options: SelectOption<V>[] })[]` | — | Yes | Options { value: V; label?; disabled? } or groups { label, options } (optgroup). V = string | number, inferred from options. |
-| `value` | `V | null (multiple: V[])` | — |  | Current value. |
+| `value` | `V | null (multiple: V[])` | — |  | Current value. V (string | number) is inferred from options; the prop types are a union on multiple / clearable. |
 | `onChange` | `(value: V) => void` | — |  | Change callback. With clearable: (value: V | null); with multiple: (value: V[]). |
 | `multiple` | `boolean` | false |  | Enable multi-select. |
 | `searchable` | `boolean` | false |  | Show search/filter input in dropdown. |
-| `clearable` | `boolean` | false |  | Show clear button (onChange may then receive null). |
+| `clearable` | `boolean` | false |  | Show clear button (onChange may then receive null; in multiple mode it clears to []). |
 | `disabled` | `boolean` | false |  | Disable select. |
 | `loading` | `boolean` | false |  | Show spinner instead of chevron. |
 | `error` | `boolean | string` | — |  | Error state or message. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset, same heights as Input / DatePicker / Combobox. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset, same heights as Input / DatePicker / Combobox (28 / 32 / 36 / 40px). |
 | `placeholder` | `string` | 'Vyberte…' |  | Placeholder text. |
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called when the dropdown opens/closes. |
 | `id` | `string` | — |  | id of the trigger (for label htmlFor). Auto-generated. |
@@ -35,6 +35,8 @@ Dropdown select with search, option groups, multi-select, clear, and keyboard na
 | `renderOption` | `(option, selected) => ReactNode` | — |  | Custom option rendering (replaces the whole row including the check icon). |
 | `renderValue` | `(option) => ReactNode` | — |  | Custom selected value rendering. |
 | `maxDropdownHeight` | `number` | 240 |  | Max height of the list before scrolling. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | data-*, aria-* and other div attributes pass through to the root wrapper. aria-label (when there is no label prop) is applied to the trigger as its accessible name. |
 
 ## Usage
 

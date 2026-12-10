@@ -6,14 +6,18 @@ import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
   { type: 'boolean', prop: 'multiple', label: 'Multiple', defaultValue: false },
+  { type: 'select', prop: 'size', label: 'Size', options: ['md', 'sm'], defaultValue: 'md' },
 ];
 
 const propDefs: PropDef[] = [
   { name: 'children', type: 'ReactNode', required: true, description: 'AccordionItem komponenty.' },
   { name: 'multiple', type: 'boolean', defaultValue: 'false', description: 'Povolí více otevřených položek.' },
   { name: 'value', type: 'string[]', description: 'Řízený seznam otevřených položek (id položek).' },
-  { name: 'defaultValue', type: 'string[]', description: 'Výchozí otevřené položky pro neřízený režim.' },
+  { name: 'defaultValue', type: 'string[]', description: 'Výchozí otevřené položky pro neřízený režim (doplňuje defaultOpen na položkách).' },
   { name: 'onChange', type: '(open: string[]) => void', description: 'Voláno při změně otevřených položek.' },
+  { name: 'size', type: "'sm' | 'md'", defaultValue: "'md'", description: "Velikost hlaviček. 'sm' je kompaktní (13px písmo, odsazení 8 x 12 px)." },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
 ];
 
 const itemPropDefs: PropDef[] = [
@@ -22,7 +26,7 @@ const itemPropDefs: PropDef[] = [
   { name: 'id', type: 'string', description: 'Identifikátor pro řízený Accordion. Bez id se použije index.' },
   { name: 'icon', type: 'ReactNode', description: 'Ikona vlevo před titulkem.' },
   { name: 'extra', type: 'ReactNode', description: 'Obsah vpravo v hlavičce (badge, akce) - mimo klikací plochu chevronu.' },
-  { name: 'defaultOpen', type: 'boolean', defaultValue: 'false', description: 'Výchozí rozbalená.' },
+  { name: 'defaultOpen', type: 'boolean', defaultValue: 'false', description: 'Výchozí rozbalená. V neřízeném Accordionu změna hodnoty položku otevře / zavře (v režimu bez `multiple` zavře ostatní).' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže rozbalení.' },
 ];
 
@@ -66,7 +70,7 @@ export const AccordionPage: React.FC = () => (
       controls={controls}
       render={(props) => (
         <div style={{ width: '100%', maxWidth: 420 }}>
-          <Accordion multiple={props.multiple}>
+          <Accordion multiple={props.multiple} size={props.size}>
             <AccordionItem title="Co je SMWORKS UI KIT?">Interní knihovna komponent pro aplikace SMWORKS.</AccordionItem>
             <AccordionItem title="Jaké technologie používá?">React 18+, TypeScript, inline design tokeny.</AccordionItem>
             <AccordionItem title="Jak nastavit téma?">Nastavte atribut data-theme na body element.</AccordionItem>
@@ -78,6 +82,16 @@ export const AccordionPage: React.FC = () => (
     <H2>Řízený accordion, ikony, extra slot</H2>
     <VariantShowcase label="value / onChange, icon, title s Badge, extra mimo klikací plochu">
       <ControlledDemo />
+    </VariantShowcase>
+
+    <H2>Kompaktní velikost</H2>
+    <VariantShowcase label="size='sm' - menší písmo a odsazení hlavičky">
+      <div style={{ width: '100%', maxWidth: 420 }}>
+        <Accordion size="sm">
+          <AccordionItem title="Kompaktní sekce" defaultOpen>Obsah s menším odsazením.</AccordionItem>
+          <AccordionItem title="Další sekce">Sbalený obsah není dostupný Tabem (inert).</AccordionItem>
+        </Accordion>
+      </div>
     </VariantShowcase>
 
     <H2>Dynamický obsah</H2>

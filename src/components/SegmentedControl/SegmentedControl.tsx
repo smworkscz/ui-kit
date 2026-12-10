@@ -1,5 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import { controlHeight, controlFontSize } from '../../tokens';
+import { mergeRefs } from '../../utils/refs';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
@@ -31,18 +33,19 @@ const tokens = {
 // ─── Size config ────────────────────────────────────────────────────────────
 
 const sizeConfig = {
-  sm: { padding: '4px', itemPadding: '4px 10px', fontSize: '12px', borderRadius: '6px', itemRadius: '4px' },
-  md: { padding: '4px', itemPadding: '6px 14px', fontSize: '13px', borderRadius: '8px', itemRadius: '6px' },
-  lg: { padding: '5px', itemPadding: '8px 18px', fontSize: '14px', borderRadius: '10px', itemRadius: '7px' },
+  xs: { padding: 3, itemPaddingX: 8, borderRadius: '6px', itemRadius: '4px' },
+  sm: { padding: 3, itemPaddingX: 10, borderRadius: '6px', itemRadius: '4px' },
+  md: { padding: 4, itemPaddingX: 14, borderRadius: '8px', itemRadius: '6px' },
+  lg: { padding: 4, itemPaddingX: 18, borderRadius: '10px', itemRadius: '7px' },
 } as const;
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type SegmentedControlSize = 'sm' | 'md' | 'lg';
+export type SegmentedControlSize = 'xs' | 'sm' | 'md' | 'lg';
 
-export interface SegmentedControlItem {
+export interface SegmentedControlItem<V extends string = string> {
   /** Unikátní hodnota segmentu. */
-  value: string;
+  value: V;
   /** Zobrazovaný text. Výchozí: `value`. */
   label?: string;
   /** Ikona zobrazená v segmentu. Může být samostatně nebo s label. */
@@ -51,18 +54,19 @@ export interface SegmentedControlItem {
   disabled?: boolean;
 }
 
-export interface SegmentedControlProps {
+export interface SegmentedControlProps<V extends string = string>
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'children'> {
   /**
    * Data — pole řetězců nebo objektů `{ value, label?, disabled? }`.
    * Řetězce jsou automaticky převedeny na objekty s `value === label`.
    */
-  data: (string | SegmentedControlItem)[];
+  data: (V | SegmentedControlItem<V>)[];
   /** Aktuálně vybraná hodnota (řízená komponenta). */
-  value: string;
+  value: V;
   /** Callback volaný při změně výběru. */
-  onChange: (value: string) => void;
+  onChange: (value: V) => void;
   /**
-   * Velikostní preset.
+   * Velikostní preset (výška 28 / 32 / 36 / 40 px).
    * @default 'md'
    */
   size?: SegmentedControlSize;
@@ -89,24 +93,7 @@ export interface SegmentedControlProps {
 
 // ─── SegmentedControl ───────────────────────────────────────────────────────
 
-/**
- * Segmentovaný přepínač dle SM-UI design systému.
- *
- * Podobný záložkám, ale v kompaktnějším inline formátu
- * s animovaným indikátorem posuvným mezi segmenty.
- *
- * @example
- * ```tsx
- * const [view, setView] = useState('list');
- *
- * <SegmentedControl
- *   data={['list', 'grid', 'table']}
- *   value={view}
- *   onChange={setView}
- * />
- * ```
- */
-export const SegmentedControl: React.FC<SegmentedControlProps> = ({
+const SegmentedControlInner = React.forwardRef<HTMLDivElement, SegmentedControlProps<string>>(({
   data,
   value,
   onChange,
@@ -116,73 +103,69 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
   disabled = false,
   className,
   style,
-}) => {
+  ...rest
+}, ref) => {
   const theme = useTheme();
   const t = tokens[theme];
   const sc = sizeConfig[size];
+  const h = controlHeight[size];
+  const itemHeight = h - 2 - sc.padding * 2;
 
   const isVertical = orientation === 'vertical';
 
-  // Normalize data
   const items: SegmentedControlItem[] = data.map((d) =>
     typeof d === 'string' ? { value: d, label: d } : d,
   );
 
   const activeIndex = items.findIndex((item) => item.value === value);
 
-  // ── Refs for measuring segment positions ────────────────────────────────
-
   const containerRef = useRef<HTMLDivElement>(null);
   const segmentRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const [indicator, setIndicator] = useState<{
-    offset: number;
-    size: number;
-  }>({ offset: 0, size: 0 });
+  const [indicator, setIndicator] = useState({ left: 0, top: 0, width: 0, height: 0 });
 
+  // offset* ignoruje transformace (scale otevírajícího se Modalu), na rozdíl od getBoundingClientRect
   const updateIndicator = useCallback(() => {
-    const container = containerRef.current;
     const activeEl = segmentRefs.current[activeIndex];
-    if (!container || !activeEl || activeIndex < 0) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const activeRect = activeEl.getBoundingClientRect();
-
-    if (isVertical) {
-      setIndicator({
-        offset: activeRect.top - containerRect.top,
-        size: activeRect.height,
-      });
-    } else {
-      setIndicator({
-        offset: activeRect.left - containerRect.left,
-        size: activeRect.width,
-      });
-    }
-  }, [activeIndex, isVertical]);
+    if (!activeEl || activeIndex < 0) return;
+    const next = {
+      left: activeEl.offsetLeft,
+      top: activeEl.offsetTop,
+      width: activeEl.offsetWidth,
+      height: activeEl.offsetHeight,
+    };
+    setIndicator((prev) =>
+      prev.left === next.left && prev.top === next.top && prev.width === next.width && prev.height === next.height
+        ? prev
+        : next,
+    );
+  }, [activeIndex]);
 
   useEffect(() => {
     updateIndicator();
-  }, [updateIndicator, value, data, size]);
+  }, [updateIndicator, value, data, size, orientation, fullWidth]);
 
-  // Update on resize
   useEffect(() => {
-    window.addEventListener('resize', updateIndicator);
-    return () => window.removeEventListener('resize', updateIndicator);
-  }, [updateIndicator]);
-
-  // ── Render ──────────────────────────────────────────────────────────────
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(updateIndicator);
+    if (containerRef.current) ro.observe(containerRef.current);
+    segmentRefs.current.forEach((el) => el && ro.observe(el));
+    return () => ro.disconnect();
+  }, [updateIndicator, data, size, orientation, fullWidth]);
 
   return (
     <div
-      ref={containerRef}
       role="radiogroup"
+      {...rest}
+      ref={mergeRefs(containerRef, ref)}
       className={className}
       style={{
         position: 'relative',
         display: 'inline-flex',
         width: fullWidth ? '100%' : undefined,
+        height: isVertical ? undefined : h,
         flexDirection: isVertical ? 'column' : 'row',
+        alignItems: 'stretch',
         backgroundColor: t.bg,
         border: `1px solid ${t.border}`,
         borderRadius: sc.borderRadius,
@@ -193,12 +176,12 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
         ...style,
       }}
     >
-      {/* Sliding indicator */}
-      {activeIndex >= 0 && indicator.size > 0 && (
+      {activeIndex >= 0 && indicator.width > 0 && (
         <div
           aria-hidden="true"
           style={{
             position: 'absolute',
+            boxSizing: 'border-box',
             borderRadius: sc.itemRadius,
             backgroundColor: t.indicator,
             border: `1px solid ${t.indicatorBorder}`,
@@ -206,24 +189,14 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
             transition: `all 180ms cubic-bezier(0.16, 1, 0.3, 1)`,
             pointerEvents: 'none',
             zIndex: 0,
-            ...(isVertical
-              ? {
-                  left: sc.padding,
-                  right: sc.padding,
-                  top: indicator.offset,
-                  height: indicator.size,
-                }
-              : {
-                  top: sc.padding,
-                  bottom: sc.padding,
-                  left: indicator.offset,
-                  width: indicator.size,
-                }),
+            left: indicator.left,
+            top: indicator.top,
+            width: indicator.width,
+            height: indicator.height,
           }}
         />
       )}
 
-      {/* Segments */}
       {items.map((item, idx) => {
         const isActive = item.value === value;
         const isItemDisabled = disabled || item.disabled;
@@ -247,14 +220,17 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
               justifyContent: 'center',
               gap: '6px',
               flex: fullWidth ? 1 : undefined,
-              padding: sc.itemPadding,
+              boxSizing: 'border-box',
+              height: isVertical ? itemHeight : undefined,
+              padding: `0 ${sc.itemPaddingX}px`,
+              margin: 0,
               border: '0 none',
               borderStyle: 'none',
               outline: 'none',
               borderRadius: sc.itemRadius,
               backgroundColor: 'transparent',
-              fontFamily: "'Zalando Sans', sans-serif",
-              fontSize: sc.fontSize,
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
+              fontSize: controlFontSize[size],
               fontWeight: isActive ? 500 : 400,
               color: isItemDisabled
                 ? t.textDisabled
@@ -266,7 +242,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
               textAlign: 'center',
               whiteSpace: 'nowrap',
               userSelect: 'none',
-              lineHeight: 'normal',
+              lineHeight: 1.2,
             }}
             onMouseEnter={(e) => {
               if (!isItemDisabled && !isActive) {
@@ -286,6 +262,27 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
       })}
     </div>
   );
-};
+});
+
+/**
+ * Segmentovaný přepínač dle SM-UI design systému.
+ *
+ * Podobný záložkám, ale v kompaktnějším inline formátu
+ * s animovaným indikátorem posuvným mezi segmenty. Generický podle hodnot (`V`).
+ *
+ * @example
+ * ```tsx
+ * const [view, setView] = useState<'list' | 'grid' | 'table'>('list');
+ *
+ * <SegmentedControl
+ *   data={['list', 'grid', 'table']}
+ *   value={view}
+ *   onChange={setView}
+ * />
+ * ```
+ */
+export const SegmentedControl = SegmentedControlInner as unknown as (<V extends string = string>(
+  props: SegmentedControlProps<V> & React.RefAttributes<HTMLDivElement>,
+) => React.ReactElement | null) & { displayName?: string };
 
 SegmentedControl.displayName = 'SegmentedControl';

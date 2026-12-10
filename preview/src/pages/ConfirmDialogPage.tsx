@@ -9,13 +9,24 @@ const controls: PlaygroundControl[] = [
   { type: 'boolean', prop: 'dismissable', label: 'Dismissable', defaultValue: true },
 ];
 
+const optionsDefs: PropDef[] = [
+  { name: 'title', type: 'string', required: true, description: 'Titulek dialogu.' },
+  { name: 'description', type: 'ReactNode', description: 'Popis akce. Text nebo ReactNode.' },
+  { name: 'content', type: 'ReactNode | (ctx) => ReactNode', description: 'Vlastní obsah pod popisem. Funkce dostane { confirm, cancel, setConfirmDisabled }.' },
+  { name: 'confirmDisabled', type: 'boolean', defaultValue: 'false', description: 'Počáteční stav potvrzovacího tlačítka.' },
+  { name: 'confirmLabel', type: 'string', defaultValue: "'Potvrdit'", description: 'Text potvrzovacího tlačítka.' },
+  { name: 'cancelLabel', type: 'string', defaultValue: "'Zrušit'", description: 'Text zrušovacího tlačítka.' },
+  { name: 'variant', type: "'default' | 'danger'", defaultValue: "'default'", description: 'Varianta dialogu. danger zvýrazní potvrzovací tlačítko červeně.' },
+  { name: 'dismissable', type: 'boolean', defaultValue: 'true', description: 'Zavření overlay klikem nebo Escape se chová jako zrušení.' },
+];
+
 const propDefs: PropDef[] = [
   { name: 'open', type: 'boolean', required: true, description: 'Řídí zobrazení dialogu.' },
   { name: 'onConfirm', type: '() => void', required: true, description: 'Voláno při potvrzení akce.' },
   { name: 'onCancel', type: '() => void', required: true, description: 'Voláno při zrušení (zavření) dialogu.' },
   { name: 'title', type: 'string', required: true, description: 'Titulek dialogu.' },
   { name: 'description', type: 'ReactNode', description: 'Volitelný popis akce. Text nebo ReactNode (seznam položek, zvýraznění).' },
-  { name: 'content', type: 'ReactNode | (ctx) => ReactNode', description: 'Vlastní obsah pod popisem. Funkce dostane { confirm, cancel, setConfirmDisabled } - např. type-to-confirm.' },
+  { name: 'content', type: 'ReactNode | (ctx: ConfirmContentContext) => ReactNode', description: 'Vlastní obsah pod popisem (např. type-to-confirm). Funkce dostane { confirm, cancel, setConfirmDisabled }.' },
   { name: 'confirmDisabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže potvrzovací tlačítko.' },
   { name: 'confirmLabel', type: 'string', defaultValue: "'Potvrdit'", description: 'Text potvrzovacího tlačítka.' },
   { name: 'cancelLabel', type: 'string', defaultValue: "'Zrušit'", description: 'Text zrušovacího tlačítka.' },
@@ -171,5 +182,8 @@ export const ConfirmDialogPage: React.FC = () => (
 
     <H2>Props</H2>
     <PropsTable props={propDefs} />
+    <H2>ConfirmOptions</H2>
+    <Paragraph>Parametr funkce <code>confirm(options)</code> z <code>useConfirm()</code>.</Paragraph>
+    <PropsTable props={optionsDefs} />
   </PageLayout>
 );

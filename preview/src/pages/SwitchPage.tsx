@@ -17,7 +17,8 @@ const propDefs: PropDef[] = [
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
   { name: 'aria-label', type: 'string', description: 'Přístupný název bez viditelného popisku (matice přepínačů).' },
   { name: 'aria-labelledby', type: 'string', description: 'ID prvku s přístupným názvem.' },
-  { name: 'name / value / id', type: 'string', description: 'Nativní atributy inputu (FormData, label htmlFor). Prochází i data-* a další atributy.' },
+  { name: 'id', type: 'string', description: 'ID inputu, na které odkazuje label.' },
+  { name: '...rest', type: 'InputHTMLAttributes<HTMLInputElement>', description: 'Nativní atributy inputu (name, value, data-*) procházejí na input.' },
 ];
 
 const SwitchDemo: React.FC<{ size: string; label: string; disabled: boolean }> = (props) => {

@@ -14,8 +14,14 @@ const tokens = {
     textSecondary: '#ACACAC',
     rowHover: 'rgba(255,255,255,0.04)',
     stripedBg: 'rgba(255,255,255,0.06)',
-    sortActive: '#E8612D',
+    sortActive: '#FC4F00',
     sortInactive: 'rgba(255,255,255,0.25)',
+    tone: {
+      success: { bg: 'rgba(34,197,94,0.10)', bar: '#22C55E' },
+      warning: { bg: 'rgba(245,158,11,0.10)', bar: '#F59E0B' },
+      error: { bg: 'rgba(239,68,68,0.10)', bar: '#EF4444' },
+      info: { bg: 'rgba(59,130,246,0.10)', bar: '#3B82F6' },
+    },
   },
   light: {
     background: 'rgba(255,255,255,0.85)',
@@ -25,14 +31,22 @@ const tokens = {
     textSecondary: '#888888',
     rowHover: 'rgba(0,0,0,0.03)',
     stripedBg: 'rgba(0,0,0,0.04)',
-    sortActive: '#E8612D',
+    sortActive: '#FC4F00',
     sortInactive: 'rgba(0,0,0,0.2)',
+    tone: {
+      success: { bg: 'rgba(34,197,94,0.08)', bar: '#16A34A' },
+      warning: { bg: 'rgba(245,158,11,0.08)', bar: '#D97706' },
+      error: { bg: 'rgba(239,68,68,0.08)', bar: '#DC2626' },
+      info: { bg: 'rgba(59,130,246,0.08)', bar: '#2563EB' },
+    },
   },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface TableColumn {
+export type TableRowTone = 'success' | 'warning' | 'error' | 'info';
+
+export interface TableColumn<T = any> {
   /** Klíč odpovídající hodnotě v datovém objektu. */
   key: string;
   /** Text záhlaví sloupce. */
@@ -41,15 +55,18 @@ export interface TableColumn {
   sortable?: boolean;
   /** Šířka sloupce (CSS hodnota). */
   width?: string | number;
+  /** Zarovnání obsahu záhlaví i buněk. @default 'left' */
+  align?: 'left' | 'center' | 'right';
   /** Vlastní vykreslovací funkce pro buňku. */
-  render?: (value: any, row: any, index: number) => React.ReactNode;
+  render?: (value: any, row: T, index: number) => React.ReactNode;
 }
 
-export interface TableProps {
+export interface TableProps<T = any>
+  extends Omit<React.TableHTMLAttributes<HTMLTableElement>, 'children' | 'style' | 'className'> {
   /** Definice sloupců tabulky. */
-  columns: TableColumn[];
+  columns: TableColumn<T>[];
   /** Data k zobrazení — pole objektů. */
-  data: any[];
+  data: T[];
   /** Při `true` se místo dat zobrazí skeleton řádky. @default false */
   loading?: boolean;
   /** Text zobrazený při prázdných datech. @default 'Žádná data' */
@@ -65,9 +82,13 @@ export interface TableProps {
   /** Zvýraznění řádku při najetí myší. @default true */
   hoverable?: boolean;
   /** Callback při kliknutí na řádek. */
-  onRowClick?: (row: any, index: number) => void;
+  onRowClick?: (row: T, index: number) => void;
   /** Render akčních tlačítek v posledním sloupci. */
-  rowActions?: (row: any) => React.ReactNode;
+  rowActions?: (row: T) => React.ReactNode;
+  /** Vlastní inline styl řádku (např. barva pozadí). Má přednost před `rowTone`. */
+  rowStyle?: (row: T, index: number) => React.CSSProperties | undefined;
+  /** Barevné označení řádku: tónované pozadí a barevný proužek vlevo. */
+  rowTone?: (row: T, index: number) => 'success' | 'warning' | 'error' | 'info' | undefined;
   /**
    * Rámeček, zaoblení a pozadí tabulky. `false` = bez rámu a s průhledným
    * pozadím, vhodné do `Card` (jinak se rám i pozadí zdvojí).
@@ -103,7 +124,7 @@ export interface TableProps {
  * />
  * ```
  */
-export const Table: React.FC<TableProps> = ({
+export function Table<T = any>({
   columns,
   data,
   loading = false,
@@ -115,14 +136,17 @@ export const Table: React.FC<TableProps> = ({
   hoverable = true,
   onRowClick,
   rowActions,
+  rowStyle,
+  rowTone,
   bordered = true,
   className,
   style,
-}) => {
+  ...rest
+}: TableProps<T>) {
   const theme = useTheme();
   const t = tokens[theme];
 
-  const handleSort = (col: TableColumn) => {
+  const handleSort = (col: TableColumn<T>) => {
     if (!col.sortable || !onSort) return;
     const nextDir: 'asc' | 'desc' =
       sortKey === col.key && sortDirection === 'asc' ? 'desc' : 'asc';
@@ -133,7 +157,7 @@ export const Table: React.FC<TableProps> = ({
     width: '100%',
     borderCollapse: 'separate',
     borderSpacing: 0,
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '14px',
     color: t.text,
     backgroundColor: bordered ? t.background : 'transparent',
@@ -143,10 +167,10 @@ export const Table: React.FC<TableProps> = ({
     ...style,
   };
 
-  const thStyle = (col: TableColumn): React.CSSProperties => ({
+  const thStyle = (col: TableColumn<T>): React.CSSProperties => ({
     padding: '12px 16px',
-    textAlign: 'left',
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    textAlign: col.align || 'left',
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontWeight: 500,
     fontSize: '11px',
     textTransform: 'uppercase',
@@ -169,7 +193,7 @@ export const Table: React.FC<TableProps> = ({
   const skeletonRows = 5;
 
   return (
-    <table className={className} style={tableStyle}>
+    <table {...rest} className={className} style={tableStyle}>
       <thead>
         <tr>
           {columns.map((col) => (
@@ -178,7 +202,14 @@ export const Table: React.FC<TableProps> = ({
               style={thStyle(col)}
               onClick={() => handleSort(col)}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent:
+                    col.align === 'right' ? 'flex-end' : col.align === 'center' ? 'center' : 'flex-start',
+                }}
+              >
                 {col.header}
                 {col.sortable && (
                   <CaretUpDownIcon
@@ -221,14 +252,22 @@ export const Table: React.FC<TableProps> = ({
                   </td>
                 </tr>
               )
-            : data.map((row, rowIdx) => (
+            : data.map((row, rowIdx) => {
+                const tone = rowTone?.(row, rowIdx);
+                const toneTokens = tone ? t.tone[tone] : undefined;
+                const custom = rowStyle?.(row, rowIdx);
+                const baseBg =
+                  custom?.backgroundColor ??
+                  toneTokens?.bg ??
+                  (striped && rowIdx % 2 === 1 ? t.stripedBg : 'transparent');
+                return (
                 <tr
                   key={rowIdx}
                   style={{
-                    backgroundColor:
-                      striped && rowIdx % 2 === 1 ? t.stripedBg : 'transparent',
+                    backgroundColor: baseBg,
                     transition: 'background-color 0.12s ease',
                     cursor: onRowClick ? 'pointer' : 'default',
+                    ...custom,
                   }}
                   onClick={(e) => {
                     if (onRowClick && !(e.target as HTMLElement).closest('[data-no-row-click]')) {
@@ -242,23 +281,26 @@ export const Table: React.FC<TableProps> = ({
                   }}
                   onMouseLeave={(e) => {
                     if (hoverable || onRowClick) {
-                      (e.currentTarget as HTMLElement).style.backgroundColor =
-                        striped && rowIdx % 2 === 1 ? t.stripedBg : 'transparent';
+                      (e.currentTarget as HTMLElement).style.backgroundColor = baseBg as string;
                     }
                   }}
                 >
-                  {columns.map((col) => (
+                  {columns.map((col, colIdx) => (
                     <td
                       key={col.key}
                       style={{
                         ...tdStyle,
+                        textAlign: col.align || 'left',
                         borderBottom:
                           rowIdx === data.length - 1 ? 'none' : tdStyle.borderBottom,
+                        ...(colIdx === 0 && toneTokens
+                          ? { boxShadow: `inset 3px 0 0 ${toneTokens.bar}` }
+                          : {}),
                       }}
                     >
                       {col.render
-                        ? col.render(row[col.key], row, rowIdx)
-                        : row[col.key]}
+                        ? col.render((row as any)[col.key], row, rowIdx)
+                        : (row as any)[col.key]}
                     </td>
                   ))}
                   {rowActions && (
@@ -276,10 +318,11 @@ export const Table: React.FC<TableProps> = ({
                     </td>
                   )}
                 </tr>
-              ))}
+                );
+              })}
       </tbody>
     </table>
   );
-};
+}
 
 Table.displayName = 'Table';

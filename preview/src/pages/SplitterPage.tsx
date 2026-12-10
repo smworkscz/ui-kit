@@ -10,15 +10,17 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'orientation', type: "'horizontal' | 'vertical'", defaultValue: "'horizontal'", description: 'Smer rozdeleni panelu.' },
-  { name: 'children', type: 'ReactNode', required: true, description: 'Dva nebo vice potomku (panelu) k rozdeleni.' },
-  { name: 'defaultSizes', type: 'number[]', description: 'Vychozi velikosti panelu v procentech (napr. [30, 70]).' },
-  { name: 'minSizes', type: 'number[]', description: 'Minimalni velikosti panelu v procentech.' },
-  { name: 'maxSizes', type: 'number[]', description: 'Maximalni velikosti panelu v procentech.' },
-  { name: 'onResize', type: '(sizes: number[]) => void', description: 'Callback pri zmene velikosti panelu.' },
-  { name: 'persistKey', type: 'string', description: 'Klic pro ulozeni velikosti do localStorage.' },
-  { name: 'dividerSize', type: 'number', defaultValue: '4', description: 'Sirka rozdelovaciho prvku v px.' },
-  { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakaze zmenu velikosti.' },
+  { name: 'orientation', type: "'horizontal' | 'vertical'", defaultValue: "'horizontal'", description: 'Směr rozdělení. horizontal = vertikální oddělovač.' },
+  { name: 'children', type: 'ReactNode[]', required: true, description: 'Dva nebo více panelů k rozdělení.' },
+  { name: 'defaultSizes', type: 'number[]', description: 'Výchozí velikosti panelů v procentech (např. [30, 70]). Výchozí je rovnoměrně.' },
+  { name: 'minSizes', type: 'number[]', description: 'Minimální velikost každého panelu v px.' },
+  { name: 'maxSizes', type: 'number[]', description: 'Maximální velikost každého panelu v px.' },
+  { name: 'onResize', type: '(sizes: number[]) => void', description: 'Callback s aktuálními velikostmi (px) během tažení.' },
+  { name: 'persistKey', type: 'string', description: 'Klíč localStorage pro uložení a obnovení velikostí.' },
+  { name: 'dividerSize', type: 'number', defaultValue: '4', description: 'Šířka oddělovače v px.' },
+  { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Vypne změnu velikosti.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 const PanelContent: React.FC<{ label: string }> = ({ label }) => {
@@ -41,8 +43,8 @@ export const SplitterPage: React.FC = () => (
   <PageLayout>
     <H1>Splitter</H1>
     <Paragraph large>
-      Rozdelovac panelu s pretahovatelnym rozdelovacem. Podporuje horizontalni
-      i vertikalni orientaci a ulozeni velikosti.
+      Rozdělovač panelů s přetahovatelným oddělovačem. Podporuje horizontální
+      i vertikální orientaci a uložení velikostí.
     </Paragraph>
 
     <Playground
@@ -61,7 +63,7 @@ export const SplitterPage: React.FC = () => (
     />
 
     <H2>Varianty</H2>
-    <VariantShowcase label="Horizontalni rozdeleni">
+    <VariantShowcase label="Horizontální rozdělení">
       <div style={{ height: 300, width: '100%', border: '1px solid rgba(128,128,128,0.2)', borderRadius: 8, overflow: 'hidden' }}>
         <Splitter orientation="horizontal">
           <PanelContent label="Sidebar" />
@@ -70,11 +72,11 @@ export const SplitterPage: React.FC = () => (
       </div>
     </VariantShowcase>
 
-    <VariantShowcase label="Vertikalni rozdeleni">
+    <VariantShowcase label="Vertikální rozdělení">
       <div style={{ height: 300, width: '100%', border: '1px solid rgba(128,128,128,0.2)', borderRadius: 8, overflow: 'hidden' }}>
         <Splitter orientation="vertical">
-          <PanelContent label="Horni panel" />
-          <PanelContent label="Dolni panel" />
+          <PanelContent label="Horní panel" />
+          <PanelContent label="Dolní panel" />
         </Splitter>
       </div>
     </VariantShowcase>

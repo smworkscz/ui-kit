@@ -163,7 +163,7 @@ export const Notification: React.FC<NotificationProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 }}>
         <span
           style={{
-            fontFamily: "'Zalando Sans Expanded', sans-serif",
+            fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
             fontWeight: 700,
             fontSize: '14px',
             lineHeight: 'normal',
@@ -175,7 +175,7 @@ export const Notification: React.FC<NotificationProps> = ({
         {children && (
           <div
             style={{
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontWeight: 400,
               fontSize: '13px',
               lineHeight: '1.4',

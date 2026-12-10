@@ -133,7 +133,7 @@ export const Switch: React.FC<SwitchProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: sc.fontSize,
     color: t.text,
     cursor: disabled ? 'not-allowed' : 'pointer',
@@ -152,6 +152,7 @@ export const Switch: React.FC<SwitchProps> = ({
           cursor: disabled ? 'not-allowed' : 'pointer',
         }}
         onClick={(e) => {
+          if (e.target === e.currentTarget.querySelector('input')) return;
           e.preventDefault();
           handleClick();
         }}

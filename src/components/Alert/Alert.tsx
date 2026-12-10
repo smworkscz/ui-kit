@@ -60,7 +60,7 @@ const variantTokens = {
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'error';
 
-export interface AlertProps {
+export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'style' | 'className' | 'children'> {
   /**
    * Vizuální varianta určující barvu levého okraje a tón pozadí.
    * - `'info'`    — neutrální / informační
@@ -125,6 +125,7 @@ export const Alert: React.FC<AlertProps> = ({
   onClose,
   className,
   style,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -167,6 +168,7 @@ export const Alert: React.FC<AlertProps> = ({
         ...style,
       }}
       className={className}
+      {...rest}
     >
       {/* Ikona */}
       <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginTop: '1px' }}>
@@ -176,7 +178,7 @@ export const Alert: React.FC<AlertProps> = ({
       {/* Obsah */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 }}>
         <span style={{
-          fontFamily: "'Zalando Sans Expanded', sans-serif",
+          fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
           fontWeight: 700,
           fontSize: '14px',
           lineHeight: 'normal',
@@ -186,7 +188,7 @@ export const Alert: React.FC<AlertProps> = ({
         </span>
         {children && (
           <div style={{
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontWeight: 400,
             fontSize: '13px',
             lineHeight: '1.4',

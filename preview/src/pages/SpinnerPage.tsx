@@ -10,7 +10,9 @@ const controls: PlaygroundControl[] = [
 const propDefs: PropDef[] = [
   { name: 'size', type: "'sm' | 'md' | 'lg' | number", defaultValue: "'md'", description: 'Velikost (sm: 16px, md: 24px, lg: 40px).' },
   { name: 'color', type: 'string', description: 'Barva (výchozí: currentColor).' },
-  { name: 'label', type: 'string', defaultValue: "'Načítání'", description: 'ARIA label.' },
+  { name: 'label', type: 'string', defaultValue: "'Načítání'", description: 'Text pro čtečku obrazovky (aria-label).' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro kořenový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro kořenový element.' },
 ];
 
 export const SpinnerPage: React.FC = () => (

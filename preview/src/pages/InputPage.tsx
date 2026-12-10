@@ -5,7 +5,7 @@ import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase 
 import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
   { type: 'select', prop: 'variant', label: 'Varianta', options: ['default', 'inline'], defaultValue: 'default' },
   { type: 'text', prop: 'label', label: 'Label', defaultValue: 'E-mail' },
   { type: 'text', prop: 'placeholder', label: 'Placeholder', defaultValue: 'vas@email.cz' },
@@ -25,12 +25,15 @@ const propDefs: PropDef[] = [
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí spinner a pole je read-only.' },
   { name: 'clearable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí tlačítko pro vymazání obsahu.' },
   { name: 'passwordToggle', type: 'boolean', description: 'Zobrazí přepínač viditelnosti hesla. Auto pro type="password".' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset. Pevná výška (border-box): xs 28 / sm 32 / md 36 / lg 40 px, písmo 12 / 13 / 14 / 16 px. Varianta inline má výšku podle obsahu.' },
   { name: 'variant', type: "'default' | 'inline'", defaultValue: "'default'", description: 'inline = bez pozadí a rámečku v klidu, rámeček až na hover / focus (editace v buňce).' },
   { name: 'onCommit', type: '(value: string) => void', description: 'Voláno na blur a Enter, jen pokud se hodnota od získání fokusu změnila (click-to-edit).' },
   { name: 'fullWidth', type: 'boolean', defaultValue: 'false', description: 'Roztáhne na celou šířku.' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže vstup.' },
   { name: 'inputStyle', type: 'CSSProperties', description: 'Inline styly pro nativní <input> element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový <div>.' },
+  { name: 'className', type: 'string', description: 'CSS třída obalového <div>.' },
+  { name: '...rest', type: 'InputHTMLAttributes', description: 'Ostatní nativní atributy (aria-*, data-*, value, onChange, placeholder, type, ...) se předají nativnímu <input>.' },
 ];
 
 const InputDemo: React.FC<{ size: string; variant: string; label: string; placeholder: string; error: boolean; loading: boolean; clearable: boolean; disabled: boolean; icon: boolean }> = (props) => {
@@ -81,9 +84,10 @@ export const InputPage: React.FC = () => (
 
     <H2>Varianty</H2>
     <VariantShowcase label="Velikosti">
-      <Input size="sm" placeholder="Small" />
-      <Input size="md" placeholder="Medium" />
-      <Input size="lg" placeholder="Large" />
+      <Input size="xs" placeholder="XSmall (28)" />
+      <Input size="sm" placeholder="Small (32)" />
+      <Input size="md" placeholder="Medium (36)" />
+      <Input size="lg" placeholder="Large (40)" />
     </VariantShowcase>
     <VariantShowcase label="S ikonou">
       <Input icon={<MagnifyingGlass size={16} />} placeholder="Hledat..." />

@@ -15,7 +15,9 @@ export const ensurePlaceholderStyle = (): void => {
   }
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = `.${PLACEHOLDER_CLASS}::placeholder { color: var(--sm-ui-placeholder, #888888); opacity: 1; }`;
+  // Na dotykových zařízeních 16px, jinak iOS Safari při fokusu zazoomuje.
+  style.textContent = `.${PLACEHOLDER_CLASS}::placeholder { color: var(--sm-ui-placeholder, #888888); opacity: 1; }
+@media (pointer: coarse) { .${PLACEHOLDER_CLASS} { font-size: max(16px, 1em) !important; } }`;
   document.head.appendChild(style);
   injected = true;
 };

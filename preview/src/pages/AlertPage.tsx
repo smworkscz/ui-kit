@@ -15,8 +15,9 @@ const propDefs: PropDef[] = [
   { name: 'title', type: 'string', required: true, description: 'Tučný nadpis alertu.' },
   { name: 'children', type: 'ReactNode', description: 'Volitelný popis pod nadpisem.' },
   { name: 'icon', type: 'ReactNode', description: 'Vlastní ikona (nahradí výchozí).' },
-  { name: 'closable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí zavírací tlačítko (✕).' },
+  { name: 'closable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí zavírací tlačítko.' },
   { name: 'onClose', type: '() => void', description: 'Callback při zavření.' },
+  { name: '...rest', type: 'HTMLAttributes<div>', description: 'aria-*, data-*, id, role a další atributy prochází na kořenový element.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
 ];

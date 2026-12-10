@@ -10,7 +10,9 @@ const controls: PlaygroundControl[] = [
 
 const propDefs: PropDef[] = [
   { name: 'orientation', type: "'horizontal' | 'vertical'", defaultValue: "'horizontal'", description: 'Orientace čáry.' },
-  { name: 'label', type: 'string', description: 'Volitelný text (jen horizontal).' },
+  { name: 'label', type: 'string', description: 'Volitelný text uprostřed (jen horizontal).' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída kořenového elementu.' },
+  { name: 'style', type: 'CSSProperties', description: 'Dodatečné inline styly kořenového elementu.' },
 ];
 
 export const DividerPage: React.FC = () => (

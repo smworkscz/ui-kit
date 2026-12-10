@@ -44,6 +44,10 @@ export interface AvatarStackProps {
   size?: AvatarSize;
   /** Mezera mezi avatary (negative margin). @default 'normal' */
   spacing?: 'tight' | 'normal' | 'loose';
+  /** Překrývat avatary. Při `false` jsou vedle sebe s malou mezerou a bez okraje. @default true */
+  overlap?: boolean;
+  /** Tvar avatarů a „+N" badge. @default 'circle' */
+  shape?: 'circle' | 'square';
   /** Z-stacking směr — který avatar je nahoře. @default 'ltr' */
   direction?: 'ltr' | 'rtl';
   /** Tooltip nad „+N" badge. String nebo funkce (hiddenCount) => string. */
@@ -60,7 +64,7 @@ export interface AvatarStackProps {
  * Overlap pattern pro více avatarů.
  *
  * Zobrazí max N avatarů s překrytím + „+N" badge pro zbytek.
- * Children avatary se forced-resize na zadaný size a kruhový tvar.
+ * Children avatary se forced-resize na zadaný size a tvar (`shape`). S `overlap={false}` jsou vedle sebe.
  *
  * @example
  * ```tsx
@@ -77,6 +81,8 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
   max = 3,
   size = 'sm',
   spacing = 'normal',
+  overlap: overlapProp = true,
+  shape = 'circle',
   direction = 'ltr',
   overflowTooltip,
   style,
@@ -85,8 +91,9 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
   const theme = useTheme();
   const t = tokens[theme];
   const px = resolveSize(size);
-  const overlap = Math.round(px * spacingConfig[spacing]);
-  const ringWidth = Math.max(2, Math.round(px * 0.06));
+  const overlap = overlapProp ? Math.round(px * spacingConfig[spacing]) : 4;
+  const ringWidth = overlapProp ? Math.max(2, Math.round(px * 0.06)) : 0;
+  const radius = shape === 'circle' ? '50%' : Math.max(4, Math.round(px * 0.2));
 
   const items = React.Children.toArray(children);
   const visibleItems = items.slice(0, max);
@@ -97,13 +104,13 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
       style={{
         width: px,
         height: px,
-        borderRadius: '50%',
+        borderRadius: radius,
         backgroundColor: t.overflowBg,
         border: `${ringWidth}px solid ${t.overflowBorder}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         fontWeight: 600,
         fontSize: Math.max(9, Math.round(px * 0.3)),
         color: t.overflowText,
@@ -143,10 +150,10 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
         const cloned = isElement
           ? React.cloneElement(child as React.ReactElement<any>, {
               size,
-              borderRadius: '50%',
+              borderRadius: radius,
               style: {
                 ...((child as React.ReactElement<any>).props.style || {}),
-                border: `${ringWidth}px solid ${t.ringColor}`,
+                ...(overlapProp ? { border: `${ringWidth}px solid ${t.ringColor}` } : {}),
                 boxSizing: 'border-box',
               },
             })

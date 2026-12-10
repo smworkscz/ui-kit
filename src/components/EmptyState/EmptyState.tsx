@@ -66,7 +66,7 @@ const sizeConfig = {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface EmptyStateProps {
+export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'style' | 'className' | 'children'> {
   /** Ikona zobrazená nad titulkem. Phosphor ikona bez `size` se škáluje podle `size` komponenty. */
   icon?: React.ReactNode;
   /** Hlavní titulek prázdného stavu. */
@@ -120,6 +120,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   size = 'md',
   className,
   style,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -138,6 +139,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
   return (
     <div
+      {...rest}
       className={className}
       style={{
         display: 'flex',
@@ -170,7 +172,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       {resolvedTitle && (
         <div
           style={{
-            fontFamily: "'Zalando Sans Expanded', sans-serif",
+            fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
             fontWeight: 500,
             fontSize: sc.titleSize,
             lineHeight: 'normal',
@@ -184,7 +186,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       {resolvedDesc && (
         <div
           style={{
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: sc.descSize,
             lineHeight: '1.5',
             color: t.textSecondary,

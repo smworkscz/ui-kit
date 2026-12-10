@@ -14,6 +14,7 @@ Separator line with optional text.
 |------|------|---------|----------|-------------|
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Orientation. |
 | `label` | `string` | — |  | Optional text (horizontal only). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

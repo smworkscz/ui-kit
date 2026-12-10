@@ -35,7 +35,11 @@ const propDefs: PropDef[] = [
   { name: 'animate', type: 'boolean', defaultValue: 'true', description: 'Draw-in animace při mountu.' },
   { name: 'valueFormat', type: '(value: number) => string', description: 'Formátování čísel os/tooltipu.' },
   { name: 'margin', type: '{ top, right, bottom, left }', description: 'Okraje plochy grafu. Levý okraj se jinak odvodí od nejširšího popisku osy Y.' },
-  { name: 'onPointClick', type: '(info) => void', description: 'Callback při kliknutí na bod.' },
+  { name: 'yTickCount', type: 'number', defaultValue: '5', description: 'Přibližný počet popisků osy Y.' },
+  { name: 'onPointClick', type: '(info: { category, categoryIndex, series, value }) => void', description: 'Callback při kliknutí na bod.' },
+  { name: 'ariaLabel', type: 'string', description: 'Přístupný popisek grafu.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro obal.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro obal.' },
 ];
 
 const Demo: React.FC<Record<string, any>> = (p) => (

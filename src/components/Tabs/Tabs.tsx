@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import { controlHeight, controlFontSize } from '../../tokens';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -9,8 +10,8 @@ const tokens = {
     textInactive: '#ACACAC',
     textDisabled: 'rgba(255,255,255,0.3)',
     border: 'rgba(255,255,255,0.08)',
-    activeUnderline: '#E8612D',
-    pillBg: '#E8612D',
+    activeUnderline: '#FC4F00',
+    pillBg: '#FC4F00',
     pillText: '#ffffff',
     pillInactiveBg: 'transparent',
     hoverBg: 'rgba(255,255,255,0.04)',
@@ -20,8 +21,8 @@ const tokens = {
     textInactive: '#888888',
     textDisabled: 'rgba(0,0,0,0.25)',
     border: 'rgba(0,0,0,0.08)',
-    activeUnderline: '#E8612D',
-    pillBg: '#E8612D',
+    activeUnderline: '#FC4F00',
+    pillBg: '#FC4F00',
     pillText: '#ffffff',
     pillInactiveBg: 'transparent',
     hoverBg: 'rgba(0,0,0,0.03)',
@@ -31,18 +32,20 @@ const tokens = {
 // ─── Size config ─────────────────────────────────────────────────────────────
 
 const sizeConfig = {
-  sm: { padding: '6px 12px', fontSize: '13px' },
-  md: { padding: '8px 16px', fontSize: '14px' },
-  lg: { padding: '10px 20px', fontSize: '16px' },
+  xs: { paddingX: 10 },
+  sm: { paddingX: 12 },
+  md: { paddingX: 16 },
+  lg: { paddingX: 20 },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface TabsProps {
+export interface TabsProps<V extends string = string>
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'children'> {
   /** Aktuální aktivní hodnota. */
-  value: string;
+  value: V;
   /** Voláno při změně aktivní záložky. */
-  onChange: (value: string) => void;
+  onChange: (value: V) => void;
   /** Potomci — komponenty `<Tab>` a `<TabPanel>`. */
   children: React.ReactNode;
   /**
@@ -55,10 +58,10 @@ export interface TabsProps {
   /** Roztáhne záložky na celou šířku. @default false */
   fullWidth?: boolean;
   /**
-   * Velikostní preset.
+   * Velikostní preset (výška záložky 28 / 32 / 36 / 40 px).
    * @default 'md'
    */
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** Dodatečná CSS třída. */
   className?: string;
   /** Další inline styly. */
@@ -121,23 +124,7 @@ TabPanel.displayName = 'TabPanel';
 
 // ─── Tabs ────────────────────────────────────────────────────────────────────
 
-/**
- * Záložkový komponent dle SM-UI design systému.
- *
- * Podporuje varianty `underline` a `pills`, velikostní presety
- * a tmavý / světlý režim přes `useTheme`.
- *
- * @example
- * ```tsx
- * <Tabs value={active} onChange={setActive} variant="underline">
- *   <Tab value="general" label="Obecné" />
- *   <Tab value="advanced" label="Pokročilé" />
- *   <TabPanel value="general">Obsah 1</TabPanel>
- *   <TabPanel value="advanced">Obsah 2</TabPanel>
- * </Tabs>
- * ```
- */
-export const Tabs: React.FC<TabsProps> = ({
+const TabsInner = React.forwardRef<HTMLDivElement, TabsProps<string>>(({
   value,
   onChange,
   children,
@@ -146,10 +133,12 @@ export const Tabs: React.FC<TabsProps> = ({
   size = 'md',
   className,
   style,
-}) => {
+  ...rest
+}, ref) => {
   const theme = useTheme();
   const t = tokens[theme];
   const sc = sizeConfig[size];
+  const h = controlHeight[size];
 
   const childArray = React.Children.toArray(children);
 
@@ -166,7 +155,7 @@ export const Tabs: React.FC<TabsProps> = ({
   const activePanel = panels.find((p) => p.props.value === value);
 
   return (
-    <div className={className} style={style}>
+    <div {...rest} ref={ref} className={className} style={style}>
       {/* Tab bar */}
       <div
         style={{
@@ -182,9 +171,12 @@ export const Tabs: React.FC<TabsProps> = ({
           const tabStyle: React.CSSProperties =
             variant === 'underline'
               ? {
-                  padding: sc.padding,
-                  fontFamily: "'Zalando Sans', sans-serif",
-                  fontSize: sc.fontSize,
+                  height: h,
+                  boxSizing: 'border-box',
+                  padding: `0 ${sc.paddingX}px`,
+                  lineHeight: 1.2,
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
+                  fontSize: controlFontSize[size],
                   fontWeight: isActive ? 500 : 400,
                   color: isDisabled
                     ? t.textDisabled
@@ -207,9 +199,12 @@ export const Tabs: React.FC<TabsProps> = ({
                   gap: '6px',
                 }
               : {
-                  padding: sc.padding,
-                  fontFamily: "'Zalando Sans', sans-serif",
-                  fontSize: sc.fontSize,
+                  height: h,
+                  boxSizing: 'border-box',
+                  padding: `0 ${sc.paddingX}px`,
+                  lineHeight: 1.2,
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
+                  fontSize: controlFontSize[size],
                   fontWeight: isActive ? 500 : 400,
                   color: isDisabled
                     ? t.textDisabled
@@ -217,7 +212,7 @@ export const Tabs: React.FC<TabsProps> = ({
                       ? t.pillText
                       : t.textInactive,
                   backgroundColor: isActive ? t.pillBg : t.pillInactiveBg,
-                  border: 'none',
+                  border: '1px solid transparent',
                   borderRadius: '8px',
                   cursor: isDisabled ? 'not-allowed' : 'pointer',
                   outline: 'none',
@@ -272,6 +267,26 @@ export const Tabs: React.FC<TabsProps> = ({
       )}
     </div>
   );
-};
+});
+
+/**
+ * Záložkový komponent dle SM-UI design systému.
+ *
+ * Podporuje varianty `underline` a `pills`, velikostní presety
+ * a tmavý / světlý režim přes `useTheme`. Generický podle hodnot záložek (`V`).
+ *
+ * @example
+ * ```tsx
+ * <Tabs value={active} onChange={setActive} variant="underline">
+ *   <Tab value="general" label="Obecné" />
+ *   <Tab value="advanced" label="Pokročilé" />
+ *   <TabPanel value="general">Obsah 1</TabPanel>
+ *   <TabPanel value="advanced">Obsah 2</TabPanel>
+ * </Tabs>
+ * ```
+ */
+export const Tabs = TabsInner as unknown as (<V extends string = string>(
+  props: TabsProps<V> & React.RefAttributes<HTMLDivElement>,
+) => React.ReactElement | null) & { displayName?: string };
 
 Tabs.displayName = 'Tabs';

@@ -31,15 +31,15 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'columns', type: 'MobileDataCardColumn[]', required: true, description: 'Definice sloupců — stejný tvar jako Table/DataGrid.' },
-  { name: 'data', type: 'any[]', required: true, description: 'Pole dat.' },
+  { name: 'columns', type: 'MobileDataCardColumn<T>[]', required: true, description: 'Definice sloupců — stejný tvar jako Table/DataGrid.' },
+  { name: 'data', type: 'T[]', required: true, description: 'Pole dat. Typ řádku T se odvodí z data.' },
   { name: 'primaryKey', type: 'string', description: 'Klíč pro titulek karty. Alternativa k primary na sloupci.' },
   { name: 'rowKey', type: 'string', defaultValue: "'id'", description: 'Klíč identifikátoru řádku.' },
   { name: 'selectable', type: 'boolean', defaultValue: 'false', description: 'Povolit výběr karet.' },
   { name: 'selectedIds', type: 'string[]', description: 'Řízené vybrané ID.' },
   { name: 'onSelectionChange', type: '(ids: string[]) => void', description: 'Callback při změně výběru.' },
-  { name: 'onCardClick', type: '(row: any) => void', description: 'Callback při kliknutí na kartu.' },
-  { name: 'onSort', type: '(key, direction) => void', description: 'Callback při řazení.' },
+  { name: 'onCardClick', type: '(row: T) => void', description: 'Callback při kliknutí na kartu.' },
+  { name: 'onSort', type: "(key: string, direction: 'asc' | 'desc') => void", description: 'Callback při řazení.' },
   { name: 'sortKey', type: 'string', description: 'Aktuální klíč řazení.' },
   { name: 'sortDirection', type: "'asc' | 'desc'", description: 'Aktuální směr řazení.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazit skeleton karty.' },
@@ -47,7 +47,7 @@ const propDefs: PropDef[] = [
   { name: 'emptyText', type: 'string', defaultValue: "'Žádná data'", description: 'Text prázdného stavu.' },
   { name: 'emptyContent', type: 'ReactNode', description: 'Vlastní obsah prázdného stavu.' },
   { name: 'gap', type: 'number', defaultValue: '12', description: 'Mezera mezi kartami v px.' },
-  { name: 'cardActions', type: '(row, index) => ReactNode', description: 'Vykreslení akčních tlačítek v patičce karty.' },
+  { name: 'cardActions', type: '(row: T, index: number) => ReactNode', description: 'Vykreslení akčních tlačítek v patičce karty.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
@@ -55,7 +55,7 @@ const propDefs: PropDef[] = [
 const columnPropDefs: PropDef[] = [
   { name: 'key', type: 'string', required: true, description: 'Klíč dat v řádkovém objektu.' },
   { name: 'header', type: 'string', required: true, description: 'Zobrazovaný popisek.' },
-  { name: 'render', type: '(value, row, index) => ReactNode', description: 'Vlastní renderování hodnoty.' },
+  { name: 'render', type: '(value: any, row: T, index: number) => ReactNode', description: 'Vlastní renderování hodnoty.' },
   { name: 'hidden', type: 'boolean', description: 'Skrýt tento sloupec z karty.' },
   { name: 'primary', type: 'boolean', description: 'Zobrazit jako titulek karty.' },
   { name: 'sortable', type: 'boolean', description: 'Povolit řazení podle tohoto sloupce.' },

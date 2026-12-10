@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { isInsideOverlayTree } from './useOverlayStack';
 
 const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+  'a[href], iframe, button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
 const isVisible = (el: HTMLElement): boolean => {
   const anyEl = el as HTMLElement & { checkVisibility?: () => boolean };
@@ -27,6 +28,11 @@ export interface UseFocusTrapOptions {
   initialFocus?: FocusTrapInitialFocus;
   /** Po deaktivaci vrátit fokus na prvek, který byl aktivní před otevřením. @default true */
   returnFocus?: boolean;
+  /**
+   * Id overlaye (z `useOverlay`). Fokus v portálech vnořených overlayů
+   * (Popover, Select) se pak počítá jako uvnitř pasti a Tab z nich neunikne.
+   */
+  overlayId?: string;
 }
 
 /**
@@ -37,11 +43,13 @@ export interface UseFocusTrapOptions {
  */
 export function useFocusTrap(
   containerRef: React.RefObject<HTMLElement | null>,
-  { active, initialFocus = 'container', returnFocus = true }: UseFocusTrapOptions,
+  { active, initialFocus = 'container', returnFocus = true, overlayId }: UseFocusTrapOptions,
 ): void {
   const previousRef = useRef<Element | null>(null);
   const initialRef = useRef(initialFocus);
   initialRef.current = initialFocus;
+  const overlayIdRef = useRef(overlayId);
+  overlayIdRef.current = overlayId;
 
   useEffect(() => {
     if (!active) return;
@@ -61,8 +69,15 @@ export function useFocusTrap(
       container.focus();
     }
 
+    // Tab právě stisknutý (pro zachycení úniku fokusu do prvku mimo past)
+    let tabbing: 'forward' | 'back' | null = null;
+    let tabTimer: ReturnType<typeof setTimeout> | undefined;
+
     const handleTab = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
+      tabbing = e.shiftKey ? 'back' : 'forward';
+      if (tabTimer) clearTimeout(tabTimer);
+      tabTimer = setTimeout(() => { tabbing = null; }, 0);
       const activeEl = document.activeElement;
       if (!activeEl || !container.contains(activeEl)) return;
 
@@ -85,9 +100,23 @@ export function useFocusTrap(
       }
     };
 
+    const handleFocusIn = (e: FocusEvent) => {
+      if (!tabbing) return;
+      const target = e.target as Node | null;
+      if (!target || container.contains(target)) return;
+      const id = overlayIdRef.current;
+      if (id && isInsideOverlayTree(id, target)) return;
+      const focusable = getFocusable(container);
+      const dest = tabbing === 'back' ? focusable[focusable.length - 1] : focusable[0];
+      (dest ?? container).focus();
+    };
+
     document.addEventListener('keydown', handleTab);
+    document.addEventListener('focusin', handleFocusIn);
     return () => {
       document.removeEventListener('keydown', handleTab);
+      document.removeEventListener('focusin', handleFocusIn);
+      if (tabTimer) clearTimeout(tabTimer);
       const prev = previousRef.current;
       if (returnFocus && prev instanceof HTMLElement && prev.isConnected) {
         prev.focus();

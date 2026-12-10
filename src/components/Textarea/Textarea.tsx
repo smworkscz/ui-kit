@@ -1,5 +1,6 @@
 import React, { useId, useState, useRef, useEffect, useCallback } from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import { colors, controlHeight, controlFontSize, controlPaddingX, fieldLabelGap, focusRing } from '../../tokens';
 import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
@@ -36,14 +37,15 @@ const tokens = {
 // ─── Size config ─────────────────────────────────────────────────────────────
 
 const sizeConfig = {
-  sm: { padding: '6px 10px', fontSize: '14px' },
-  md: { padding: '8px 12px', fontSize: '16px' },
-  lg: { padding: '10px 14px', fontSize: '18px' },
+  xs: { padding: `4px ${controlPaddingX.xs}px`, fontSize: `${controlFontSize.xs}px`, minHeight: controlHeight.xs },
+  sm: { padding: `5px ${controlPaddingX.sm}px`, fontSize: `${controlFontSize.sm}px`, minHeight: controlHeight.sm },
+  md: { padding: `6px ${controlPaddingX.md}px`, fontSize: `${controlFontSize.md}px`, minHeight: controlHeight.md },
+  lg: { padding: `7px ${controlPaddingX.lg}px`, fontSize: `${controlFontSize.lg}px`, minHeight: controlHeight.lg },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type TextareaSize = 'sm' | 'md' | 'lg';
+export type TextareaSize = 'xs' | 'sm' | 'md' | 'lg';
 export type TextareaResize = 'none' | 'vertical' | 'both';
 export type TextareaVariant = 'default' | 'inline';
 
@@ -81,7 +83,9 @@ export interface TextareaProps
    */
   loading?: boolean;
   /**
-   * Velikostní preset.
+   * Velikostní preset (písmo 12 / 13 / 14 / 16 px). Minimální výška pole odpovídá
+   * výškám ovládacích prvků: xs 28, sm 32, md 36, lg 40 px (platí pro `rows={1}`,
+   * víceřádkové pole roste podle `rows`).
    * @default 'md'
    */
   size?: TextareaSize;
@@ -130,6 +134,10 @@ export interface TextareaProps
    * Další inline styly pro **obalový** element.
    */
   style?: React.CSSProperties;
+  /**
+   * Další inline styly aplikované přímo na nativní `<textarea>` element.
+   */
+  inputStyle?: React.CSSProperties;
 }
 
 // ─── Textarea ────────────────────────────────────────────────────────────────
@@ -168,6 +176,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       onCommit,
       className,
       style,
+      inputStyle,
       value,
       onChange,
       onFocus,
@@ -253,7 +262,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const inlineBorder = hasError
       ? t.borderError
       : focused
-        ? t.borderFocus
+        ? colors.primary
         : hovered && !isDisabled
           ? t.inlineHoverBorder
           : 'transparent';
@@ -265,8 +274,12 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       border: `1px solid ${isInline ? inlineBorder : (hasError ? t.borderError : focused ? t.borderFocus : t.border)}`,
       borderRadius: isInline ? '6px' : '8px',
       padding: isInline ? '2px 6px' : sc.padding,
+      minHeight: isInline ? undefined : sc.minHeight,
+      display: 'flex',
+      alignItems: 'center',
       boxSizing: 'border-box',
-      transition: 'border-color 0.15s ease, background-color 0.15s ease',
+      boxShadow: isInline && focused && !hasError ? focusRing : 'none',
+      transition: 'border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease',
       opacity: isDisabled ? 0.6 : 1,
       cursor: isDisabled ? 'not-allowed' : 'text',
     };
@@ -277,7 +290,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       background: 'transparent',
       border: 'none',
       outline: 'none',
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: sc.fontSize,
@@ -289,10 +302,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       overflow: autoHeight ? 'hidden' : undefined,
       display: 'block',
       ...placeholderVar(t.placeholder),
+      ...inputStyle,
     };
 
     const labelStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans Expanded', sans-serif",
+      fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: '10px',
@@ -303,7 +317,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     };
 
     const bottomTextStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontSize: '12px',
       lineHeight: 'normal',
     };
@@ -313,7 +327,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         style={{
           display: fullWidth ? 'flex' : 'inline-flex',
           flexDirection: 'column',
-          gap: '6px',
+          gap: `${fieldLabelGap}px`,
           width: fullWidth ? '100%' : undefined,
           ...style,
         }}

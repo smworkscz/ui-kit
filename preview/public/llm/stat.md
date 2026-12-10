@@ -13,7 +13,7 @@ Statistical value display with trend indicator. Supports loading, clickable, and
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `label` | `string` | — | Yes | Stat label. |
-| `value` | `string | number` | — | Yes | Main value. |
+| `value` | `string | number | ReactNode` | — |  | Main value. |
 | `change` | `number` | — |  | Percentage change. |
 | `changeLabel` | `string` | — |  | Change description text. |
 | `trend` | `'up' | 'down' | 'neutral'` | 'neutral' |  | Trend direction. |
@@ -21,6 +21,8 @@ Statistical value display with trend indicator. Supports loading, clickable, and
 | `loading` | `boolean` | false |  | Show skeleton placeholder. |
 | `onClick` | `() => void` | — |  | Click callback — stat behaves as a button. |
 | `helper` | `string | ReactNode` | — |  | Helper text below the value. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `HTMLAttributes<HTMLElement>` | — |  | aria-*, data-*, id and other attributes pass through to the root. |
 
 ## Usage
 

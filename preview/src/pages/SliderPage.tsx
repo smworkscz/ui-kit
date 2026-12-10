@@ -11,17 +11,20 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'value', type: 'number | [number, number]', required: true, description: 'Aktuální hodnota.' },
-  { name: 'onChange', type: '(value) => void', description: 'Callback při změně (během tažení na každý krok).' },
-  { name: 'onChangeEnd', type: '(value) => void', description: 'Voláno jednou po uvolnění myši s finální hodnotou - pro uložení bez debounce.' },
+  { name: 'value', type: 'number | [number, number]', required: true, description: 'Aktuální hodnota. Typ se řídí propem `range`: `number`, při `range` `[number, number]`.' },
+  { name: 'onChange', type: '(value: number) => void | (value: [number, number]) => void', description: 'Callback při změně (během tažení na každý krok).' },
+  { name: 'onChangeEnd', type: '(value: number) => void | (value: [number, number]) => void', description: 'Voláno jednou po uvolnění myši s finální hodnotou - pro uložení bez debounce.' },
   { name: 'min', type: 'number', defaultValue: '0', description: 'Minimální hodnota.' },
   { name: 'max', type: 'number', defaultValue: '100', description: 'Maximální hodnota.' },
   { name: 'step', type: 'number', defaultValue: '1', description: 'Velikost kroku.' },
   { name: 'label', type: 'string', description: 'Popisek.' },
   { name: 'showValue', type: 'boolean', defaultValue: 'false', description: 'Zobrazí aktuální hodnotu.' },
-  { name: 'range', type: 'boolean', defaultValue: 'false', description: 'Režim rozsahu (min-max).' },
+  { name: 'range', type: 'boolean', defaultValue: 'false', description: 'Režim rozsahu (min-max). `true` přepne `value`/`onChange`/`onChangeEnd` na `[number, number]`.' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže interakci.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'HTML atributy (`aria-*`, `data-*`, `id`, ...) se předávají na kořenový element.' },
 ];
 
 const SliderDemo: React.FC<{ size: string; showValue: boolean; disabled: boolean; range: boolean }> = (props) => {
@@ -29,15 +32,11 @@ const SliderDemo: React.FC<{ size: string; showValue: boolean; disabled: boolean
   const [rangeVal, setRangeVal] = useState<[number, number]>([20, 80]);
   return (
     <div style={{ width: 300 }}>
-      <Slider
-        value={props.range ? rangeVal : single}
-        onChange={props.range ? (v: any) => setRangeVal(v) : (v: any) => setSingle(v)}
-        size={props.size as any}
-        showValue={props.showValue}
-        disabled={props.disabled}
-        range={props.range}
-        label="Hlasitost"
-      />
+      {props.range ? (
+        <Slider range value={rangeVal} onChange={setRangeVal} size={props.size as any} showValue={props.showValue} disabled={props.disabled} label="Hlasitost" />
+      ) : (
+        <Slider value={single} onChange={setSingle} size={props.size as any} showValue={props.showValue} disabled={props.disabled} label="Hlasitost" />
+      )}
     </div>
   );
 };
@@ -47,7 +46,7 @@ const CommitDemo: React.FC = () => {
   const [committed, setCommitted] = useState(40);
   return (
     <div style={{ width: 320, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <Slider value={live} onChange={(v) => setLive(v as number)} onChangeEnd={(v) => setCommitted(v as number)} label="Hustota zobrazení" showValue />
+      <Slider value={live} onChange={setLive} onChangeEnd={setCommitted} label="Hustota zobrazení" showValue />
       <span style={{ fontSize: 12, opacity: 0.6 }}>onChange (živě): {live} · onChangeEnd (uloženo): {committed}</span>
     </div>
   );

@@ -21,6 +21,7 @@ const propDefs: PropDef[] = [
   { name: 'separator', type: 'ReactNode', defaultValue: "'-'", description: 'Obsah oddělovače mezi skupinami číslic.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový element.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'Ostatní HTML atributy (aria-*, data-*, id, ...) se předají obalovému <div>.' },
 ];
 
 const OTPDemo: React.FC<{ length: string; disabled: boolean; error: boolean }> = ({ length, disabled, error }) => {

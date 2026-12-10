@@ -10,9 +10,12 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'maxWidth', type: "'sm' | 'md' | 'lg' | 'xl' | number", defaultValue: "'lg'", description: 'Maximální šířka.' },
-  { name: 'padding', type: 'number | string', defaultValue: '16', description: 'Vnitřní odsazení.' },
-  { name: 'centered', type: 'boolean', defaultValue: 'true', description: 'Centrování na stránce.' },
+  { name: 'maxWidth', type: "'sm' | 'md' | 'lg' | 'xl' | number", defaultValue: "'lg'", description: 'Maximální šířka: sm 640 px, md 768 px, lg 1024 px, xl 1280 px, nebo vlastní hodnota v px.' },
+  { name: 'padding', type: 'number | string', defaultValue: '16', description: 'Vnitřní odsazení. Číslo v px, nebo CSS hodnota.' },
+  { name: 'centered', type: 'boolean', defaultValue: 'true', description: 'Vycentrování pomocí automatických okrajů.' },
+  { name: 'children', type: 'ReactNode', description: 'Obsah kontejneru.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro kořenový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro kořenový element.' },
 ];
 
 export const ContainerPage: React.FC = () => {

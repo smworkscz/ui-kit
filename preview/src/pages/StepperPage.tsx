@@ -18,8 +18,15 @@ const propDefs: PropDef[] = [
   { name: 'steps', type: 'StepItem[]', required: true, description: 'Definice kroků.' },
   { name: 'activeStep', type: 'number', required: true, description: 'Index aktivního kroku (0-indexed).' },
   { name: 'orientation', type: "'horizontal' | 'vertical'", defaultValue: "'horizontal'", description: 'Orientace.' },
-  { name: 'clickable', type: "boolean | 'completed'", defaultValue: 'false', description: 'Klikatelné kroky.' },
-  { name: 'onStepClick', type: '(index: number) => void', description: 'Callback kliknutí na krok.' },
+  { name: 'clickable', type: "boolean | 'completed'", defaultValue: 'false', description: 'Klikatelné kroky: true všechny, completed pouze dokončené a aktivní.' },
+  { name: 'onStepClick', type: '(stepIndex: number) => void', description: 'Callback kliknutí na krok, vrací index zvoleného kroku.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro obalový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro obalový element.' },
+];
+
+const stepItemPropDefs: PropDef[] = [
+  { name: 'label', type: 'string', required: true, description: 'Popisek kroku.' },
+  { name: 'description', type: 'string', description: 'Volitelný popis kroku.' },
 ];
 
 const StepperDemo: React.FC<{ orientation: string }> = ({ orientation }) => {
@@ -44,5 +51,8 @@ export const StepperPage: React.FC = () => (
 
     <H2>Props</H2>
     <PropsTable props={propDefs} />
+
+    <H2>StepItem</H2>
+    <PropsTable props={stepItemPropDefs} />
   </PageLayout>
 );

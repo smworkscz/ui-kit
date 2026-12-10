@@ -85,6 +85,16 @@ export interface DropdownMenuProps {
    */
   position?: DropdownMenuPosition;
   /**
+   * Zarovnání nabídky k triggeru podél vodorovné osy. Přepíše zarovnání
+   * z `position` (`-left` = `'start'`, `-right` = `'end'`).
+   */
+  align?: 'start' | 'center' | 'end';
+  /**
+   * Mezera mezi triggerem a nabídkou v px.
+   * @default 6
+   */
+  offset?: number;
+  /**
    * Když se nabídka na zvolené straně nevejde, otočí se na protilehlou.
    * @default true
    */
@@ -159,7 +169,7 @@ const SubMenu: React.FC<{
     >
       {items.map((item, idx) => {
         if (item.divider) return <div key={idx} role="separator" style={{ height: '1px', backgroundColor: t.divider, margin: '4px 6px' }} />;
-        if (item.category) return <div key={idx} style={{ fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: '10px', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.03em', color: t.textDisabled, padding: `${idx > 0 ? '10px' : '6px'} 10px 4px`, userSelect: 'none' }}>{item.category}</div>;
+        if (item.category) return <div key={idx} style={{ fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)", fontSize: '10px', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.03em', color: t.textDisabled, padding: `${idx > 0 ? '10px' : '6px'} 10px 4px`, userSelect: 'none' }}>{item.category}</div>;
 
         const isDanger = item.danger;
         const isDisabled = item.disabled;
@@ -173,7 +183,7 @@ const SubMenu: React.FC<{
             role="menuitem"
             style={{
               display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 10px',
-              borderRadius: '6px', fontFamily: "'Zalando Sans', sans-serif", fontSize: '14px',
+              borderRadius: '6px', fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '14px',
               fontWeight: 400, lineHeight: 'normal', color: textColor,
               backgroundColor: isHighlighted ? hoverBg : 'transparent',
               cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.5 : 1,
@@ -185,7 +195,7 @@ const SubMenu: React.FC<{
             {item.icon && <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{item.icon}</span>}
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{item.label}</span>
             {item.suffix && <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{item.suffix}</span>}
-            {item.shortcut && <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '11px', color: t.textDisabled, flexShrink: 0, marginLeft: 'auto', paddingLeft: '16px' }}>{item.shortcut}</span>}
+            {item.shortcut && <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '11px', color: t.textDisabled, flexShrink: 0, marginLeft: 'auto', paddingLeft: '16px' }}>{item.shortcut}</span>}
           </div>
         );
       })}
@@ -220,6 +230,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   trigger,
   items,
   position = 'bottom-left',
+  align,
+  offset = GAP,
   autoFlip = true,
   triggerOnRightClick = false,
   open: controlledOpen,
@@ -304,8 +316,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     const rect = triggerRef.current.getBoundingClientRect();
     const dropdownHeight = dropdownRef.current?.offsetHeight ?? 200;
     const dropdownWidth = dropdownRef.current?.offsetWidth ?? 200;
-    const spaceBelow = window.innerHeight - rect.bottom - GAP;
-    const spaceAbove = rect.top - GAP;
+    const spaceBelow = window.innerHeight - rect.bottom - offset;
+    const spaceAbove = rect.top - offset;
 
     const wantAbove = position.startsWith('top');
     let openAbove = wantAbove;
@@ -314,9 +326,12 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
       if (!wantAbove && spaceBelow < dropdownHeight && spaceAbove > spaceBelow) openAbove = true;
     }
 
+    const effAlign = align ?? (position.endsWith('right') ? 'end' : 'start');
     let left: number;
-    if (position.endsWith('right')) {
+    if (effAlign === 'end') {
       left = rect.right - dropdownWidth;
+    } else if (effAlign === 'center') {
+      left = rect.left + rect.width / 2 - dropdownWidth / 2;
     } else {
       left = rect.left;
     }
@@ -324,11 +339,11 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     left = Math.max(4, Math.min(left, window.innerWidth - dropdownWidth - 4));
 
     setDropdownPos({
-      top: openAbove ? rect.top - GAP : rect.bottom + GAP,
+      top: openAbove ? rect.top - offset : rect.bottom + offset,
       left,
       openAbove,
     });
-  }, [position, autoFlip]);
+  }, [position, align, offset, autoFlip]);
 
   useIsomorphicLayoutEffect(() => {
     if (!visible) return;
@@ -378,8 +393,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
         }
         case 'Enter':
         case ' ':
-          e.preventDefault();
           if (highlightIndex >= 0) {
+            e.preventDefault();
             const item = items[highlightIndex];
             if (item && !item.divider && !item.disabled) {
               item.onClick?.();
@@ -448,7 +463,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                 <div
                   key={idx}
                   style={{
-                    fontFamily: "'Zalando Sans Expanded', sans-serif",
+                    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                     fontSize: '10px',
                     fontWeight: 500,
                     textTransform: 'uppercase',
@@ -499,7 +514,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                     alignItems: 'center',
                     gap: '10px',
                     borderRadius: '6px',
-                    fontFamily: "'Zalando Sans', sans-serif",
+                    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                     fontSize: '14px',
                     fontWeight: 400,
                     lineHeight: 'normal',
@@ -525,7 +540,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                   gap: '10px',
                   padding: '9px 10px',
                   borderRadius: '6px',
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '14px',
                   fontWeight: 400,
                   lineHeight: 'normal',
@@ -583,7 +598,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                 )}
                 {item.shortcut && !item.subItems && (
                   <span style={{
-                    fontFamily: "'Zalando Sans', sans-serif",
+                    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                     fontSize: '11px',
                     color: t.textDisabled,
                     flexShrink: 0,

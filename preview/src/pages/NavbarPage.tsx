@@ -8,7 +8,7 @@ const propDefs: PropDef[] = [
   { name: 'logo', type: 'ReactNode', description: 'Logo nebo název aplikace (vykresleno vlevo).' },
   { name: 'children', type: 'ReactNode', description: 'Navigační obsah (vykresleno uprostřed).' },
   { name: 'actions', type: 'ReactNode', description: 'Akční prvky — tlačítka, avatar apod. (vykresleno vpravo).' },
-  { name: 'sticky', type: 'boolean', defaultValue: 'true', description: 'Zda je navbar přilepený k hornímu okraji.' },
+  { name: 'sticky', type: 'boolean', defaultValue: 'true', description: 'Zda je navbar přilepený k hornímu okraji. Z-index čte z CSS proměnné --sm-ui-z-navbar (fallback 1000).' },
   { name: 'glass', type: 'boolean', defaultValue: 'true', description: 'Zda použít glass efekt (průhledné pozadí).' },
   { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
   { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },

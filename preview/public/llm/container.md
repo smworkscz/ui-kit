@@ -15,6 +15,8 @@ Wrapper container with max-width and centering.
 | `maxWidth` | `'sm' | 'md' | 'lg' | 'xl' | number` | 'lg' |  | Max width. |
 | `padding` | `number | string` | 16 |  | Padding. |
 | `centered` | `boolean` | true |  | Center on page. |
+| `children` | `ReactNode` | — |  | Content. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

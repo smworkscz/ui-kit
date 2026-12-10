@@ -138,7 +138,7 @@ const PieChartBase: React.FC<PieChartProps & { defaultInnerRatio: number }> = ({
             const labelR = rInner + (rOuter - rInner) * (rInner > 0 ? 0.5 : 0.62);
             const [lx, ly] = polarToCartesian(cx, cy, labelR, s.mid);
             return (
-              <text key={s.index} x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fontFamily={FONT} fontSize={12} fontWeight={600} fill={readableTextColor(s.color)} style={{ pointerEvents: 'none' }}>
+              <text key={s.index} x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fontSize={12} fontWeight={600} fill={readableTextColor(s.color)} style={{ fontFamily: FONT, pointerEvents: 'none' }}>
                 {Math.round(s.percent)}%
               </text>
             );

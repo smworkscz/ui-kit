@@ -8,6 +8,15 @@ const propDefs: PropDef[] = [
   { name: 'items', type: 'BreadcrumbItem[]', required: true, description: 'Seznam položek: { label, href?, onClick?, icon? }. Položka bez href se vykreslí jako tlačítko (žádné href="#").' },
   { name: 'separator', type: 'ReactNode', defaultValue: "'/'", description: 'Oddělovač mezi položkami.' },
   { name: 'linkComponent', type: 'ElementType', defaultValue: "'a'", description: 'Komponenta pro položky s href (Inertia / react-router Link). Dostane href, onClick, style, children.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro obalový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro obalový element.' },
+];
+
+const itemPropDefs: PropDef[] = [
+  { name: 'label', type: 'string', required: true, description: 'Zobrazovaný text položky.' },
+  { name: 'href', type: 'string', description: 'URL odkazu. Bez něj se položka vykreslí jako tlačítko.' },
+  { name: 'onClick', type: '(e: MouseEvent) => void', description: 'Voláno při kliknutí na položku.' },
+  { name: 'icon', type: 'ReactNode', description: 'Ikona před textem.' },
 ];
 
 // Náhrada za router Link: přebere href a navigaci udělá bez reloadu
@@ -68,5 +77,7 @@ export const BreadcrumbPage: React.FC = () => (
 
     <H2>Props</H2>
     <PropsTable props={propDefs} />
+    <H2>BreadcrumbItem Props</H2>
+    <PropsTable props={itemPropDefs} />
   </PageLayout>
 );

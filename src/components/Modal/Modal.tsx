@@ -199,7 +199,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   // ── Overlay stack (Escape, z-index) ─────────────────────────────────────
 
-  const { zIndex, contextValue } = useOverlay({
+  const { id: overlayId, zIndex, contextValue } = useOverlay({
     open: visible,
     kind: 'modal',
     // Nedismissable modal Escape pohltí (prázdný handler), aby se nezavřel rodič
@@ -243,7 +243,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   // ── Focus trap (skryté prvky se přeskakují, fokus se po zavření vrací) ──
 
-  useFocusTrap(cardRef, { active: visible, initialFocus });
+  useFocusTrap(cardRef, { active: visible, initialFocus, overlayId });
 
   // ── Animation styles ────────────────────────────────────────────────────
 
@@ -352,7 +352,7 @@ export const Modal: React.FC<ModalProps> = ({
                 <h2
                   style={{
                     margin: 0,
-                    fontFamily: "'Zalando Sans', sans-serif",
+                    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                     fontSize: '18px',
                     fontWeight: 600,
                     lineHeight: 'normal',
@@ -405,7 +405,7 @@ export const Modal: React.FC<ModalProps> = ({
             flex: 1,
             overflowY: 'auto',
             padding: disableBodyPadding ? 0 : '20px 24px',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '14px',
             lineHeight: '1.6',
             color: t.bodyText,

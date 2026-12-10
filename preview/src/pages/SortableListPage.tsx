@@ -11,11 +11,11 @@ interface PriorityItem {
 }
 
 const initialItems: PriorityItem[] = [
-  { id: '1', label: 'Kriticka', color: '#EF3838' },
-  { id: '2', label: 'Vysoka', color: '#F5A623' },
-  { id: '3', label: 'Stredni', color: '#2196F3' },
-  { id: '4', label: 'Nizka', color: '#00A205' },
-  { id: '5', label: 'Zadna', color: '#888888' },
+  { id: '1', label: 'Kritická', color: '#EF3838' },
+  { id: '2', label: 'Vysoká', color: '#F5A623' },
+  { id: '3', label: 'Střední', color: '#2196F3' },
+  { id: '4', label: 'Nízká', color: '#00A205' },
+  { id: '5', label: 'Žádná', color: '#888888' },
 ];
 
 const controls: PlaygroundControl[] = [
@@ -23,14 +23,16 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'items', type: 'T[]', required: true, description: 'Pole polozek k serazeni.' },
-  { name: 'keyExtractor', type: '(item: T) => string | number', required: true, description: 'Funkce pro ziskani unikatniho klice z polozky.' },
-  { name: 'renderItem', type: '(item: T, dragHandle: ReactNode) => ReactNode', required: true, description: 'Render funkce pro polozku. dragHandle je element pro pretahovani.' },
-  { name: 'onReorder', type: '(newOrder: T[]) => void', required: true, description: 'Callback pri zmene poradi.' },
-  { name: 'direction', type: "'vertical' | 'horizontal'", defaultValue: "'vertical'", description: 'Smer razeni.' },
-  { name: 'handle', type: "'whole' | 'explicit'", defaultValue: "'whole'", description: 'Cela polozka pretahovatelna nebo jen za handle.' },
-  { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakaze pretahovani.' },
-  { name: 'gap', type: 'number | string', description: 'Mezera mezi polozkami.' },
+  { name: 'items', type: 'T[]', required: true, description: 'Datové položky.' },
+  { name: 'keyExtractor', type: '(item: T) => string | number', required: true, description: 'Stabilní klíč položky pro React a sledování tažení.' },
+  { name: 'renderItem', type: '(item: T, dragHandle: ReactNode) => ReactNode', required: true, description: 'Render položky. dragHandle je uzel, který lze umístit kamkoli.' },
+  { name: 'onReorder', type: '(newOrder: T[]) => void', required: true, description: 'Po dokončení tažení nové pořadí celého pole.' },
+  { name: 'direction', type: "'vertical' | 'horizontal'", defaultValue: "'vertical'", description: 'Osa řazení.' },
+  { name: 'handle', type: "'whole' | 'explicit'", defaultValue: "'whole'", description: 'whole = tažení celé položky; explicit = jen za dragHandle.' },
+  { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Vypne tažení.' },
+  { name: 'gap', type: 'number | string', description: 'Mezera mezi položkami.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 const SortableListDemo: React.FC<{ handle: string }> = ({ handle }) => {
@@ -68,8 +70,8 @@ export const SortableListPage: React.FC = () => (
   <PageLayout>
     <H1>SortableList</H1>
     <Paragraph large>
-      Genericky seraditelny seznam s drag & drop. Podporuje vertikalni
-      i horizontalni smer a volitelny explicitni drag handle.
+      Obecný řaditelný seznam s drag & drop. Podporuje vertikální
+      i horizontální směr a volitelný explicitní drag handle.
     </Paragraph>
 
     <Playground
@@ -78,7 +80,7 @@ export const SortableListPage: React.FC = () => (
     />
 
     <H2>Varianty</H2>
-    <VariantShowcase label="Zakladni seznam priorit">
+    <VariantShowcase label="Základní seznam priorit">
       <SortableListDemo handle="whole" />
     </VariantShowcase>
 

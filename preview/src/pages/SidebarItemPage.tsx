@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SidebarItem, useTheme } from '../../../src';
+import { SidebarItem, Badge, useTheme } from '../../../src';
 import { HouseIcon, GearIcon, UsersIcon, ChartBarIcon, FolderIcon, BellIcon, ShieldIcon, PaletteIcon, LockIcon } from '@phosphor-icons/react';
 import { PageLayout, H1, H2, Paragraph, PropsTable, CodeBlock, VariantShowcase, InfoBox } from './shared';
 import type { PropDef } from './shared';
@@ -9,18 +9,23 @@ const propDefs: PropDef[] = [
   { name: 'icon', type: 'ReactNode', description: 'Ikona zobrazená před textem.' },
   { name: 'active', type: 'boolean', defaultValue: 'false', description: 'Aktivní (vybraný) stav (aria-current="page").' },
   { name: 'href', type: 'string', description: 'URL - položka se vykreslí jako <a href> (middle-click, kopírování adresy).' },
+  { name: 'target', type: 'HTMLAttributeAnchorTarget', description: 'Cíl odkazu (např. _blank). Předá se jen u položky s href.' },
+  { name: 'rel', type: 'string', description: 'Atribut rel odkazu. Předá se jen u položky s href; pro target="_blank" se bez zadání doplní noopener noreferrer.' },
+  { name: 'suffix', type: 'ReactNode', description: 'Slot vpravo za popiskem (počet, štítek, stav). Ve sbaleném sidebaru se nezobrazuje.' },
   { name: 'as', type: 'ElementType', defaultValue: "'a'", description: 'Komponenta pro vykreslení položky s href (Inertia / react-router Link).' },
   { name: 'size', type: "'sm' | 'md'", defaultValue: "'sm'", description: 'sm = 13px písmo, md = 14px písmo a větší odsazení.' },
   { name: 'defaultExpanded', type: 'boolean', defaultValue: 'false', description: 'Výchozí rozbalení (neřízené).' },
   { name: 'expanded', type: 'boolean', description: 'Řízené rozbalení. Přepíše defaultExpanded.' },
   { name: 'onExpandedChange', type: '(expanded: boolean) => void', description: 'Callback při změně rozbalení.' },
-  { name: 'onClick', type: '(e) => void', description: 'Callback při kliknutí na položku.' },
+  { name: 'onClick', type: '(e: React.MouseEvent<HTMLElement>) => void', description: 'Callback při kliknutí na položku (ne na chevron).' },
   { name: 'children', type: 'ReactNode', description: 'Vnořené položky - aktivuje rozbalovací režim. Ve sbaleném sidebaru se otevírají ve flyoutu vpravo.' },
   { name: 'collapsed', type: 'boolean', defaultValue: 'false', description: 'Režim sbalené lišty (jen ikona, tooltip vpravo, přístupný název).' },
   { name: 'collapsedTooltip', type: 'boolean', defaultValue: 'true', description: 'Zobrazit ve sbaleném režimu tooltip s popiskem.' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže interakci (tlumená barva textu i ikony).' },
   { name: 'ref', type: 'Ref<HTMLElement>', description: 'Forwardovaný ref na kořen (použitelný jako trigger Tooltipu / Popoveru).' },
   { name: '...rest', type: 'HTMLAttributes', description: 'data-*, aria-* a další atributy prochází na položku.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 const SidebarDemo: React.FC = () => {
@@ -41,7 +46,8 @@ const SidebarDemo: React.FC = () => {
       }}
     >
       <SidebarItem label="Dashboard" icon={<HouseIcon size={18} />} active={activeId === 'dashboard'} onClick={() => setActiveId('dashboard')} />
-      <SidebarItem label="Uživatelé" icon={<UsersIcon size={18} />} active={activeId === 'users'} onClick={() => setActiveId('users')} />
+      <SidebarItem label="Uživatelé" icon={<UsersIcon size={18} />} active={activeId === 'users'} onClick={() => setActiveId('users')} suffix={<Badge label="12" size="sm" variant="neutral" />} />
+      <SidebarItem label="Dokumentace" icon={<FolderIcon size={18} />} href="https://example.com" target="_blank" />
       <SidebarItem label="Statistiky" icon={<ChartBarIcon size={18} />} active={activeId === 'stats'} onClick={() => setActiveId('stats')} />
       <SidebarItem label="Projekty" icon={<FolderIcon size={18} />} defaultExpanded>
         <SidebarItem label="Aktivní" active={activeId === 'active'} onClick={() => setActiveId('active')} />

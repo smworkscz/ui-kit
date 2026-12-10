@@ -36,7 +36,7 @@ const tokens = {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface StatProps {
+export interface StatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onClick' | 'style' | 'className' | 'children'> {
   /** Popisek statistiky. */
   label: string;
   /** Hodnota statistiky. */
@@ -87,6 +87,7 @@ export const Stat: React.FC<StatProps> = ({
   helper,
   className,
   style,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -105,6 +106,7 @@ export const Stat: React.FC<StatProps> = ({
 
   return (
     <Wrapper
+      {...rest}
       className={className}
       onClick={isClickable ? onClick : undefined}
       onMouseEnter={() => setHovered(true)}
@@ -126,7 +128,7 @@ export const Stat: React.FC<StatProps> = ({
         textAlign: 'left',
         width: '100%',
         boxSizing: 'border-box',
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         ...style,
       } as React.CSSProperties}
     >
@@ -151,7 +153,7 @@ export const Stat: React.FC<StatProps> = ({
       <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
-            fontFamily: "'Zalando Sans Expanded', sans-serif",
+            fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
             fontWeight: 400,
             fontSize: '11px',
             textTransform: 'uppercase',
@@ -173,7 +175,7 @@ export const Stat: React.FC<StatProps> = ({
           <>
             <div
               style={{
-                fontFamily: "'Zalando Sans', sans-serif",
+                fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                 fontWeight: 600,
                 fontSize: '24px',
                 lineHeight: 'normal',
@@ -186,7 +188,7 @@ export const Stat: React.FC<StatProps> = ({
             {helper && (
               <div
                 style={{
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '12px',
                   lineHeight: 'normal',
                   color: t.helper,
@@ -204,7 +206,7 @@ export const Stat: React.FC<StatProps> = ({
                   alignItems: 'center',
                   gap: '4px',
                   marginTop: '6px',
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '13px',
                   lineHeight: 'normal',
                   color: trendColor,

@@ -12,16 +12,25 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'items', type: 'DragListItem[]', required: true, description: 'Seznam položek.' },
-  { name: 'onReorder', type: '(items) => void', required: true, description: 'Callback změny pořadí.' },
-  { name: 'onExpandedChange', type: '(id, expanded, items) => void', description: 'Voláno při rozbalení/sbalení uzlu (chevron i auto-expand při dragu) s celým stromem s přepnutým expanded. Pokud je zadáno, onReorder se pro rozbalení nevolá.' },
-  { name: 'renderItem', type: '(item, dragProps) => ReactNode', description: 'Vlastní render s přístupem k drag handle props.' },
+  { name: 'items', type: 'DragListItem<T>[]', required: true, description: 'Seznam položek.' },
+  { name: 'onReorder', type: '(items: DragListItem<T>[]) => void', required: true, description: 'Callback změny pořadí.' },
+  { name: 'onExpandedChange', type: '(id: string, expanded: boolean, items: DragListItem<T>[]) => void', description: 'Voláno při rozbalení/sbalení uzlu (chevron i auto-expand při dragu) s celým stromem s přepnutým expanded. Pokud je zadáno, onReorder se pro rozbalení nevolá.' },
+  { name: 'renderItem', type: '(item: DragListItem<T>, dragProps: DragHandleProps) => ReactNode', description: 'Vlastní render s přístupem k drag handle props.' },
   { name: 'allowNesting', type: 'boolean', defaultValue: 'false', description: 'Povolí stromový režim s vnořováním.' },
   { name: 'maxDepth', type: 'number', defaultValue: '3', description: 'Maximální hloubka vnoření.' },
   { name: 'dragMode', type: "'full' | 'handle'", defaultValue: "'full'", description: 'Celá karta přetahovatelná nebo jen za handle.' },
   { name: 'size', type: "'sm' | 'md'", defaultValue: "'md'", description: 'Hustota řádků. sm = kompaktní řádky 36px s menšími mezerami a odsazením pro dlouhé osnovy. Chování drag & drop se nemění.' },
   { name: 'className', type: 'string', description: 'CSS třída vnějšího kontejneru.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly vnějšího kontejneru.' },
+];
+
+const itemPropDefs: PropDef[] = [
+  { name: 'id', type: 'string', required: true, description: 'Unikátní identifikátor položky.' },
+  { name: 'label', type: 'string', required: true, description: 'Text položky.' },
+  { name: 'icon', type: 'ReactNode', description: 'Ikona před textem.' },
+  { name: 'children', type: 'DragListItem<T>[]', description: 'Vnořené položky (jen allowNesting).' },
+  { name: 'expanded', type: 'boolean', description: 'Zda je uzel rozbalen.' },
+  { name: 'data', type: 'T', description: 'Libovolná vlastní data položky.' },
 ];
 
 const handlePropDefs: PropDef[] = [
@@ -290,6 +299,9 @@ function TaskList() {
 
     <H2>DragList Props</H2>
     <PropsTable props={propDefs} />
+
+    <H2>DragListItem</H2>
+    <PropsTable props={itemPropDefs} />
 
     <H2>DragHandleProps (renderItem)</H2>
     <PropsTable props={handlePropDefs} />

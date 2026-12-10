@@ -6,11 +6,13 @@ import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
   { type: 'select', prop: 'orientation', label: 'Orientace', options: ['vertical', 'horizontal'], defaultValue: 'vertical' },
+  { type: 'select', prop: 'dotVariant', label: 'Tečka', options: ['tinted', 'filled', 'outline'], defaultValue: 'tinted' },
 ];
 
 const propDefs: PropDef[] = [
   { name: 'items', type: 'TimelineItem[]', description: 'Položky časové osy.', required: true },
   { name: 'orientation', type: "'vertical' | 'horizontal'", defaultValue: "'vertical'", description: 'Orientace časové osy.' },
+  { name: 'dotVariant', type: "'filled' | 'tinted' | 'outline'", defaultValue: "'tinted'", description: 'Vzhled tečky (položky bez icon): tinted = okraj + tónovaná výplň, filled = plná výplň, outline = jen okraj.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
@@ -22,7 +24,7 @@ const itemPropDefs: PropDef[] = [
   { name: 'icon', type: 'ReactNode', description: 'Vlastní ikona místo výchozí tečky.' },
   { name: 'color', type: 'string', defaultValue: "'#FC4F00'", description: 'Barva tečky nebo pozadí ikony.' },
   { name: 'meta', type: 'ReactNode', description: 'Obsah vpravo od nadpisu (štítek, badge, počet). Vertikální osa.' },
-  { name: 'content', type: 'ReactNode', description: 'Libovolný obsah pod popisem (tlačítka, seznam). Vertikální osa.' },
+  { name: 'content', type: 'ReactNode', description: 'Libovolný obsah pod popisem (tlačítka, seznam). Vertikální osa. Typografie jako tělo textu (14px, primární barva).' },
   { name: 'variant', type: "'dot' | 'section'", defaultValue: "'dot'", description: 'section = nadpis skupiny bez tečky, uvozuje blok položek.' },
 ];
 
@@ -66,6 +68,7 @@ export const TimelinePage: React.FC = () => (
         <Timeline
           items={demoItems}
           orientation={props.orientation}
+          dotVariant={props.dotVariant}
           style={{ maxWidth: props.orientation === 'horizontal' ? 700 : 480 }}
         />
       )}
@@ -100,6 +103,15 @@ export const TimelinePage: React.FC = () => (
         orientation="horizontal"
         style={{ maxWidth: 700 }}
       />
+    </VariantShowcase>
+
+    <H2>Vzhled tečky</H2>
+    <VariantShowcase label="dotVariant: tinted (výchozí), filled, outline">
+      <div style={{ display: 'flex', gap: 48, flexWrap: 'wrap' }}>
+        {(['tinted', 'filled', 'outline'] as const).map((v) => (
+          <Timeline key={v} dotVariant={v} items={demoItems.slice(0, 3)} style={{ width: 200 }} />
+        ))}
+      </div>
     </VariantShowcase>
 
     <H2>Procesní osa</H2>

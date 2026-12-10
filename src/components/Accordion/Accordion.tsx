@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
@@ -68,11 +68,23 @@ export interface AccordionProps {
   defaultValue?: string[];
   /** Voláno při změně otevřených položek. */
   onChange?: (open: string[]) => void;
+  /**
+   * Velikost hlaviček.
+   * - `'md'` — 15px písmo, odsazení 14 x 16 px
+   * - `'sm'` — kompaktní: 13px písmo, odsazení 8 x 12 px
+   * @default 'md'
+   */
+  size?: 'sm' | 'md';
   /** Dodatečná CSS třída. */
   className?: string;
   /** Další inline styly. */
   style?: React.CSSProperties;
 }
+
+const sizeConfig = {
+  md: { fontSize: 15, padding: '14px 16px', extraPad: 16, chevron: 16, bodyPad: '10px 16px 16px' },
+  sm: { fontSize: 13, padding: '8px 12px', extraPad: 12, chevron: 14, bodyPad: '8px 12px 12px' },
+} as const;
 
 // ─── AccordionItem ───────────────────────────────────────────────────────────
 
@@ -94,6 +106,8 @@ export const AccordionItem: React.FC<
     _open?: boolean;
     /** @internal */
     _onToggle?: () => void;
+    /** @internal */
+    _size?: 'sm' | 'md';
   }
 > = ({
   title,
@@ -105,7 +119,9 @@ export const AccordionItem: React.FC<
   _controlled,
   _open,
   _onToggle,
+  _size = 'md',
 }) => {
+  const sc = sizeConfig[_size];
   const theme = useTheme();
   const t = tokens[theme];
   const reducedMotion = useReducedMotion();
@@ -118,6 +134,14 @@ export const AccordionItem: React.FC<
   // 'none' po doběhnutí animace = obsah se může měnit bez ořezu (dynamická data, vnořený accordion)
   const [maxHeight, setMaxHeight] = useState<string>(isOpen ? 'none' : '0px');
   const mountedRef = useRef(false);
+
+  // Sbalený obsah nesmí jít vybrat Tabem. `inert` není v typech Reactu 18, proto přes ref.
+  useIsomorphicLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    if (isOpen) el.removeAttribute('inert');
+    else el.setAttribute('inert', '');
+  }, [isOpen]);
 
   useIsomorphicLayoutEffect(() => {
     const el = contentRef.current;
@@ -174,12 +198,12 @@ export const AccordionItem: React.FC<
             gap: '10px',
             flex: 1,
             minWidth: 0,
-            padding: '14px 16px',
+            padding: sc.padding,
             border: 'none',
             background: 'transparent',
             cursor: disabled ? 'not-allowed' : 'pointer',
-            fontFamily: "'Zalando Sans', sans-serif",
-            fontSize: '15px',
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
+            fontSize: `${sc.fontSize}px`,
             fontWeight: 500,
             color: disabled ? t.textDisabled : t.text,
             lineHeight: 'normal',
@@ -196,13 +220,13 @@ export const AccordionItem: React.FC<
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
             {icon && <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0, color: t.icon }}>{icon}</span>}
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>{title}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>{title}</span>
           </span>
-          <CaretDownIcon size={16} color={disabled ? t.chevronDisabled : t.chevron} style={{ transition: 'transform 0.25s ease', transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }} />
+          <CaretDownIcon size={sc.chevron} color={disabled ? t.chevronDisabled : t.chevron} style={{ transition: 'transform 0.25s ease', transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }} />
         </button>
         {extra && (
           <div
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, paddingRight: '16px' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, paddingRight: `${sc.extraPad}px` }}
             onClick={(e) => e.stopPropagation()}
           >
             {extra}
@@ -221,8 +245,8 @@ export const AccordionItem: React.FC<
       >
         <div
           style={{
-            padding: '10px 16px 16px',
-            fontFamily: "'Zalando Sans', sans-serif",
+            padding: sc.bodyPad,
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '14px',
             lineHeight: '1.5',
             color: t.textSecondary,
@@ -267,6 +291,7 @@ export const Accordion: React.FC<AccordionProps> = ({
   value,
   defaultValue,
   onChange,
+  size = 'md',
   className,
   style,
 }) => {
@@ -289,6 +314,30 @@ export const Accordion: React.FC<AccordionProps> = ({
       .map(({ item, idx }) => itemId(item, idx));
   });
   const openIds = isControlled ? value : internalOpen;
+
+  // Neřízený režim: změna `defaultOpen` u položky ji otevře / zavře
+  const prevDefaults = useRef<Record<string, boolean>>({});
+  useEffect(() => {
+    const prev = prevDefaults.current;
+    const next: Record<string, boolean> = {};
+    let toOpen: string[] = [];
+    let toClose: string[] = [];
+    items.forEach((item, idx) => {
+      const id = itemId(item, idx);
+      const d = !!item.props.defaultOpen;
+      next[id] = d;
+      if (id in prev && prev[id] !== d) (d ? toOpen : toClose).push(id);
+    });
+    prevDefaults.current = next;
+    if (isControlled || (!toOpen.length && !toClose.length)) return;
+    setInternalOpen((cur) => {
+      let res = cur.filter((x) => !toClose.includes(x));
+      if (!multiple && toOpen.length) toOpen = [toOpen[toOpen.length - 1]];
+      const add = toOpen.filter((x) => !res.includes(x));
+      res = multiple ? [...res, ...add] : add.length ? add : res;
+      return res;
+    });
+  });
 
   const handleToggle = useCallback(
     (id: string) => {
@@ -319,6 +368,7 @@ export const Accordion: React.FC<AccordionProps> = ({
           _controlled: true,
           _open: openIds.includes(id),
           _onToggle: () => handleToggle(id),
+          _size: size,
         } as any);
       })}
     </div>

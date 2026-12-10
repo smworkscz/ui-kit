@@ -12,8 +12,10 @@ Vertical or horizontal timeline with dots/icons and connecting line. Items accep
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `items` | `TimelineItem[]` | — | Yes | Items: { title: ReactNode, description?: ReactNode, date?, icon?, color?, meta?, content?, variant?: "dot" | "section" }. |
+| `items` | `TimelineItem[]` | — | Yes | Items: { title: ReactNode, description?: ReactNode, date?, icon?, color? (default #FC4F00), meta?, content?, variant?: "dot" | "section" (default "dot"; section = group heading without a dot) }. date is a string; meta and content apply to the vertical orientation. |
+| `dotVariant` | `'filled' | 'tinted' | 'outline'` | 'tinted' |  | Style of the dots (items without icon): filled = solid color, tinted = border plus soft tinted fill, outline = border only. |
 | `orientation` | `'vertical' | 'horizontal'` | 'vertical' |  | Timeline orientation. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

@@ -4,7 +4,7 @@ import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase 
 import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
   { type: 'select', prop: 'resize', label: 'Resize', options: ['none', 'vertical', 'both'], defaultValue: 'vertical' },
   { type: 'select', prop: 'variant', label: 'Varianta', options: ['default', 'inline'], defaultValue: 'default' },
   { type: 'text', prop: 'label', label: 'Label', defaultValue: 'Popis' },
@@ -15,16 +15,21 @@ const controls: PlaygroundControl[] = [
 
 const propDefs: PropDef[] = [
   { name: 'label', type: 'string', description: 'Popisek nad polem.' },
-  { name: 'error', type: 'boolean | string', description: 'Chybový stav.' },
+  { name: 'error', type: 'boolean | string', description: 'Chybový stav (červený okraj). Řetězec se zobrazí jako chybová zpráva pod polem.' },
   { name: 'helperText', type: 'string', description: 'Pomocný text pod polem.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset. Písmo 12 / 13 / 14 / 16 px, minimální výška xs 28 / sm 32 / md 36 / lg 40 px (platí pro rows={1}, víceřádkové pole roste podle rows).' },
+  { name: 'inputStyle', type: 'CSSProperties', description: 'Inline styly pro nativní <textarea> element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový element.' },
+  { name: 'className', type: 'string', description: 'CSS třída obalového elementu.' },
+  { name: 'ref', type: 'Ref<HTMLTextAreaElement>', description: 'Ref na nativní <textarea> element.' },
+  { name: '...rest', type: 'TextareaHTMLAttributes<HTMLTextAreaElement>', description: 'Ostatní nativní atributy (aria-*, data-*, value, onChange, placeholder, ...) se předají nativnímu <textarea>.' },
   { name: 'rows', type: 'number', defaultValue: '4', description: 'Počet viditelných řádků.' },
   { name: 'maxLength', type: 'number', description: 'Maximální počet znaků s počítadlem.' },
   { name: 'resize', type: "'none' | 'vertical' | 'both'", defaultValue: "'vertical'", description: 'Režim změny velikosti.' },
   { name: 'autoHeight', type: 'boolean', defaultValue: 'false', description: 'Automatická výška — pole se přizpůsobí obsahu.' },
   { name: 'minRows', type: 'number', defaultValue: '1', description: 'Minimální počet řádků (s autoHeight).' },
   { name: 'maxRows', type: 'number', description: 'Maximální počet řádků (s autoHeight). Po dosažení se scrolluje.' },
-  { name: 'variant', type: "'default' | 'inline'", defaultValue: "'default'", description: 'inline = bez pozadí a rámečku v klidu, rámeček až na hover / focus (editace v buňce). Doporučeno s autoHeight.' },
+  { name: 'variant', type: "'default' | 'inline'", defaultValue: "'default'", description: 'inline = bez pozadí a rámečku v klidu, rámeček až na hover / focus (editace v buňce). Fokus inline varianty používá primary barvu a focus ring. Doporučeno s autoHeight.' },
   { name: 'onCommit', type: '(value: string) => void', description: 'Voláno na blur a Ctrl/Cmd+Enter, jen pokud se hodnota od získání fokusu změnila.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Pole pouze pro čtení se sníženou opacitou.' },
   { name: 'required', type: 'boolean', description: 'Hvězdička u popisku.' },

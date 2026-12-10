@@ -18,6 +18,8 @@ Informational banner with variant colors and optional close button.
 | `icon` | `ReactNode` | — |  | Custom icon (replaces default). |
 | `closable` | `boolean` | false |  | Show close button. |
 | `onClose` | `() => void` | — |  | Close callback. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | role, aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 

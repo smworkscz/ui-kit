@@ -16,6 +16,7 @@ Tree view with expand/collapse, selection, and custom icons.
 | `onSelect` | `(node: TreeNode) => void` | — |  | Node select callback. |
 | `selectedId` | `string` | — |  | Currently selected node ID. |
 | `defaultExpanded` | `string[]` | — |  | Initially expanded node IDs. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

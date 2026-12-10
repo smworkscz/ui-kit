@@ -21,6 +21,8 @@ One-time password input with individual digit boxes. Supports paste, auto-advanc
 | `disabled` | `boolean` | false |  | Disable input. |
 | `autoFocus` | `boolean` | false |  | Auto-focus first box. |
 | `label` | `string` | — |  | Label text. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 

@@ -17,9 +17,20 @@ const propDefs: PropDef[] = [
   { name: 'onClose', type: '() => void', required: true, description: 'Callback zavření.' },
   { name: 'value', type: 'string', required: true, description: 'Aktuální hodnota vstupu (řízená).' },
   { name: 'onChange', type: '(value: string) => void', required: true, description: 'Callback změny vstupu.' },
-  { name: 'results', type: 'SpotlightItem[]', required: true, description: 'Předfiltrované výsledky.' },
+  { name: 'results', type: 'SpotlightItem[]', required: true, description: 'Předfiltrované výsledky, seskupené dle category.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí skeleton načítání místo výsledků.' },
   { name: 'placeholder', type: 'string', defaultValue: "'Hledat...'", description: 'Placeholder textu.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro kartu spotlightu.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro kartu spotlightu.' },
+];
+
+const itemPropDefs: PropDef[] = [
+  { name: 'id', type: 'string', required: true, description: 'Unikátní identifikátor položky.' },
+  { name: 'label', type: 'string', required: true, description: 'Hlavní zobrazovaný text.' },
+  { name: 'description', type: 'string', description: 'Volitelný sekundární popis.' },
+  { name: 'category', type: 'string', required: true, description: 'Kategorie pro seskupení (např. Komponenty, Hooky).' },
+  { name: 'icon', type: 'ReactNode', description: 'Volitelná ikona vedle textu.' },
+  { name: 'onSelect', type: '() => void', required: true, description: 'Voláno při výběru položky (klik nebo Enter).' },
 ];
 
 const SpotlightDemo: React.FC = () => {
@@ -51,5 +62,8 @@ export const SpotlightPage: React.FC = () => (
 
     <H2>Props</H2>
     <PropsTable props={propDefs} />
+
+    <H2>SpotlightItem</H2>
+    <PropsTable props={itemPropDefs} />
   </PageLayout>
 );

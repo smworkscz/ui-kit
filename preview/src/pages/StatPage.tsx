@@ -14,7 +14,7 @@ const controls: PlaygroundControl[] = [
 
 const propDefs: PropDef[] = [
   { name: 'label', type: 'string', required: true, description: 'Popisek statistiky.' },
-  { name: 'value', type: 'string | number', required: true, description: 'Hlavní hodnota.' },
+  { name: 'value', type: 'string | number | ReactNode', description: 'Hlavní hodnota.' },
   { name: 'change', type: 'number', description: 'Procentuální změna.' },
   { name: 'changeLabel', type: 'string', description: 'Text ke změně.' },
   { name: 'trend', type: "'up' | 'down' | 'neutral'", defaultValue: "'neutral'", description: 'Směr trendu.' },
@@ -22,6 +22,9 @@ const propDefs: PropDef[] = [
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí skeleton placeholder.' },
   { name: 'onClick', type: '() => void', description: 'Callback kliknutí — stat se chová jako tlačítko.' },
   { name: 'helper', type: 'string | ReactNode', description: 'Pomocný text pod hodnotou.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLElement>', description: 'aria-*, data-*, id, role a další atributy prochází na kořenový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
+  { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
 
 export const StatPage: React.FC = () => (

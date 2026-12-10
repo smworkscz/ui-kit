@@ -17,7 +17,7 @@ const tokens = {
     iconActive: '#FC4F00',
     iconDisabled: 'rgba(255,255,255,0.18)',
     hoverBg: 'rgba(255,255,255,0.06)',
-    activeBg: 'rgba(232,97,45,0.1)',
+    activeBg: 'rgba(252,79,0,0.1)',
     chevron: 'rgba(255,255,255,0.3)',
     chevronHover: 'rgba(255,255,255,0.7)',
     flyoutTitle: 'rgba(255,255,255,0.45)',
@@ -32,7 +32,7 @@ const tokens = {
     iconActive: '#FC4F00',
     iconDisabled: 'rgba(0,0,0,0.16)',
     hoverBg: 'rgba(0,0,0,0.04)',
-    activeBg: 'rgba(232,97,45,0.07)',
+    activeBg: 'rgba(252,79,0,0.07)',
     chevron: 'rgba(0,0,0,0.25)',
     chevronHover: 'rgba(0,0,0,0.6)',
     flyoutTitle: 'rgba(0,0,0,0.4)',
@@ -67,6 +67,12 @@ export interface SidebarItemProps
    * S klientským routerem předejte i `as` (např. Inertia `Link`).
    */
   href?: string;
+  /** Cíl odkazu (např. `'_blank'`). Předá se jen u položky s `href`. */
+  target?: React.HTMLAttributeAnchorTarget;
+  /** Atribut `rel` odkazu. Předá se jen u položky s `href`; pro `target="_blank"` se bez zadání doplní `noopener noreferrer`. */
+  rel?: string;
+  /** Slot vpravo za popiskem (počet, štítek, stav). Ve sbaleném sidebaru se nezobrazuje. */
+  suffix?: React.ReactNode;
   /** Komponenta pro vykreslení položky s `href` (Inertia / react-router `Link`). @default 'a' */
   as?: React.ElementType;
   /** Potomci — vnořené SidebarItem komponenty. Přítomnost aktivuje rozbalovací režim. */
@@ -123,6 +129,9 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
   onExpandedChange,
   onClick,
   href,
+  target,
+  rel,
+  suffix,
   as,
   children,
   collapsed = false,
@@ -213,7 +222,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
   const isLink = Boolean(href) && !disabled;
   const Tag: React.ElementType = isLink ? (as ?? 'a') : 'button';
   const tagProps = isLink
-    ? { href }
+    ? { href, target, rel: rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined) }
     : { type: 'button' as const, disabled };
 
   // ── Collapsed mode — icon only ───────────────────────────────────────
@@ -226,7 +235,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
         onClick={handleClick}
         aria-label={label}
         aria-current={active ? 'page' : undefined}
-        aria-haspopup={hasChildren ? 'menu' : undefined}
+        aria-haspopup={hasChildren ? 'dialog' : undefined}
         aria-expanded={hasChildren ? flyoutOpen : undefined}
         className={className}
         style={{
@@ -257,10 +266,10 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
       </Tag>
     );
 
-    // Tooltip jen dokud není otevřený flyout
-    const withTooltip = collapsedTooltip && !flyoutOpen
-      ? <Tooltip content={label} position="right">{iconButton}</Tooltip>
-      : iconButton;
+    // Tooltip obaluje trigger vždy (jinak by se při otevření flyoutu trigger přemountoval a fokus spadl na body)
+    const withTooltip = (
+      <Tooltip content={collapsedTooltip && !flyoutOpen ? label : undefined} position="right">{iconButton}</Tooltip>
+    );
 
     if (!hasChildren || disabled) return withTooltip;
 
@@ -274,11 +283,11 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
         offset={12}
         disablePadding
         content={(close) => (
-          <div style={{ minWidth: 200, padding: 6 }}>
+          <div role="dialog" aria-label={label} style={{ minWidth: 200, padding: 6 }}>
             <div
               style={{
                 padding: '8px 10px 6px',
-                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                 fontSize: 10,
                 fontWeight: 500,
                 textTransform: 'uppercase',
@@ -334,7 +343,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
           backgroundColor: bgColor,
           color: textColor,
           cursor: disabled ? 'not-allowed' : 'pointer',
-          fontFamily: "'Zalando Sans', sans-serif",
+          fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
           fontSize: sc.fontSize,
           fontWeight: active ? 500 : 400,
           textAlign: 'left',
@@ -374,6 +383,10 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(({
         >
           {label}
         </span>
+
+        {suffix != null && suffix !== false && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0, gap: 6 }}>{suffix}</span>
+        )}
 
         {/* Chevron for expandable */}
         {hasChildren && (

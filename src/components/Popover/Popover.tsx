@@ -1,10 +1,10 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { createPortal } from 'react-dom';
 import { useTheme } from '../../hooks/useTheme';
 import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { acceptsRef, measureTrigger } from '../../utils/refs';
+import { acceptsRef, measureTrigger, mergeRefs, getElementRef } from '../../utils/refs';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -84,6 +84,22 @@ export interface PopoverProps {
   disablePadding?: boolean;
   /** Vlastní padding panelu (číslo = px). Přepíše výchozích 16px. */
   padding?: number | string;
+  /**
+   * Zobrazí šipku mířící na trigger (u `centered` se nevykresluje).
+   * @default false
+   */
+  arrow?: boolean;
+  /**
+   * Šířka panelu = šířka triggeru (např. výběr pod polem).
+   * @default false
+   */
+  matchWidth?: boolean;
+  /**
+   * Vycentruje panel do viewportu místo ukotvení k triggeru
+   * (např. panel notifikací na mobilu). Trigger dál otevírá a zavírá panel.
+   * @default false
+   */
+  centered?: boolean;
   /** Dodatečná CSS třída pro popover. */
   className?: string;
   /** Další inline styly pro popover. */
@@ -96,6 +112,10 @@ interface Placement {
   top: number;
   left: number;
   position: PopoverPosition;
+  /** Pozice středu šipky podél hrany panelu (px od okraje). */
+  arrow: number;
+  /** Šířka panelu při `matchWidth`. */
+  width?: number;
 }
 
 const opposite: Record<PopoverPosition, PopoverPosition> = {
@@ -153,7 +173,7 @@ function computePlacement(
   left = Math.max(VIEWPORT_MARGIN, Math.min(left, vw - width - VIEWPORT_MARGIN));
   top = Math.max(VIEWPORT_MARGIN, Math.min(top, vh - height - VIEWPORT_MARGIN));
 
-  return { top, left, position: pos };
+  return { top, left, position: pos, arrow: 0 };
 }
 
 // ─── Popover ─────────────────────────────────────────────────────────────────
@@ -192,6 +212,9 @@ export const Popover: React.FC<PopoverProps> = ({
   closeOnClickInside = false,
   disablePadding = false,
   padding,
+  arrow = false,
+  matchWidth = false,
+  centered = false,
   className,
   style,
 }) => {
@@ -206,7 +229,7 @@ export const Popover: React.FC<PopoverProps> = ({
 
   const [visible, setVisible] = useState(open);
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>(open ? 'open' : 'idle');
-  const [placement, setPlacement] = useState<Placement>({ top: 0, left: 0, position });
+  const [placement, setPlacement] = useState<Placement>({ top: 0, left: 0, position, arrow: 0 });
 
   const triggerRef = useRef<HTMLElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -246,6 +269,13 @@ export const Popover: React.FC<PopoverProps> = ({
       return () => cancelAnimationFrame(raf);
     }
     if (visible) {
+      // Fokus byl v panelu: vrať ho na trigger (Escape, výběr položky)
+      const pop = popoverRef.current;
+      const trig = triggerRef.current;
+      if (pop && trig && pop.contains(document.activeElement)) {
+        const target = trig.style.display === 'contents' ? trig.firstElementChild : trig;
+        (target as HTMLElement | null)?.focus?.({ preventScroll: true });
+      }
       setAnimState('closing');
       closeTimerRef.current = setTimeout(() => {
         setVisible(false);
@@ -265,8 +295,23 @@ export const Popover: React.FC<PopoverProps> = ({
     const pop = popoverRef.current;
     if (!rect || !pop) return;
     // offsetWidth / offsetHeight = layout rozměr bez vlivu scale transformu animace
-    setPlacement(computePlacement(rect, pop.offsetWidth, pop.offsetHeight, position, align, offset, autoFlip));
-  }, [position, align, offset, autoFlip]);
+    const w = matchWidth ? rect.width : pop.offsetWidth;
+    const h = pop.offsetHeight;
+    if (centered) {
+      setPlacement({
+        top: Math.max(VIEWPORT_MARGIN, (window.innerHeight - h) / 2),
+        left: Math.max(VIEWPORT_MARGIN, (window.innerWidth - w) / 2),
+        position: 'bottom',
+        arrow: 0,
+        width: w,
+      });
+      return;
+    }
+    const p = computePlacement(rect, w, h, position, align, offset, autoFlip);
+    const horizontal = p.position === 'top' || p.position === 'bottom';
+    const center = horizontal ? rect.left + rect.width / 2 - p.left : rect.top + rect.height / 2 - p.top;
+    setPlacement({ ...p, arrow: Math.max(14, Math.min(center, (horizontal ? w : h) - 14)), width: w });
+  }, [position, align, offset, autoFlip, matchWidth, centered]);
 
   useIsomorphicLayoutEffect(() => {
     if (!visible) return;
@@ -352,6 +397,16 @@ export const Popover: React.FC<PopoverProps> = ({
       ? (typeof padding === 'number' ? `${padding}px` : padding)
       : '16px';
 
+  const arrowAlong = placement.arrow - 6;
+  const arrowPlacement: React.CSSProperties = (() => {
+    switch (placement.position) {
+      case 'bottom': return { top: -6, left: arrowAlong, transform: 'rotate(45deg)' };
+      case 'left': return { right: -6, top: arrowAlong, transform: 'rotate(135deg)' };
+      case 'top': return { bottom: -6, left: arrowAlong, transform: 'rotate(225deg)' };
+      case 'right': return { left: -6, top: arrowAlong, transform: 'rotate(315deg)' };
+    }
+  })();
+
   const popoverEl = visible
     ? createPortal(
         <OverlayContext.Provider value={contextValue}>
@@ -376,19 +431,37 @@ export const Popover: React.FC<PopoverProps> = ({
               border: `1px solid ${t.border}`,
               borderRadius: '12px',
               color: t.text,
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '14px',
               lineHeight: 'normal',
               boxShadow: t.shadow,
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
-              minWidth: '120px',
+              minWidth: matchWidth ? 0 : '120px',
+              width: matchWidth ? placement.width : undefined,
               maxWidth: `calc(100vw - ${VIEWPORT_MARGIN * 2}px)`,
               boxSizing: 'border-box',
               ...getAnimStyle(),
               ...style,
             }}
           >
+            {arrow && !centered && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  width: 10,
+                  height: 10,
+                  boxSizing: 'border-box',
+                  backgroundColor: t.background,
+                  borderTop: `1px solid ${t.border}`,
+                  borderLeft: `1px solid ${t.border}`,
+                  clipPath: 'polygon(0 0, 100% 0, 0 100%)',
+                  pointerEvents: 'none',
+                  ...arrowPlacement,
+                }}
+              />
+            )}
             {typeof content === 'function' ? content(doClose) : content}
           </div>
         </OverlayContext.Provider>,
@@ -398,6 +471,8 @@ export const Popover: React.FC<PopoverProps> = ({
 
   // Handlery konzumenta se skládají (volají se po našich), nikdy nepřepisují.
   const canRef = acceptsRef(children);
+  const childRef = canRef ? getElementRef<HTMLElement>(children) : undefined;
+  const mergedRef = useMemo(() => mergeRefs<HTMLElement>(triggerRef, childRef), [childRef]);
   const triggerProps = {
     onClick: (e: React.MouseEvent) => {
       handleClick();
@@ -415,7 +490,7 @@ export const Popover: React.FC<PopoverProps> = ({
 
   // Komponenta bez forwardRef: obal `display: contents` (bez vlivu na layout)
   const triggerEl = canRef
-    ? React.cloneElement(children, { ref: triggerRef, ...triggerProps } as any)
+    ? React.cloneElement(children, { ref: mergedRef, ...triggerProps } as any)
     : (
       <span ref={triggerRef as React.RefObject<HTMLSpanElement>} style={{ display: 'contents' }} {...triggerProps}>
         {children}

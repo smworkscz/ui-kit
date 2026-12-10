@@ -4,7 +4,7 @@ import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase 
 import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
   { type: 'boolean', prop: 'disabled', label: 'Disabled', defaultValue: false },
 ];
 
@@ -17,8 +17,11 @@ const propDefs: PropDef[] = [
   { name: 'error', type: 'boolean | string', description: 'Chybový stav.' },
   { name: 'helperText', type: 'string', description: 'Nápovědný text.' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže komponentu.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost.' },
-  { name: 'placeholder', type: 'string', description: 'Placeholder.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost. Pevná výška (border-box): xs 28 / sm 32 / md 36 / lg 40 px, písmo 12 / 13 / 14 / 16 px.' },
+  { name: 'placeholder', type: 'string', defaultValue: "'123 456 789'", description: 'Placeholder.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový element.' },
+  { name: 'className', type: 'string', description: 'CSS třída obalového elementu.' },
+  { name: '...rest', type: 'InputHTMLAttributes', description: 'Ostatní nativní atributy (aria-*, data-*, name, autoComplete, onFocus, onBlur, ...) se předají nativnímu <input type="tel">.' },
 ];
 
 const PhoneDemo: React.FC<{ size: any; disabled: boolean }> = ({ size, disabled }) => {
@@ -60,6 +63,14 @@ export const PhoneInputPage: React.FC = () => (
       controls={controls}
       render={(props) => <PhoneDemo size={props.size} disabled={props.disabled as boolean} />}
     />
+
+    <H2>Velikosti</H2>
+    <VariantShowcase label="xs 28 / sm 32 / md 36 / lg 40">
+      <PhoneDemo size="xs" disabled={false} />
+      <PhoneDemo size="sm" disabled={false} />
+      <PhoneDemo size="md" disabled={false} />
+      <PhoneDemo size="lg" disabled={false} />
+    </VariantShowcase>
 
     <H2>Chybový stav</H2>
     <VariantShowcase label="S chybovou zprávou">

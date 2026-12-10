@@ -81,8 +81,8 @@ export const radius = {
 } as const;
 
 export const fonts = {
-  body: "'Zalando Sans', sans-serif",
-  heading: "'Zalando Sans Expanded', sans-serif",
+  body: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
+  heading: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
 } as const;
 
 /** Typografie popisku formulářového pole (uppercase label nad Input / Select…). */
@@ -95,6 +95,51 @@ export const fieldLabel = {
   textTransform: 'uppercase',
   userSelect: 'none',
 } as const;
+
+/**
+ * Jednotná škála výšek ovládacích prvků (Button, Input, Select, Combobox,
+ * DatePicker, NumberInput, PhoneInput, ColorPicker, SegmentedControl, Tabs
+ * pilulky, Pagination, CopyButton). Pevná `height` + `box-sizing: border-box`
+ * + vždy 1px rámeček (u variant bez rámečku `transparent`).
+ */
+export const controlHeight = {
+  xs: 28,
+  sm: 32,
+  md: 36,
+  lg: 40,
+} as const;
+
+/** Velikost písma ovládacích prvků pro danou velikost (stejná pro tlačítka i pole). */
+export const controlFontSize = {
+  xs: 12,
+  sm: 13,
+  md: 14,
+  lg: 16,
+} as const;
+
+/** Vodorovný padding textu uvnitř ovládacího prvku. */
+export const controlPaddingX = {
+  xs: 8,
+  sm: 10,
+  md: 12,
+  lg: 14,
+} as const;
+
+/** Velikost ikony uvnitř ovládacího prvku. */
+export const controlIconSize = {
+  xs: 14,
+  sm: 14,
+  md: 16,
+  lg: 18,
+} as const;
+
+export type ControlSize = keyof typeof controlHeight;
+
+/** Mezera mezi popiskem a polem (px), stejná u všech polí. */
+export const fieldLabelGap = 6;
+
+/** Focus ring pro `:focus-visible` / zvýrazněný fokus, jednotně z primary. */
+export const focusRing = '0 0 0 3px rgba(252,79,0,0.25)';
 
 export const animation = {
   duration: 180,
@@ -141,6 +186,12 @@ export const tokens = {
   radius,
   fonts,
   fieldLabel,
+  fieldLabelGap,
+  controlHeight,
+  controlFontSize,
+  controlPaddingX,
+  controlIconSize,
+  focusRing,
   animation,
   zIndex: Z_INDEX,
 } as const;

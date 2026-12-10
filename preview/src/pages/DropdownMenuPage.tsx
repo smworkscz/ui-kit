@@ -13,11 +13,15 @@ const propDefs: PropDef[] = [
   { name: 'trigger', type: 'ReactNode', required: true, description: 'Spouštěcí element. Vlastní onClick triggeru (i se stopPropagation) otevření nezablokuje.' },
   { name: 'items', type: 'DropdownMenuItem[]', required: true, description: 'Seznam položek nabídky.' },
   { name: 'position', type: "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'", defaultValue: "'bottom-left'", description: 'bottom-* pod trigger, top-* nad něj; -left / -right = zarovnání okraje.' },
+  { name: 'align', type: "'start' | 'center' | 'end'", description: 'Vodorovné zarovnání k triggeru. Přepíše zarovnání z position.' },
+  { name: 'offset', type: 'number', defaultValue: '6', description: 'Mezera mezi triggerem a nabídkou v px.' },
   { name: 'autoFlip', type: 'boolean', defaultValue: 'true', description: 'Nevejde-li se nabídka na zvolené straně, otočí se na protilehlou.' },
   { name: 'open', type: 'boolean', description: 'Řízený stav otevření (kit stav sám nemění, volá onOpenChange).' },
   { name: 'defaultOpen', type: 'boolean', defaultValue: 'false', description: 'Výchozí stav pro neřízený režim.' },
   { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Voláno při požadavku na otevření / zavření.' },
   { name: 'triggerOnRightClick', type: 'boolean', defaultValue: 'false', description: 'Otevře nabídku pravým kliknutím.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Dodatečné inline styly.' },
 ];
 
 const itemPropDefs: PropDef[] = [
@@ -107,6 +111,12 @@ export const DropdownMenuPage: React.FC = () => (
         <DropdownMenu trigger={<Button variant="outline" size="sm">Profil (top-left)</Button>} items={categoryItems} position="top-left" />
         <DropdownMenu trigger={<Button variant="outline" size="sm">Profil (top-right)</Button>} items={categoryItems} position="top-right" />
       </div>
+    </VariantShowcase>
+
+    <H2>Zarovnání a offset</H2>
+    <VariantShowcase label="align=&quot;center&quot; a align=&quot;end&quot; s offset=14">
+      <DropdownMenu trigger={<Button variant="outline">center</Button>} items={demoItems} align="center" />
+      <DropdownMenu trigger={<Button variant="outline">end, offset 14</Button>} items={demoItems} align="end" offset={14} />
     </VariantShowcase>
 
     <H2>Řízený stav</H2>

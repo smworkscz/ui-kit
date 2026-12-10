@@ -12,6 +12,7 @@ import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 import { assignRef } from '../../utils/refs';
+import { controlHeight, controlFontSize, controlPaddingX, controlIconSize, fieldLabelGap, focusRing } from '../../tokens';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
 
@@ -61,10 +62,11 @@ const tokens = {
     dropdownBg: 'rgba(24,24,24,0.95)',
     dropdownBorder: 'rgba(255,255,255,0.12)',
     optionHover: 'rgba(255,255,255,0.06)',
-    optionSelected: 'rgba(232,97,45,0.12)',
-    optionSelectedText: '#E8612D',
+    optionSelected: 'rgba(252,79,0,0.12)',
+    optionSelectedText: '#FC4F00',
     divider: 'rgba(255,255,255,0.08)',
     scrollbarThumb: 'rgba(255,255,255,0.15)',
+    helperText: '#ACACAC',
     tagBg: 'rgba(255,255,255,0.12)',
     tagText: '#eaeaea',
   },
@@ -80,10 +82,11 @@ const tokens = {
     dropdownBg: 'rgba(255,255,255,0.95)',
     dropdownBorder: 'rgba(0,0,0,0.1)',
     optionHover: 'rgba(0,0,0,0.04)',
-    optionSelected: 'rgba(232,97,45,0.08)',
-    optionSelectedText: '#E8612D',
+    optionSelected: 'rgba(252,79,0,0.08)',
+    optionSelectedText: '#FC4F00',
     divider: 'rgba(0,0,0,0.06)',
     scrollbarThumb: 'rgba(0,0,0,0.15)',
+    helperText: '#888888',
     tagBg: 'rgba(0,0,0,0.08)',
     tagText: '#1a1a1a',
   },
@@ -95,15 +98,19 @@ const ANIM_DURATION = 180;
 
 // ─── Size config ─────────────────────────────────────────────────────────────
 
+// tagHeight = výška pole - 2px rámeček - 8px rezerva, aby se tagy vešly do fixní výšky
 const sizeConfig = {
-  sm: { padding: '6px 10px', fontSize: '14px', iconSize: 14, gap: '8px' },
-  md: { padding: '8px 12px', fontSize: '16px', iconSize: 16, gap: '10px' },
-  lg: { padding: '10px 14px', fontSize: '18px', iconSize: 18, gap: '12px' },
+  xs: { height: controlHeight.xs, padX: controlPaddingX.xs, fontSize: `${controlFontSize.xs}px`, iconSize: controlIconSize.xs, gap: '6px', tagFont: '11px', tagHeight: 18 },
+  sm: { height: controlHeight.sm, padX: controlPaddingX.sm, fontSize: `${controlFontSize.sm}px`, iconSize: controlIconSize.sm, gap: '8px', tagFont: '12px', tagHeight: 22 },
+  md: { height: controlHeight.md, padX: controlPaddingX.md, fontSize: `${controlFontSize.md}px`, iconSize: controlIconSize.md, gap: '10px', tagFont: '13px', tagHeight: 26 },
+  lg: { height: controlHeight.lg, padX: controlPaddingX.lg, fontSize: `${controlFontSize.lg}px`, iconSize: controlIconSize.lg, gap: '12px', tagFont: '14px', tagHeight: 30 },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type ComboboxSize = 'sm' | 'md' | 'lg';
+export type ComboboxSize = 'xs' | 'sm' | 'md' | 'lg';
+/** Důvod změny textu v poli: psaní uživatele, výběr položky, reset kitem (blur, outside-click, změna `value`) nebo vymazání. */
+export type ComboboxInputChangeReason = 'input' | 'select' | 'reset' | 'clear';
 export type ComboboxValue = string | number;
 
 export interface ComboboxOption<V = string> {
@@ -117,14 +124,17 @@ export interface ComboboxOption<V = string> {
 
 export type ComboboxFilter<V = string> = (input: string, option: ComboboxOption<V>) => boolean;
 
-interface ComboboxBaseProps<V> {
+interface ComboboxBaseProps<V>
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'children' | 'placeholder' | 'id' | 'style' | 'className' | 'onSelect' | 'onFocus' | 'onBlur'> {
   /** Dostupné položky k výběru. */
   options: ComboboxOption<V>[];
   /**
-   * Callback volaný při každé změně textu v poli — jak od uživatele, tak když
-   * kit text sám resetuje (blur, outside-click, výběr). Vhodné pro asynchronní filtrování.
+   * Callback volaný při každé změně textu v poli. Druhý argument říká proč:
+   * `'input'` (psaní uživatele), `'select'` (dosazení popisku vybrané položky / vyprázdnění po výběru
+   * v `multiple`), `'reset'` (blur, outside-click, změna `value` zvenku), `'clear'` (tlačítko vymazání).
+   * Server-side hledání typicky reaguje jen na `'input'`.
    */
-  onInputChange?: (input: string) => void;
+  onInputChange?: (input: string, reason: ComboboxInputChangeReason) => void;
   /**
    * Klientský filtr položek podle napsaného textu.
    * - `true` — filtruje podle `label` (case-insensitive `includes`), výchozí
@@ -139,6 +149,8 @@ interface ComboboxBaseProps<V> {
   placeholder?: string;
   /** Popisek zobrazený nad polem. Stylizován velkými písmeny dle SM-UI design systému. */
   label?: string;
+  /** Nápověda pod polem (jako u `Input`). Nezobrazí se, pokud je aktivní chybová zpráva. */
+  helperText?: string;
   /** Při `true` se pole zobrazí jako nevalidní. Při zadání řetězce se zobrazí chybová zpráva. */
   error?: boolean | string;
   /** Zakáže celou komponentu. */
@@ -177,7 +189,7 @@ interface ComboboxBaseProps<V> {
    */
   footer?: React.ReactNode | ((close: () => void) => React.ReactNode);
   /**
-   * Velikostní preset.
+   * Velikostní preset. Výška pole: xs 28 / sm 32 / md 36 / lg 40 px.
    * @default 'md'
    */
   size?: ComboboxSize;
@@ -193,6 +205,7 @@ interface ComboboxBaseProps<V> {
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro obalový `<div>`. */
   className?: string;
+  // Ostatní HTML atributy (`aria-*`, `data-*`, `title`, `role`…) se propouštějí na obalový `<div>`.
 }
 
 // `null` přichází jen z tlačítka vymazání, proto je v typu jen s `clearable`.
@@ -254,6 +267,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       filterOption = true,
       placeholder = 'Hledat…',
       label,
+      helperText,
       error,
       disabled = false,
       loading = false,
@@ -275,6 +289,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       id,
       style,
       className,
+      ...rest
     },
     ref
   ) => {
@@ -293,6 +308,10 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
     const dropdownRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
     const openRef = useRef(false);
+    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const helperId = `${inputId}-helper`;
+
+    useEffect(() => () => { if (closeTimerRef.current) clearTimeout(closeTimerRef.current); }, []);
 
     const [open, setOpen] = useState(false);
     const [visible, setVisible] = useState(false);
@@ -312,11 +331,13 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
     // Každá změna textu inputu (i interní reset) notifikuje konzumenta
     const onInputChangeRef = useRef(onInputChange);
     onInputChangeRef.current = onInputChange;
-    const setInputValue = useCallback((next: string, fromUser = false) => {
-      setInputValueState((prev) => {
-        if (prev !== next && !fromUser) onInputChangeRef.current?.(next);
-        return next;
-      });
+    const inputValueRef = useRef('');
+    // Callback se volá mimo updater setState (ten React ve StrictMode spouští dvakrát)
+    const setInputValue = useCallback((next: string, reason: ComboboxInputChangeReason) => {
+      if (inputValueRef.current === next) return;
+      inputValueRef.current = next;
+      setInputValueState(next);
+      onInputChangeRef.current?.(next, reason);
     }, []);
 
     // ── Derived selected values ──────────────────────────────────────────
@@ -339,7 +360,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       if (multiple) return;
       if (!focused) {
         const selectedOpt = findOption(value as ComboboxValue);
-        setInputValue(selectedOpt ? (selectedOpt.label ?? String(selectedOpt.value)) : (value != null && value !== '' ? String(value) : ''));
+        setInputValue(selectedOpt ? (selectedOpt.label ?? String(selectedOpt.value)) : (value != null && value !== '' ? String(value) : ''), 'reset');
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [value, options, focused, multiple]);
@@ -360,6 +381,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
     const doOpen = useCallback(() => {
       if (openRef.current) return;
       openRef.current = true;
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
       setOpen(true);
       setVisible(true);
       setAnimState('opening');
@@ -376,11 +398,11 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       setOpen(false);
       setAnimState('closing');
       onOpenChange?.(false);
-      const timer = setTimeout(() => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
         setVisible(false);
         setAnimState('idle');
       }, duration);
-      return () => clearTimeout(timer);
     }, [onOpenChange, duration]);
 
     const { zIndex, contextValue, contains } = useOverlay({
@@ -426,10 +448,10 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
         if (contains(e.target)) return;
         doClose();
         if (multiple) {
-          setInputValue('');
+          setInputValue('', 'reset');
         } else if (!allowCustom) {
           const selectedOpt = findOption(value as ComboboxValue);
-          setInputValue(selectedOpt ? (selectedOpt.label ?? String(selectedOpt.value)) : '');
+          setInputValue(selectedOpt ? (selectedOpt.label ?? String(selectedOpt.value)) : '', 'reset');
         }
       };
       document.addEventListener('mousedown', handler);
@@ -450,9 +472,8 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
 
     const handleInputChangeInternal = (e: React.ChangeEvent<HTMLInputElement>) => {
       const val = e.target.value;
-      setInputValue(val, true);
+      setInputValue(val, 'input');
       setUserTyped(true);
-      onInputChange?.(val);
       setHighlightIndex(0);
       if (!open) doOpen();
     };
@@ -470,13 +491,13 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
             onChange(next);
             onSelect?.(optValue, opt);
           }
-          setInputValue('');
+          setInputValue('', 'select');
           setUserTyped(false);
           // Keep dropdown open in multi mode
         } else {
           onChange(optValue);
           onSelect?.(optValue, opt);
-          setInputValue(opt.label ?? String(opt.value));
+          setInputValue(opt.label ?? String(opt.value), 'select');
           doClose();
         }
       },
@@ -491,6 +512,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
         const next = selectedValues.filter((v) => v !== optValue);
         onChange(next);
         onDeselect?.(optValue, opt);
+        inputRef.current?.focus();
       },
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [multiple, selectedValues, onChange, options, onDeselect]
@@ -500,9 +522,10 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       (e: React.MouseEvent) => {
         e.stopPropagation();
         onChange(multiple ? [] : null);
-        setInputValue('');
+        setInputValue('', 'clear');
         setUserTyped(false);
         onClear?.();
+        inputRef.current?.focus();
       },
       [multiple, onChange, onClear, setInputValue]
     );
@@ -532,7 +555,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
             if (multiple) {
               onChange([...selectedValues, inputValue]);
               onCreate?.(inputValue);
-              setInputValue('');
+              setInputValue('', 'select');
             } else {
               onChange(inputValue);
               onCreate?.(inputValue);
@@ -543,8 +566,9 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
         case 'Backspace':
           // In multi mode, remove last tag when input is empty
           if (multiple && inputValue === '' && selectedValues.length > 0) {
-            const next = selectedValues.slice(0, -1);
-            onChange(next);
+            const last = selectedValues[selectedValues.length - 1];
+            onChange(selectedValues.slice(0, -1));
+            onDeselect?.(last, findOption(last) || { value: last });
           }
           break;
         case 'Escape':
@@ -580,7 +604,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
         onChange(inputValue);
       }
       if (multiple) {
-        setInputValue('');
+        setInputValue('', 'reset');
       }
     };
 
@@ -610,10 +634,11 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       display: 'flex',
       alignItems: 'center',
       gap: sc.gap,
+      height: sc.height,
       backgroundColor: isDisabled ? t.backgroundDisabled : t.background,
       border: `1px solid ${hasError ? t.borderError : focused ? t.borderFocus : t.border}`,
       borderRadius: '8px',
-      padding: sc.padding,
+      padding: `0 ${sc.padX}px`,
       boxSizing: 'border-box',
       transition: 'border-color 0.15s ease',
       opacity: isDisabled ? 0.6 : 1,
@@ -627,18 +652,20 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       background: 'transparent',
       border: 'none',
       outline: 'none',
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: sc.fontSize,
-      lineHeight: 'normal',
+      lineHeight: 1.25,
+      padding: 0,
+      margin: 0,
       color: t.text,
       cursor: isDisabled ? 'not-allowed' : 'text',
       ...placeholderVar(t.placeholder),
     };
 
     const labelStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans Expanded', sans-serif",
+      fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: '10px',
@@ -647,6 +674,24 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
       color: t.label,
       userSelect: 'none',
     };
+
+    const innerButtonStyle: React.CSSProperties = {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      cursor: 'pointer',
+      padding: '2px',
+      margin: 0,
+      background: 'transparent',
+      border: 'none',
+      borderRadius: '4px',
+      outline: 'none',
+    };
+    const ringOn = (e: React.FocusEvent<HTMLButtonElement>) => { e.currentTarget.style.boxShadow = focusRing; };
+    const ringOff = (e: React.FocusEvent<HTMLButtonElement>) => { e.currentTarget.style.boxShadow = 'none'; };
+    // mousedown na tlačítku nesmí sebrat fokus inputu (jinak by se pole zavřelo / ztratilo fokus)
+    const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
     // ── Dropdown ─────────────────────────────────────────────────────────
 
@@ -694,7 +739,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
               {filteredOptions.length === 0 && (
                 <div style={{
                   padding: '16px',
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '13px',
                   color: t.placeholder,
                   textAlign: 'center',
@@ -721,7 +766,7 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
                       gap: '10px',
                       padding: '9px 10px',
                       borderRadius: '6px',
-                      fontFamily: "'Zalando Sans', sans-serif",
+                      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                       fontSize: '14px',
                       fontWeight: selected ? 500 : 400,
                       lineHeight: 'normal',
@@ -770,7 +815,8 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
 
     return (
       <div
-        style={{ display: fullWidth ? 'flex' : 'inline-flex', flexDirection: 'column', gap: '6px', width: fullWidth ? '100%' : undefined, ...style }}
+        {...rest}
+        style={{ display: fullWidth ? 'flex' : 'inline-flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, width: fullWidth ? '100%' : undefined, ...style }}
         className={className}
       >
         {label && (
@@ -779,7 +825,15 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
           </label>
         )}
 
-        <div ref={triggerRef} style={triggerStyle} onClick={() => inputRef.current?.focus()}>
+        <div
+          ref={triggerRef}
+          style={triggerStyle}
+          onClick={() => {
+            inputRef.current?.focus();
+            // Pole už má fokus (focus událost nepřijde), ale seznam je zavřený
+            if (!open && !isDisabled) doOpen();
+          }}
+        >
           <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0, color: t.placeholder }}>
             {loading ? <Spinner size={sc.iconSize} color={t.placeholder} /> : <MagnifyingGlassIcon size={sc.iconSize} color={t.placeholder} />}
           </span>
@@ -797,10 +851,12 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
                   backgroundColor: t.tagBg,
                   color: t.tagText,
                   borderRadius: '4px',
-                  padding: '2px 8px',
-                  fontFamily: "'Zalando Sans', sans-serif",
-                  fontSize: '13px',
-                  lineHeight: 'normal',
+                  height: sc.tagHeight,
+                  boxSizing: 'border-box',
+                  padding: '0 4px 0 8px',
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
+                  fontSize: sc.tagFont,
+                  lineHeight: 1.2,
                   flexShrink: 0,
                   whiteSpace: 'nowrap',
                 }}
@@ -809,17 +865,20 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
                   {getLabel(v)}
                 </span>
                 {!isDisabled && (
-                  <span
-                    role="button"
-                    tabIndex={-1}
-                    style={{ cursor: 'pointer', display: 'flex', opacity: 0.7 }}
+                  <button
+                    type="button"
+                    aria-label={`Odebrat ${getLabel(v)}`}
+                    onMouseDown={keepFocus}
+                    onFocus={ringOn}
+                    onBlur={ringOff}
+                    style={{ ...innerButtonStyle, padding: '1px', opacity: 0.7 }}
                     onClick={(e) => {
                       e.stopPropagation();
                       removeTag(v);
                     }}
                   >
-                    <XIcon size={14} color={t.tagText} />
-                  </span>
+                    <XIcon size={12} color={t.tagText} />
+                  </button>
                 )}
               </span>
             ))}
@@ -834,6 +893,9 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
               role="combobox"
               aria-expanded={open}
               aria-autocomplete="list"
+              aria-label={label ? undefined : rest['aria-label']}
+              aria-describedby={!errorMessage && helperText ? helperId : undefined}
+              aria-invalid={hasError || undefined}
               className={PLACEHOLDER_CLASS}
               value={inputValue}
               onChange={handleInputChangeInternal}
@@ -849,15 +911,17 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
           {/* Actions */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
             {showClear && selectedValues.length > 0 && (
-              <span
-                role="button"
-                tabIndex={-1}
+              <button
+                type="button"
                 aria-label="Vymazat výběr"
-                style={{ cursor: 'pointer', display: 'flex', padding: '2px' }}
+                onMouseDown={keepFocus}
+                onFocus={ringOn}
+                onBlur={ringOff}
+                style={innerButtonStyle}
                 onClick={handleClear}
               >
-                <XIcon size={14} color={t.placeholder} />
-              </span>
+                <XIcon size={sc.iconSize - 2} color={t.placeholder} />
+              </button>
             )}
             <CaretDownIcon
               size={sc.iconSize}
@@ -871,8 +935,13 @@ const ComboboxInner = React.forwardRef<HTMLInputElement, ComboboxInternalProps>(
         </div>
 
         {errorMessage && (
-          <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
+          <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
             {errorMessage}
+          </span>
+        )}
+        {!errorMessage && helperText && (
+          <span id={helperId} style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '12px', color: t.helperText, lineHeight: 'normal' }}>
+            {helperText}
           </span>
         )}
 

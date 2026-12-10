@@ -53,9 +53,19 @@ export interface TimelineItem {
   variant?: 'dot' | 'section';
 }
 
+export type TimelineDotVariant = 'filled' | 'tinted' | 'outline';
+
 export interface TimelineProps {
   /** Položky časové osy. */
   items: TimelineItem[];
+  /**
+   * Vzhled tečky (položky bez `icon`).
+   * - `'tinted'` — okraj + jemně tónovaná výplň v barvě tečky
+   * - `'filled'` — plná výplň v barvě tečky
+   * - `'outline'` — jen okraj, průhledná výplň
+   * @default 'tinted'
+   */
+  dotVariant?: TimelineDotVariant;
   /** Orientace časové osy. @default 'vertical' */
   orientation?: 'vertical' | 'horizontal';
   /** Další inline styly. */
@@ -63,6 +73,12 @@ export interface TimelineProps {
   /** Dodatečná CSS třída. */
   className?: string;
 }
+
+const dotBackground = (variant: TimelineDotVariant, color: string, fallbackTint: string, custom: boolean) => {
+  if (variant === 'filled') return color;
+  if (variant === 'outline') return 'transparent';
+  return custom && /^#[0-9a-fA-F]{6}$/.test(color) ? `${color}26` : fallbackTint;
+};
 
 // ─── Timeline ───────────────────────────────────────────────────────────────
 
@@ -89,7 +105,7 @@ export interface TimelineProps {
  * ]} />
  * ```
  */
-export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertical', style, className }) => {
+export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertical', dotVariant = 'tinted', style, className }) => {
   const theme = useTheme();
   const t = tokens[theme];
 
@@ -100,7 +116,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
         style={{
           display: 'flex',
           alignItems: 'flex-start',
-          fontFamily: "'Zalando Sans', sans-serif",
+          fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
           fontSize: '14px',
           color: t.text,
           overflow: 'auto',
@@ -168,7 +184,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                       height: '12px',
                       borderRadius: '50%',
                       border: `2px solid ${dotColor}`,
-                      backgroundColor: t.dotBg,
+                      backgroundColor: dotBackground(dotVariant, dotColor, t.dotBg, !!item.color),
                       flexShrink: 0,
                     }}
                   />
@@ -197,7 +213,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
               >
                 <span
                   style={{
-                    fontFamily: "'Zalando Sans Expanded', sans-serif",
+                    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                     fontWeight: 600,
                     fontSize: '13px',
                     lineHeight: '18px',
@@ -244,7 +260,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
       className={className}
       style={{
         position: 'relative',
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         fontSize: '14px',
         color: t.text,
         ...style,
@@ -263,7 +279,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                 alignItems: 'center',
                 gap: '8px',
                 padding: idx === 0 ? '0 0 10px' : '14px 0 10px',
-                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                 fontSize: '10px',
                 fontWeight: 500,
                 textTransform: 'uppercase',
@@ -325,7 +341,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                     height: '12px',
                     borderRadius: '50%',
                     border: `2px solid ${dotColor}`,
-                    backgroundColor: t.dotBg,
+                    backgroundColor: dotBackground(dotVariant, dotColor, t.dotBg, !!item.color),
                     flexShrink: 0,
                     marginTop: '4px',
                   }}
@@ -354,7 +370,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
-                    fontFamily: "'Zalando Sans Expanded', sans-serif",
+                    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                     fontWeight: 600,
                     fontSize: '14px',
                     lineHeight: '20px',
@@ -392,7 +408,7 @@ export const Timeline: React.FC<TimelineProps> = ({ items, orientation = 'vertic
                 </div>
               )}
               {item.content && (
-                <div style={{ marginTop: '8px', fontSize: '13px', color: t.textSecondary }}>
+                <div style={{ marginTop: '8px', fontSize: '14px', lineHeight: '1.5', color: t.text }}>
                   {item.content}
                 </div>
               )}

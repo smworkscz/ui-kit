@@ -17,7 +17,7 @@ const tokens = {
 } as const;
 
 const variantColors = {
-  default: '#E8612D',
+  default: '#FC4F00',
   success: '#00A205',
   warning: '#F5A623',
   danger: '#EF3838',
@@ -185,7 +185,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
       {labelText && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontWeight: 400,
             fontSize: sc.fontSize,
             color: t.text,
@@ -296,7 +296,7 @@ export const ProgressCircle: React.FC<ProgressCircleProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontWeight: 700,
             fontSize: `${Math.max(10, size * 0.22)}px`,
             color: t.text,
@@ -308,7 +308,7 @@ export const ProgressCircle: React.FC<ProgressCircleProps> = ({
       </div>
       {label && (
         <span style={{
-          fontFamily: "'Zalando Sans Expanded', sans-serif",
+          fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
           fontWeight: 400,
           fontSize: '10px',
           lineHeight: 'normal',

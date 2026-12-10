@@ -14,7 +14,7 @@ Tag for categorization. Badge for status labels with semantic color variants, si
 |------|------|---------|----------|-------------|
 | `label` | `string` | — | Yes | Tag/Badge text. |
 | `onRemove` | `() => void` | — |  | Remove callback, shows an x button (Tag only). |
-| `variant` | `'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'` | 'default' |  | Badge color. default = alias of brand (orange, for emphasis, not for status). neutral = muted grey for quiet states. (Badge only). |
+| `variant` | `'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'` | 'default' |  | Badge color. default is DEPRECATED: it is an alias of brand (orange), not neutral, and stays the default only for compatibility; pass variant explicitly and use neutral for muted grey. (Badge only). |
 | `size` | `'sm' | 'md'` | 'md' |  | sm is compact for dense tables (Badge only). |
 | `uppercase` | `boolean` | true |  | Uppercase the label (Badge only). |
 | `icon` | `ReactNode` | — |  | Icon left of the text, 10-12px (Badge only). |
@@ -36,6 +36,7 @@ Tag for categorization. Badge for status labels with semantic color variants, si
 ## Notes
 
 - Never encode a status by color alone: add icon or dot
-- Badge variant default stays orange (alias of brand); use neutral for quiet states
+- Badge variant "default" is deprecated (alias of brand, orange, still the default for compatibility); use "neutral" for quiet states and set variant explicitly
 - Tag and Badge are separate exports from the same module
-- Badge passes native div attributes (title, data-*) through
+- Tag and Badge pass native div attributes (title, aria-*, data-*) through, plus style and className to the root
+- TagItem (list row with label, onFilter, onEdit, onDelete, showActions default true) is exported from the same module

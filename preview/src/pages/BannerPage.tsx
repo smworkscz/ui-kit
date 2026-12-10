@@ -20,7 +20,9 @@ const propDefs: PropDef[] = [
   { name: 'position', type: "'top' | 'bottom'", defaultValue: "'top'", description: 'Pozice akcentního proužku.' },
   { name: 'sticky', type: 'boolean', defaultValue: 'false', description: 'Přilepí banner na pozici.' },
   { name: 'actions', type: 'ReactNode', description: 'Akční tlačítka na pravé straně.' },
-  { name: 'dismissKey', type: 'string', description: 'localStorage klíč pro persistentní dismiss.' },
+  { name: 'dismissKey', type: 'string', description: 'Klíč pro trvalé zavření. Uloží se do localStorage pod klíčem "banner-dismiss-{dismissKey}".' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 export const BannerPage: React.FC = () => (
@@ -61,8 +63,8 @@ export const BannerPage: React.FC = () => (
     </VariantShowcase>
 
     <H2>S akcemi</H2>
-    <VariantShowcase label="Banner s akčním tlačítkem v actions slotu">
-      <Banner variant="warning" title="Nová verze">
+    <VariantShowcase label="Tlačítko v actions slotu">
+      <Banner variant="warning" title="Nová verze" actions={<Button size="sm" variant="outline">Aktualizovat</Button>}>
         Je dostupná nová verze aplikace.
       </Banner>
     </VariantShowcase>
@@ -73,7 +75,7 @@ export const BannerPage: React.FC = () => (
     </VariantShowcase>
 
     <H2>Persistent dismiss</H2>
-    <VariantShowcase label="Banner s dismissKey — zavření se uloží do localStorage">
+    <VariantShowcase label="Banner s dismissKey, zavření se uloží do localStorage">
       <Banner variant="success" title="Tip" closable dismissKey="demo-banner">
         Toto oznámení se po zavření znovu nezobrazí (localStorage).
       </Banner>

@@ -16,6 +16,8 @@ Collapsible content sections. Optional controlled open state; open items resize 
 | `value` | `string[]` | — |  | Controlled open item ids (Accordion). |
 | `defaultValue` | `string[]` | — |  | Initially open item ids, uncontrolled (Accordion). |
 | `onChange` | `(open: string[]) => void` | — |  | Called when open items change (Accordion). |
+| `size` | `'sm' | 'md'` | 'md' |  | Size preset of all items: sm = compact header (Accordion). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the Accordion root. |
 | `title` | `ReactNode` | — | Yes | Item title, text or node with a Badge (AccordionItem). |
 | `id` | `string` | — |  | Item id for controlled mode; defaults to its index (AccordionItem). |
 | `icon` | `ReactNode` | — |  | Icon left of the title (AccordionItem). |

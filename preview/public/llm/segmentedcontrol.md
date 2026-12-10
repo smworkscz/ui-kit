@@ -12,13 +12,14 @@ Segmented toggle for choosing between a few options. Animated sliding indicator.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `data` | `(string | { value, label?, icon?, disabled? })[]` | — | Yes | Segment data. Can have icon, label, or both. |
-| `value` | `string` | — | Yes | Currently selected value. |
-| `onChange` | `(value: string) => void` | — | Yes | Change callback. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `data` | `(V | { value: V; label?: string; icon?: ReactNode; disabled?: boolean })[]` | — | Yes | Segment data. Can have icon, label, or both. |
+| `value` | `V` | — | Yes | Currently selected value. The component is generic (V extends string): value / onChange are typed to your union of literals. |
+| `onChange` | `(value: V) => void` | — | Yes | Change callback. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px). |
 | `fullWidth` | `boolean` | false |  | Stretch to container width. |
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Orientation. |
 | `disabled` | `boolean` | false |  | Disable all segments. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-label, aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 

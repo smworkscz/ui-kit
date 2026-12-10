@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import { controlHeight, fieldLabelGap } from '../../tokens';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -80,7 +81,7 @@ export const FormField: React.FC<FormFieldProps> = ({
     <label
       htmlFor={autoId}
       style={{
-        fontFamily: "'Zalando Sans Expanded', sans-serif",
+        fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
         fontWeight: 400,
         fontSize: '10px',
         lineHeight: 'normal',
@@ -90,7 +91,7 @@ export const FormField: React.FC<FormFieldProps> = ({
         display: 'flex',
         alignItems: 'center',
         gap: '2px',
-        ...(inline ? { width: resolvedLabelWidth, flexShrink: 0, paddingTop: '10px' } : {}),
+        ...(inline ? { width: resolvedLabelWidth, flexShrink: 0, minHeight: controlHeight.md } : {}),
       }}
     >
       {label}
@@ -106,17 +107,17 @@ export const FormField: React.FC<FormFieldProps> = ({
       style={{
         display: 'flex',
         flexDirection: inline ? 'row' : 'column',
-        gap: inline ? '12px' : '6px',
+        gap: inline ? '12px' : `${fieldLabelGap}px`,
         ...style,
       }}
     >
       {labelEl}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, minWidth: 0 }}>
         {children}
         {bottomText && (
           <span
             style={{
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '12px',
               lineHeight: 'normal',
               color: error ? t.errorText : t.helperText,

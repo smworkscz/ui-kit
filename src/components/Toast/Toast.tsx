@@ -193,7 +193,7 @@ export const Toast: React.FC<ToastProps> = ({
       {/* Text */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, minWidth: 0, paddingTop: hasContent ? '2px' : 0 }}>
         <span style={{
-          fontFamily: "'Zalando Sans Expanded', sans-serif",
+          fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
           fontWeight: 600,
           fontSize: '13px',
           color: t.title,
@@ -205,7 +205,7 @@ export const Toast: React.FC<ToastProps> = ({
         </span>
         {hasContent && (
           <span style={{
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontWeight: 400,
             fontSize: '12px',
             color: t.content,

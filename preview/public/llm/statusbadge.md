@@ -17,6 +17,7 @@ Status dot indicator with optional label and pulse animation. Supports custom st
 | `label` | `string` | — |  | Text label next to dot. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `pulse` | `boolean` | false |  | Pulsing animation on any status. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

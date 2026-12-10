@@ -383,7 +383,7 @@ const CompactCalendar: React.FC<
       backgroundColor: t.background,
       border: `1px solid ${t.border}`,
       borderRadius: '12px',
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontSize: '14px',
       color: t.text,
       overflow: 'hidden',
@@ -429,7 +429,7 @@ const CompactCalendar: React.FC<
           </button>
           <span
             style={{
-              fontFamily: "'Zalando Sans Expanded', sans-serif",
+              fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
               fontWeight: 600,
               fontSize: sc.headerFont,
             }}
@@ -454,7 +454,7 @@ const CompactCalendar: React.FC<
               key={label}
               style={{
                 textAlign: 'center',
-                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                 fontSize: sc.dayLabelFont,
                 fontWeight: 400,
                 textTransform: 'uppercase',
@@ -522,7 +522,7 @@ const CompactCalendar: React.FC<
                     color: cellColor,
                     fontSize: sc.cellFont,
                     fontWeight: isToday ? 600 : 400,
-                    fontFamily: "'Zalando Sans', sans-serif",
+                    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                     cursor: disabled ? 'default' : 'pointer',
                     opacity: disabled ? 0.4 : 1,
                     transition: 'background-color 0.12s ease',
@@ -660,7 +660,7 @@ const FullSizeCalendar: React.FC<
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          fontFamily: "'Zalando Sans', sans-serif",
+          fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
           fontSize: '14px',
           color: t.text,
           userSelect: 'none',
@@ -688,7 +688,7 @@ const FullSizeCalendar: React.FC<
             </button>
             <span
               style={{
-                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                 fontWeight: 700,
                 fontSize: '20px',
               }}
@@ -732,7 +732,7 @@ const FullSizeCalendar: React.FC<
                 key={label}
                 style={{
                   textAlign: 'center',
-                  fontFamily: "'Zalando Sans Expanded', sans-serif",
+                  fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                   fontSize: '12px',
                   fontWeight: 600,
                   color: t.text,

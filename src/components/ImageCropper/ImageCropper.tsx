@@ -345,7 +345,7 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({
     gap: '6px',
     padding: '8px 20px',
     borderRadius: '8px',
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '14px',
     fontWeight: 500,
     cursor: 'pointer',
@@ -364,7 +364,7 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({
         border: `1px solid ${t.containerBorder}`,
         borderRadius: '12px',
         overflow: 'hidden',
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         ...style,
       }}
     >

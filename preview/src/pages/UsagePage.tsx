@@ -50,13 +50,20 @@ function LoginForm() {
 <Button variant="primary">Primární</Button>
 <Button variant="secondary">Sekundární</Button>
 <Button variant="outline">Obrysové</Button>
+<Button variant="ghost">Ghost</Button>
+<Button variant="danger">Nebezpečné</Button>
+<Button variant="danger-outline">Nebezpečné obrysové</Button>
+<Button variant="danger-ghost">Nebezpečné ghost</Button>
+<Button variant="link">Odkaz</Button>
 
-// Velikosti
+// Velikosti (výška 28 / 32 / 36 / 40 px)
+<Button size="xs">Extra malé</Button>
 <Button size="sm">Malé</Button>
 <Button size="md">Střední</Button>
 <Button size="lg">Velké</Button>
 
 // Velikosti inputu
+<Input size="xs" placeholder="Extra malý" />
 <Input size="sm" placeholder="Malý" />
 <Input size="md" placeholder="Střední" />
 <Input size="lg" placeholder="Velký" />`}</CodeBlock>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Checkbox } from '../../../src';
+import { Checkbox, CheckboxGroup } from '../../../src';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
 import type { PlaygroundControl, PropDef } from './shared';
 
@@ -20,9 +20,20 @@ const propDefs: PropDef[] = [
   { name: 'error', type: 'boolean | string', description: 'Chybový stav nebo zpráva.' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost checkboxu.' },
   { name: 'indeterminate', type: 'boolean', defaultValue: 'false', description: 'Neurčitý stav (čárka místo fajfky).' },
-  { name: 'block', type: 'boolean', defaultValue: 'false', description: 'Blokové vykreslení (display: flex, width: fit-content) - checkboxy pod sebou se nesplévají do řádku ani bez obalu.' },
+  { name: 'block', type: 'boolean', defaultValue: 'false', description: 'Blokové vykreslení (display: flex, width: fit-content). Checkboxy pod sebou se neslévají do řádku ani bez obalu.' },
   { name: 'aria-label', type: 'string', description: 'Přístupný název bez viditelného popisku.' },
-  { name: 'name / value / id', type: 'string', description: 'Nativní atributy inputu (FormData, label htmlFor). Prochází i data-* a další atributy.' },
+  { name: 'aria-labelledby', type: 'string', description: 'ID prvku, který slouží jako přístupný název.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro obalový element.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro obalový element.' },
+  { name: '...rest', type: 'InputHTMLAttributes<HTMLInputElement>', description: 'Nativní atributy inputu (name, value, id, required, data-*) prochází na input. FormData a label htmlFor fungují.' },
+];
+
+const groupPropDefs: PropDef[] = [
+  { name: 'children', type: 'ReactNode', required: true, description: 'Komponenty Checkbox.' },
+  { name: 'label', type: 'string', description: 'Popisek skupiny.' },
+  { name: 'error', type: 'boolean | string', description: 'Chybový stav skupiny. Při řetězci se zobrazí chybová zpráva.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 const CheckboxDemo: React.FC<{ size: string; label: string; disabled: boolean; indeterminate: boolean; error: boolean; block: boolean }> = (props) => {
@@ -94,7 +105,17 @@ export const CheckboxPage: React.FC = () => (
       <FormDemo />
     </VariantShowcase>
 
+    <H2>CheckboxGroup</H2>
+    <VariantShowcase label="CheckboxGroup s popiskem a chybou">
+      <CheckboxGroup label="Notifikace" error="Vyberte alespoň jednu možnost.">
+        <Checkbox label="E-mail" checked />
+        <Checkbox label="SMS" />
+      </CheckboxGroup>
+    </VariantShowcase>
+
     <H2>Props</H2>
     <PropsTable props={propDefs} />
+    <H2>CheckboxGroup Props</H2>
+    <PropsTable props={groupPropDefs} />
   </PageLayout>
 );

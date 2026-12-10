@@ -5,20 +5,24 @@ import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase 
 import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
   { type: 'select', prop: 'orientation', label: 'Orientace', options: ['horizontal', 'vertical'], defaultValue: 'horizontal' },
   { type: 'boolean', prop: 'fullWidth', label: 'Full width', defaultValue: false },
   { type: 'boolean', prop: 'disabled', label: 'Disabled', defaultValue: false },
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'data', type: "(string | { value, label?, icon?, disabled? })[]", required: true, description: 'Data segmentů. Může obsahovat ikonu, text nebo obojí.' },
-  { name: 'value', type: 'string', required: true, description: 'Aktuálně vybraná hodnota.' },
-  { name: 'onChange', type: '(value: string) => void', required: true, description: 'Callback při změně výběru.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'data', type: '(V | SegmentedControlItem<V>)[]', required: true, description: 'Segmenty: řetězce nebo { value, label?, icon?, disabled? }. Řetězec se použije jako value i label.' },
+  { name: 'value', type: 'V', required: true, description: 'Aktuálně vybraná hodnota. Komponenta je generická, `V` se odvodí z `data`/`value`.' },
+  { name: 'onChange', type: '(value: V) => void', required: true, description: 'Callback při změně výběru.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset, pevná výška 28 / 32 / 36 / 40 px.' },
   { name: 'fullWidth', type: 'boolean', defaultValue: 'false', description: 'Roztáhne na celou šířku kontejneru.' },
   { name: 'orientation', type: "'horizontal' | 'vertical'", defaultValue: "'horizontal'", description: 'Orientace segmentů.' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže celou komponentu.' },
+  { name: 'ref', type: 'Ref<HTMLDivElement>', description: 'Ref na kořenový element.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'HTML atributy (`aria-*`, `data-*`, `id`, ...) se předávají na kořenový element.' },
 ];
 
 const SegmentedDemo: React.FC<{ size: string; orientation: string; fullWidth: boolean; disabled: boolean }> = (props) => {

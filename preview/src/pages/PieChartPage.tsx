@@ -28,8 +28,11 @@ const propDefs: PropDef[] = [
   { name: 'padAngle', type: 'number', defaultValue: '0', description: 'Mezera mezi výsečemi (stupně).' },
   { name: 'centerLabel', type: 'ReactNode', description: 'Obsah uprostřed donutu.' },
   { name: 'animate', type: 'boolean', defaultValue: 'true', description: 'Draw-in animace.' },
-  { name: 'valueFormat', type: '(value: number) => string', description: 'Formátování čísel.' },
-  { name: 'onSliceClick', type: '(info) => void', description: 'Callback při kliknutí na výseč.' },
+  { name: 'valueFormat', type: '(value: number) => string', defaultValue: 'toLocaleString', description: 'Formátování čísel v tooltipu a štítcích.' },
+  { name: 'onSliceClick', type: '(info: { label: string; value: number; index: number; percent: number }) => void', description: 'Callback při kliknutí na výseč.' },
+  { name: 'ariaLabel', type: 'string', description: 'Přístupný popisek grafu.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obal.' },
+  { name: 'className', type: 'string', description: 'CSS třída pro obal.' },
 ];
 
 const Demo: React.FC<Record<string, any>> = (p) => {

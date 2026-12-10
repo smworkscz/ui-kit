@@ -24,7 +24,11 @@ Floating panel with arbitrary content, triggered by click or hover. Never leaves
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called on open/close requests (click, outside click, Escape, hover). |
 | `closeOnClickInside` | `boolean` | false |  | Any click inside the content closes the popover (menu-like content). |
 | `disablePadding` | `boolean` | false |  | Remove the default 16px panel padding. |
-| `padding` | `number | string` | — |  | Custom panel padding. |
+| `padding` | `number | string` | — |  | Custom panel padding (number = px). Overrides the default 16px. |
+| `arrow` | `boolean` | false |  | Show an arrow pointing at the trigger (not rendered with centered). |
+| `matchWidth` | `boolean` | false |  | Panel width equals the trigger width (e.g. a picker under a field). |
+| `centered` | `boolean` | false |  | Centers the panel in the viewport instead of anchoring it to the trigger (e.g. a notification panel on mobile). The trigger still opens and closes it. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the popover panel. |
 
 ## Usage
 

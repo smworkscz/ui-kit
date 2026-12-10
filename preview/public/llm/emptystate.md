@@ -18,6 +18,8 @@ Empty state with icon, title, description, and optional action.
 | `action` | `ReactNode` | — |  | Action button. |
 | `preset` | `'no-data' | 'no-results' | 'no-permission' | 'error' | 'coming-soon'` | — |  | Preset with default icon, title, description. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset: padding, fonts and icon (32 / 48 / 64 px), including preset icons. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id, role and other div attributes pass through to the root. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

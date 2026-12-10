@@ -20,7 +20,8 @@ Checkbox with indeterminate state, error messages, and size variants.
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `indeterminate` | `boolean` | false |  | Show dash instead of checkmark. |
 | `block` | `boolean` | false |  | Block layout (display: flex; width: fit-content): stacked checkboxes do not flow inline even without a wrapper. Default stays inline-flex. |
-| `name / value / id / aria-label` | `string` | — |  | Native input attributes pass through (FormData, label htmlFor, accessible name). data-* too. |
+| `aria-label / aria-labelledby` | `string` | — |  | Accessible name when there is no visible label. |
+| `name / value / id` | `string` | — |  | Native input attributes pass through (FormData, label htmlFor). data-* too. |
 
 ## Usage
 

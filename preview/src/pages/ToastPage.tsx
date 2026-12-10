@@ -12,11 +12,13 @@ const propDefs: PropDef[] = [
 ];
 
 const providerPropDefs: PropDef[] = [
-  { name: 'position', type: 'ToastPosition', defaultValue: "'bottom-right'", description: 'Pozice notifikací.' },
+  { name: 'children', type: 'ReactNode', required: true, description: 'Aplikace, nad kterou se notifikace zobrazují.' },
+  { name: 'position', type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'", defaultValue: "'bottom-right'", description: 'Pozice notifikací.' },
   { name: 'toastWidth', type: 'number', defaultValue: '340', description: 'Šířka notifikace v px.' },
   { name: 'maxToasts', type: 'number', defaultValue: '5', description: 'Maximální počet viditelných.' },
   { name: 'duration', type: 'number', defaultValue: '4000', description: 'Globální výchozí doba trvání v ms. Přepíše se per-toast hodnotou.' },
-  { name: 'gap / offset', type: 'number', defaultValue: '8 / 16', description: 'Mezera mezi rozbalenými toasty a vzdálenost od okraje obrazovky.' },
+  { name: 'gap', type: 'number', defaultValue: '8', description: 'Vertikální mezera mezi rozbalenými toasty v px.' },
+  { name: 'offset', type: 'number', defaultValue: '16', description: 'Vzdálenost od okraje obrazovky v px.' },
 ];
 
 const ToastDemo: React.FC = () => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { X as XIcon, Eye as EyeIcon, EyeSlash as EyeSlashIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { controlHeight, controlFontSize, controlPaddingX, controlIconSize, fieldLabelGap } from '../../tokens';
 import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
@@ -68,14 +69,15 @@ const tokens = {
 // ─── Size config ─────────────────────────────────────────────────────────────
 
 const sizeConfig = {
-  sm: { padding: '6px 10px', fontSize: '14px', iconSize: 14, gap: '8px' },
-  md: { padding: '8px 12px', fontSize: '16px', iconSize: 16, gap: '10px' },
-  lg: { padding: '10px 14px', fontSize: '18px', iconSize: 18, gap: '12px' },
+  xs: { height: controlHeight.xs, padX: controlPaddingX.xs, fontSize: `${controlFontSize.xs}px`, iconSize: controlIconSize.xs, gap: '6px' },
+  sm: { height: controlHeight.sm, padX: controlPaddingX.sm, fontSize: `${controlFontSize.sm}px`, iconSize: controlIconSize.sm, gap: '8px' },
+  md: { height: controlHeight.md, padX: controlPaddingX.md, fontSize: `${controlFontSize.md}px`, iconSize: controlIconSize.md, gap: '10px' },
+  lg: { height: controlHeight.lg, padX: controlPaddingX.lg, fontSize: `${controlFontSize.lg}px`, iconSize: controlIconSize.lg, gap: '12px' },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type InputSize = 'sm' | 'md' | 'lg';
+export type InputSize = 'xs' | 'sm' | 'md' | 'lg';
 export type InputVariant = 'default' | 'inline';
 
 export interface InputProps
@@ -138,9 +140,12 @@ export interface InputProps
   passwordToggle?: boolean;
   /**
    * Velikostní preset.
-   * - `'sm'` — kompaktní (padding 6px, font 14px)
-   * - `'md'` — výchozí (padding 8px, font 16px)
-   * - `'lg'` — velký (padding 10px, font 18px)
+   * Pevná výška pole (border-box, včetně 1px rámečku) a velikost písma:
+   * - `'xs'` — 28px, font 12px
+   * - `'sm'` — 32px, font 13px
+   * - `'md'` — výchozí, 36px, font 14px
+   * - `'lg'` — 40px, font 16px
+   * Varianta `inline` si ponechává kompaktní výšku podle obsahu.
    * @default 'md'
    */
   size?: InputSize;
@@ -370,7 +375,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         : (isDisabled ? t.backgroundDisabled : t.background),
       border: `1px solid ${isInline ? inlineBorder : (hasError ? t.borderError : focused ? t.borderFocus : t.border)}`,
       borderRadius: isInline ? '6px' : '8px',
-      padding: isInline ? '2px 6px' : sc.padding,
+      padding: isInline ? '2px 6px' : `0 ${sc.padX}px`,
+      height: isInline ? undefined : sc.height,
       boxSizing: 'border-box',
       transition: 'border-color 0.15s ease, background-color 0.15s ease',
       opacity: isDisabled ? 0.6 : 1,
@@ -383,11 +389,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       background: 'transparent',
       border: 'none',
       outline: 'none',
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: sc.fontSize,
-      lineHeight: 'normal',
+      lineHeight: 1.25,
+      padding: 0,
+      margin: 0,
       color: t.text,
       cursor: isDisabled ? 'not-allowed' : 'text',
       ...placeholderVar(t.placeholder),
@@ -395,7 +403,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     };
 
     const labelStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans Expanded', sans-serif",
+      fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: '10px',
@@ -406,7 +414,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     };
 
     const bottomTextStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontSize: '12px',
       lineHeight: 'normal',
     };
@@ -416,7 +424,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         style={{
           display: fullWidth ? 'flex' : 'inline-flex',
           flexDirection: 'column',
-          gap: '6px',
+          gap: `${fieldLabelGap}px`,
           width: fullWidth ? '100%' : undefined,
           ...style,
         }}
@@ -506,12 +514,12 @@ export const InputGroup: React.FC<InputGroupProps> = ({
   const containerStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: `${fieldLabelGap}px`,
     ...style,
   };
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',

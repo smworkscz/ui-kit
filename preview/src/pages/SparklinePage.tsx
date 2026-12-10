@@ -22,6 +22,9 @@ const propDefs: PropDef[] = [
   { name: 'fillOpacity', type: 'number', defaultValue: '0.18', description: 'Průhlednost výplně (area).' },
   { name: 'showLastDot', type: 'boolean', defaultValue: 'false', description: 'Zvýrazní poslední bod tečkou.' },
   { name: 'animate', type: 'boolean', defaultValue: 'true', description: 'Draw-in animace.' },
+  { name: 'ariaLabel', type: 'string', description: 'Přístupný popisek grafu.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 const Demo: React.FC<Record<string, any>> = (p) => (

@@ -26,6 +26,10 @@ export * from './components/Table';
 export * from './components/DataGrid';
 export * from './components/MobileDataCard';
 export * from './components/Card';
+export * from './components/Markdown';
+export * from './components/Chat';
+export * from './components/WidgetGrid';
+export * from './components/PeriodFilter';
 export * from './components/Accordion';
 export * from './components/Tabs';
 export * from './components/Tooltip';
@@ -64,6 +68,7 @@ export * from './components/Navbar';
 // ── Feedback ─────────────────────────────────────────────────────────────────
 export * from './components/Toast';
 export * from './components/Alert';
+export * from './components/AccessDenied';
 export * from './components/Banner';
 export * from './components/Notification';
 export * from './components/Progress';

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { CalendarBlank as CalendarBlankIcon, X as XIcon, CaretLeft as CaretLeftIcon, CaretRight as CaretRightIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
 import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { controlHeight, controlFontSize, controlPaddingX, controlIconSize, fieldLabelGap } from '../../tokens';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
 
@@ -110,9 +111,9 @@ const tokens = {
     dropdownBg: 'rgba(24,24,24,0.95)',
     dropdownBorder: 'rgba(255,255,255,0.12)',
     dayHover: 'rgba(255,255,255,0.06)',
-    daySelected: '#E8612D',
+    daySelected: '#FC4F00',
     daySelectedText: '#ffffff',
-    dayRangeMiddle: 'rgba(232,97,45,0.15)',
+    dayRangeMiddle: 'rgba(252,79,0,0.15)',
     dayToday: 'rgba(255,255,255,0.2)',
     dayOutside: 'rgba(255,255,255,0.25)',
     dayDisabled: 'rgba(255,255,255,0.12)',
@@ -132,9 +133,9 @@ const tokens = {
     dropdownBg: 'rgba(255,255,255,0.95)',
     dropdownBorder: 'rgba(0,0,0,0.1)',
     dayHover: 'rgba(0,0,0,0.04)',
-    daySelected: '#E8612D',
+    daySelected: '#FC4F00',
     daySelectedText: '#ffffff',
-    dayRangeMiddle: 'rgba(232,97,45,0.10)',
+    dayRangeMiddle: 'rgba(252,79,0,0.10)',
     dayToday: 'rgba(0,0,0,0.1)',
     dayOutside: 'rgba(0,0,0,0.3)',
     dayDisabled: 'rgba(0,0,0,0.15)',
@@ -150,9 +151,10 @@ const ANIM_DURATION = 180;
 // ─── Size config ────────────────────────────────────────────────────────────
 
 const sizeConfig = {
-  sm: { padding: '6px 10px', fontSize: '14px', iconSize: 14, gap: '8px' },
-  md: { padding: '8px 12px', fontSize: '16px', iconSize: 16, gap: '10px' },
-  lg: { padding: '10px 14px', fontSize: '18px', iconSize: 18, gap: '12px' },
+  xs: { padding: `0 ${controlPaddingX.xs}px`, fontSize: `${controlFontSize.xs}px`, iconSize: controlIconSize.xs, gap: '6px', height: controlHeight.xs },
+  sm: { padding: `0 ${controlPaddingX.sm}px`, fontSize: `${controlFontSize.sm}px`, iconSize: controlIconSize.sm, gap: '8px', height: controlHeight.sm },
+  md: { padding: `0 ${controlPaddingX.md}px`, fontSize: `${controlFontSize.md}px`, iconSize: controlIconSize.md, gap: '10px', height: controlHeight.md },
+  lg: { padding: `0 ${controlPaddingX.lg}px`, fontSize: `${controlFontSize.lg}px`, iconSize: controlIconSize.lg, gap: '12px', height: controlHeight.lg },
 } as const;
 
 /**
@@ -266,16 +268,9 @@ function isToday(d: Date): boolean {
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type DatePickerSize = 'sm' | 'md' | 'lg';
+export type DatePickerSize = 'xs' | 'sm' | 'md' | 'lg';
 
-export interface DatePickerProps {
-  /**
-   * Režim výběru data.
-   * - `'single'` — výběr jednoho data
-   * - `'range'` — výběr rozsahu (od–do)
-   * @default 'single'
-   */
-  mode?: 'single' | 'range';
+interface DatePickerBaseProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'placeholder' | 'children'> {
   /**
    * Zobrazí výběr času (hodiny a minuty) pod kalendářem.
    * @default false
@@ -293,18 +288,6 @@ export interface DatePickerProps {
   defaultOpen?: boolean;
   /** Voláno při požadavku na otevření / zavření popoveru (`true` = otevřít). */
   onOpenChange?: (open: boolean) => void;
-  /**
-   * Aktuální hodnota.
-   * - `single` režim: `Date | null`
-   * - `range` režim: `[Date | null, Date | null]`
-   */
-  value?: Date | null | [Date | null, Date | null];
-  /**
-   * Voláno při změně výběru.
-   * - `single` režim: `(value: Date | null) => void`
-   * - `range` režim: `(value: [Date | null, Date | null]) => void`
-   */
-  onChange?: (value: any) => void;
   /**
    * Popisek zobrazený nad vstupním polem.
    * Stylizován velkými písmeny dle SM-UI design systému.
@@ -329,7 +312,7 @@ export interface DatePickerProps {
   /** Zobrazí tlačítko pro vymazání výběru. @default false */
   clearable?: boolean;
   /**
-   * Velikostní preset.
+   * Velikostní preset (výška 28 / 32 / 36 / 40 px).
    * @default 'md'
    */
   size?: DatePickerSize;
@@ -357,6 +340,30 @@ export interface DatePickerProps {
   /** Dodatečná CSS třída pro kořenový obal. */
   className?: string;
 }
+
+export interface DatePickerSingleProps extends DatePickerBaseProps {
+  /**
+   * Režim výběru data. `'single'` — výběr jednoho data.
+   * @default 'single'
+   */
+  mode?: 'single';
+  /** Aktuální hodnota. */
+  value?: Date | null;
+  /** Voláno při změně výběru. */
+  onChange?: (value: Date | null) => void;
+}
+
+export interface DatePickerRangeProps extends DatePickerBaseProps {
+  /** Režim výběru data. `'range'` — výběr rozsahu (od–do). */
+  mode: 'range';
+  /** Aktuální hodnota rozsahu. */
+  value?: [Date | null, Date | null];
+  /** Voláno při změně výběru. Při rozpracovaném výběru je konec `null`. */
+  onChange?: (value: [Date | null, Date | null]) => void;
+}
+
+/** Props podle `mode`: `onChange` / `value` jsou typované pro `single` i `range`. */
+export type DatePickerProps = DatePickerSingleProps | DatePickerRangeProps;
 
 export interface DatePickerGroupProps {
   /** Text popisku nad DatePickerem, velkými písmeny dle SM-UI design systému. */
@@ -428,12 +435,17 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   firstDayOfWeek = 1,
   style,
   className,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
   const autoId = useId();
+  const labelId = `${autoId}-label`;
   const sc = sizeConfig[size];
-  const pc = popoverConfig[size];
+  const pc = popoverConfig[size === 'xs' ? 'sm' : size];
+  const emit = onChange as ((v: Date | null | [Date | null, Date | null]) => void) | undefined;
+  // Konec rozsahu: čas z předchozí hodnoty se podrží, aby druhý klik neresetoval na 00:00
+  const lastEndTimeRef = useRef<[number, number] | null>(null);
 
   const triggerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -617,14 +629,14 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const handleDayClick = useCallback((d: Date) => {
     if (isDayDisabled(d)) return;
-    if (!onChange) return;
+    if (!emit) return;
 
     if (mode === 'single') {
       // Přenést čas z předchozí hodnoty, pokud showTime
       if (showTime && singleValue) {
         d.setHours(singleValue.getHours(), singleValue.getMinutes());
       }
-      onChange(new Date(d));
+      emit(new Date(d));
       if (!showTime) doClose();
     } else {
       // Range mode
@@ -633,26 +645,32 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         if (showTime && rangeValue[0]) {
           d.setHours(rangeValue[0].getHours(), rangeValue[0].getMinutes());
         }
-        onChange([new Date(d), null]);
+        // Zapamatovat čas dosavadního konce pro druhý klik
+        const prevEnd = rangeValue[1] ?? rangeValue[0];
+        lastEndTimeRef.current = prevEnd ? [prevEnd.getHours(), prevEnd.getMinutes()] : null;
+        emit([new Date(d), null]);
         setRangePhase(1);
       } else {
         const start = rangeValue[0]!;
-        if (showTime && rangeValue[1]) {
-          d.setHours(rangeValue[1].getHours(), rangeValue[1].getMinutes());
+        if (showTime) {
+          const [h, m] = rangeValue[1]
+            ? [rangeValue[1].getHours(), rangeValue[1].getMinutes()]
+            : lastEndTimeRef.current ?? [start.getHours(), start.getMinutes()];
+          d.setHours(h, m);
         }
         const [s, e] = d >= start ? [start, new Date(d)] : [new Date(d), start];
-        onChange([s, e]);
+        emit([s, e]);
         setRangePhase(0);
         if (!showTime) doClose();
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, showTime, singleValue, rangeValue, rangePhase, onChange, doClose, isDayDisabled]);
+  }, [mode, showTime, singleValue, rangeValue, rangePhase, emit, doClose, isDayDisabled]);
 
   // ── Time change handlers ──────────────────────────────────────────────
 
   const setTimePart = useCallback((which: 'hour' | 'minute', num: number, index?: number) => {
-    if (!onChange) return;
+    if (!emit) return;
 
     // Base date used when no date is selected yet — midnight today, so the
     // untouched time part stays 00 instead of leaking the current wall clock.
@@ -662,7 +680,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       const d = singleValue ? new Date(singleValue) : freshBase();
       if (which === 'hour') d.setHours(num);
       else d.setMinutes(num);
-      onChange(d);
+      emit(d);
     } else {
       const idx = index ?? 0;
       const arr: [Date | null, Date | null] = [
@@ -673,10 +691,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       if (which === 'hour') d.setHours(num);
       else d.setMinutes(num);
       arr[idx] = d;
-      onChange(arr);
+      emit(arr);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, singleValue, rangeValue, onChange]);
+  }, [mode, singleValue, rangeValue, emit]);
 
   // ── Navigation ────────────────────────────────────────────────────────
 
@@ -694,9 +712,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!onChange) return;
-    if (mode === 'single') onChange(null);
-    else onChange([null, null]);
+    if (!emit) return;
+    if (mode === 'single') emit(null);
+    else emit([null, null]);
     setRangePhase(0);
   };
 
@@ -733,7 +751,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       background: 'transparent',
       borderRadius: '4px',
       padding: '4px 6px',
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontSize: '13px',
       color: t.text,
       textAlign: 'center',
@@ -754,7 +772,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           borderColor={t.border}
           focusBorderColor={t.borderFocus}
         />
-        <span style={{ color: t.text, fontFamily: "'Zalando Sans', sans-serif", fontSize: '13px' }}>:</span>
+        <span style={{ color: t.text, fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '13px' }}>:</span>
         <TimeField
           value={m}
           max={59}
@@ -785,7 +803,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               border: 'none',
               borderRadius: '6px',
               padding: '8px 4px',
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: pc.dayFontSize,
               cursor: 'pointer',
               transition: 'background-color 0.12s ease',
@@ -823,7 +841,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           >
             <CaretLeftIcon size={16} color={t.text} />
           </button>
-          <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.headerFontSize, color: t.text }}>
+          <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: pc.headerFontSize, color: t.text }}>
             {startYear} – {startYear + 11}
           </span>
           <button
@@ -851,7 +869,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   border: 'none',
                   borderRadius: '6px',
                   padding: '8px 4px',
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: pc.dayFontSize,
                   cursor: 'pointer',
                   transition: 'background-color 0.12s ease',
@@ -912,7 +930,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               maxHeight: '320px',
             }}>
               <div style={{
-                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                 fontSize: '9px',
                 fontWeight: 500,
                 textTransform: 'uppercase',
@@ -947,7 +965,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       padding: '7px 8px',
                       borderRadius: '6px',
                       fontSize: '13px',
-                      fontFamily: "'Zalando Sans', sans-serif",
+                      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                       color: isActive ? t.daySelected : t.text,
                       fontWeight: isActive ? 600 : 400,
                       backgroundColor: isActive ? `${t.daySelected}18` : 'transparent',
@@ -957,7 +975,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       marginBottom: '1px',
                     }}
                     onClick={() => {
-                      onChange?.(preset.value);
+                      emit?.(preset.value);
                       doClose();
                     }}
                     onMouseEnter={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.backgroundColor = t.dayHover; }}
@@ -979,7 +997,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                     onClick={() => setViewMode('years')}
                     style={{
                       background: 'none', border: 'none', cursor: 'pointer',
-                      fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: pc.headerFontSize,
+                      fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)", fontSize: pc.headerFontSize,
                       fontWeight: 500, color: t.text, padding: '4px 8px', borderRadius: '4px',
                     }}
                   >
@@ -1014,7 +1032,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       onClick={() => setViewMode('months')}
                       style={{
                         background: 'none', border: 'none', cursor: 'pointer',
-                        fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: pc.headerFontSize,
+                        fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)", fontSize: pc.headerFontSize,
                         fontWeight: 500, color: t.text, padding: '4px 8px', borderRadius: '4px',
                       }}
                     >
@@ -1025,7 +1043,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       onClick={() => setViewMode('years')}
                       style={{
                         background: 'none', border: 'none', cursor: 'pointer',
-                        fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: pc.headerFontSize,
+                        fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)", fontSize: pc.headerFontSize,
                         fontWeight: 500, color: t.text, padding: '4px 8px', borderRadius: '4px',
                       }}
                     >
@@ -1057,7 +1075,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       key={name}
                       style={{
                         textAlign: 'center',
-                        fontFamily: "'Zalando Sans Expanded', sans-serif",
+                        fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                         fontSize: pc.weekdayFontSize,
                         fontWeight: 400,
                         color: t.placeholder,
@@ -1147,7 +1165,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                             : isRangeEnd ? '0 6px 6px 0'
                               : isRangeMiddle ? '0'
                                 : '6px',
-                          fontFamily: "'Zalando Sans', sans-serif",
+                          fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                           fontSize: pc.dayFontSize,
                           fontWeight: isSelected ? 600 : 400,
                           cursor: isDis ? 'not-allowed' : 'pointer',
@@ -1177,17 +1195,17 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   }}>
                     {mode === 'single' ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Čas:</span>
+                        <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Čas:</span>
                         {renderTimeInputs(singleValue)}
                       </div>
                     ) : (
                       <>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Od:</span>
+                          <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Od:</span>
                           {renderTimeInputs(rangeValue[0], 0)}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Do:</span>
+                          <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: pc.timeLabelFontSize, color: t.placeholder }}>Do:</span>
                           {renderTimeInputs(rangeValue[1], 1)}
                         </div>
                       </>
@@ -1214,6 +1232,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     border: `1px solid ${hasError ? t.borderError : open ? t.borderFocus : t.border}`,
     borderRadius: '8px',
     padding: sc.padding,
+    height: sc.height,
     boxSizing: 'border-box',
     transition: 'border-color 0.15s ease',
     opacity: isDisabled ? 0.6 : 1,
@@ -1223,35 +1242,36 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',
-    lineHeight: 'normal',
+    lineHeight: 1.2,
     textTransform: 'uppercase',
     color: t.label,
     userSelect: 'none',
   };
 
   const bottomTextStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '12px',
-    lineHeight: 'normal',
+    lineHeight: 1.3,
   };
 
   return (
     <div
+      {...rest}
       style={{
         display: fullWidth ? 'flex' : 'inline-flex',
         flexDirection: 'column',
-        gap: '6px',
+        gap: `${fieldLabelGap}px`,
         width: fullWidth ? '100%' : undefined,
         ...style,
       }}
       className={className}
     >
       {label && (
-        <label htmlFor={autoId} style={labelStyle}>
+        <label id={labelId} htmlFor={autoId} style={labelStyle}>
           {label}
           {required && <span style={{ color: t.borderError, marginLeft: '3px' }}>*</span>}
         </label>
@@ -1259,7 +1279,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
       <div
         ref={triggerRef}
+        id={autoId}
         role="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-disabled={isDisabled || undefined}
+        aria-labelledby={label ? labelId : undefined}
         tabIndex={isDisabled ? -1 : 0}
         style={triggerStyle}
         onClick={() => { if (!isDisabled) { open ? doClose() : doOpen(); } }}
@@ -1268,10 +1293,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         {/* Hodnota */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
           <span style={{
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: sc.fontSize,
             color: displayValue ? t.text : t.placeholder,
-            lineHeight: 'normal',
+            lineHeight: 1.2,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
@@ -1284,15 +1309,20 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         {/* Akce */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
           {showClear && (
-            <span
-              role="button"
-              tabIndex={-1}
+            <button
+              type="button"
               aria-label="Vymazat výběr"
-              style={{ cursor: 'pointer', display: 'flex', padding: '2px' }}
+              style={{
+                cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px', margin: 0,
+                background: 'transparent', border: 'none', borderRadius: '4px', outline: 'none',
+              }}
               onClick={handleClear}
+              onKeyDown={(e) => e.stopPropagation()}
+              onFocus={(e) => { e.currentTarget.style.boxShadow = `0 0 0 2px ${t.borderFocus}`; }}
+              onBlur={(e) => { e.currentTarget.style.boxShadow = 'none'; }}
             >
               <XIcon size={sc.iconSize - 2} color={t.placeholder} />
-            </span>
+            </button>
           )}
           {loading
             ? <Spinner size={sc.iconSize} color={t.placeholder} />
@@ -1343,15 +1373,15 @@ export const DatePickerGroup: React.FC<DatePickerGroupProps> = ({
   const labelFor = htmlFor ?? autoId;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', ...style }} className={className}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, ...style }} className={className}>
       <label
         htmlFor={labelFor}
         style={{
-          fontFamily: "'Zalando Sans Expanded', sans-serif",
+          fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
           fontStyle: 'normal',
           fontWeight: 400,
           fontSize: '10px',
-          lineHeight: 'normal',
+          lineHeight: 1.2,
           textTransform: 'uppercase',
           color: tokens[theme].label,
           userSelect: 'none',

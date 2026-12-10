@@ -376,7 +376,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
               background: 'none',
               border: 'none',
               outline: 'none',
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '16px',
               fontWeight: 400,
               color: t.inputText,
@@ -393,7 +393,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
               borderRadius: '6px',
               backgroundColor: t.kbdBg,
               border: `1px solid ${t.kbdBorder}`,
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '11px',
               fontWeight: 500,
               color: t.kbdText,
@@ -435,7 +435,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
               style={{
                 padding: '24px 10px',
                 textAlign: 'center',
-                fontFamily: "'Zalando Sans', sans-serif",
+                fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                 fontSize: '14px',
                 color: t.emptyText,
               }}
@@ -449,7 +449,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
                 <div
                   style={{
                     padding: '8px 10px 4px',
-                    fontFamily: "'Zalando Sans Expanded', sans-serif",
+                    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                     fontSize: '10px',
                     fontWeight: 400,
                     textTransform: 'uppercase',
@@ -513,7 +513,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div
                           style={{
-                            fontFamily: "'Zalando Sans', sans-serif",
+                            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                             fontSize: '14px',
                             fontWeight: 500,
                             color: t.text,
@@ -527,7 +527,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
                         {item.description && (
                           <div
                             style={{
-                              fontFamily: "'Zalando Sans', sans-serif",
+                              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                               fontSize: '12px',
                               fontWeight: 400,
                               color: t.textSecondary,

@@ -1,8 +1,8 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useTheme } from '../../hooks/useTheme';
 import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
-import { acceptsRef, measureTrigger } from '../../utils/refs';
+import { acceptsRef, measureTrigger, mergeRefs, getElementRef } from '../../utils/refs';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -346,7 +346,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
             padding: '6px 12px',
             backgroundColor: t.background,
             color: t.text,
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '13px',
             lineHeight: 'normal',
             borderRadius: '8px',
@@ -382,9 +382,24 @@ export const Tooltip: React.FC<TooltipProps> = ({
     },
   };
 
+  const childRef = canRef ? getElementRef<HTMLElement>(children) : undefined;
+  const mergedRef = useMemo(() => mergeRefs<HTMLElement>(triggerRef, childRef), [childRef]);
+
+  // Zakázaný potomek nevyvolává myší události: handlery nese `inline-flex` obal
+  const cp = children.props as { disabled?: boolean; 'aria-disabled'?: boolean | 'true' | 'false' };
+  const childDisabled = !!cp.disabled || cp['aria-disabled'] === true || cp['aria-disabled'] === 'true';
+
   // Komponenta bez forwardRef: obal `display: contents` (bez vlivu na layout)
-  const triggerEl = canRef
-    ? React.cloneElement(children, { ref: triggerRef, ...triggerProps } as any)
+  const triggerEl = childDisabled
+    ? (
+      <span ref={triggerRef as React.RefObject<HTMLSpanElement>} style={{ display: 'inline-flex' }} {...triggerProps}>
+        {typeof children.type === 'string'
+          ? React.cloneElement(children, { style: { ...(children.props as any).style, pointerEvents: 'none' } } as any)
+          : children}
+      </span>
+    )
+    : canRef
+    ? React.cloneElement(children, { ref: mergedRef, ...triggerProps } as any)
     : (
       <span ref={triggerRef as React.RefObject<HTMLSpanElement>} style={{ display: 'contents' }} {...triggerProps}>
         {children}

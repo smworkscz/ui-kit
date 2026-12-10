@@ -12,7 +12,7 @@ Numeric input with +/- buttons, min/max clamping on blur, step, prefix/suffix, h
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `number (number | null with allowEmpty)` | — | Yes | Current value. |
+| `value` | `number (number | null with allowEmpty)` | — | Yes | Current value. The props are a discriminated union on allowEmpty. |
 | `onChange` | `(value: number) => void` | — | Yes | Change callback. With allowEmpty the type is (value: number | null) => void. |
 | `allowEmpty` | `boolean` | false |  | Allow an empty field: clearing calls onChange(null) and blur does not replace an empty field with min. |
 | `variant` | `'default' | 'compact' | 'inline'` | 'default' |  | default: side buttons. compact: stacked chevrons. inline: no buttons, no border at rest (cell editing), arrow keys still step. |
@@ -27,10 +27,12 @@ Numeric input with +/- buttons, min/max clamping on blur, step, prefix/suffix, h
 | `suffix` | `string` | — |  | Text after value (e.g. "kg"). |
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable input. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px; inline variant is compact). |
 | `fullWidth` | `boolean` | false |  | Stretch to full container width (parity with Input/Button). |
 | `onCommit` | `(value: number | null) => void` | — |  | Called on blur and Enter only when the value changed since focus. |
 | `id / name` | `string` | — |  | Native input attributes. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>. |
+| `...rest` | `InputHTMLAttributes` | — |  | Other native input attributes (aria-*, data-*, onFocus, onBlur, ...) pass through to the <input>. |
 
 ## Usage
 

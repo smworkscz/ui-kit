@@ -154,6 +154,7 @@ export function SortableList<T>({
 
   const handleKeyDown = useCallback((idx: number, e: React.KeyboardEvent) => {
     if (disabled) return;
+    if (e.target !== e.currentTarget) return;
 
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();

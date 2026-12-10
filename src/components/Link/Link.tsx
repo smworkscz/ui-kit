@@ -103,7 +103,7 @@ export const Link: React.FC<LinkProps> = ({
     padding: '4px 8px',
     borderRadius: '4px',
     backgroundColor: hovered ? (variant === 'primary' ? t.primaryHoverBg : t.hoverBg) : 'transparent',
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '12px',

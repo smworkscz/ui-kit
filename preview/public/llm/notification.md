@@ -19,6 +19,7 @@ Persistent in-layout notification banner. Not an overlay — stays in document f
 | `onClose` | `() => void` | — |  | Close callback. |
 | `icon` | `ReactNode` | — |  | Custom icon. |
 | `action` | `ReactNode` | — |  | Action button on the right. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

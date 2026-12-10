@@ -16,6 +16,8 @@ User avatar showing an image or initials. Falls back to initials when the image 
 | `src` | `string` | — |  | Image URL. Renders the image; on load error falls back to initials. |
 | `size` | `'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number` | 'md' |  | Size (2xs: 16px, xs: 20px, sm: 32px, md: 40px, lg: 64px, xl: 96px). |
 | `borderRadius` | `string | number` | '8px' |  | Corner rounding. |
+| `aria-label` | `string` | — |  | Accessible name for the avatar (e.g. the full user name). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

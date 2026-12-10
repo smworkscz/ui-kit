@@ -27,7 +27,7 @@ export interface NavbarProps {
   children?: React.ReactNode;
   /** Akční prvky – tlačítka, avatar apod. (vykresleno vpravo). */
   actions?: React.ReactNode;
-  /** Zda je navbar přilepený k hornímu okraji. @default true */
+  /** Zda je navbar přilepený k hornímu okraji. Z-index čte z CSS proměnné `--sm-ui-z-navbar` (fallback 1000). @default true */
   sticky?: boolean;
   /** Zda použít glass efekt (průhledné pozadí s rozmazáním). @default true */
   glass?: boolean;
@@ -90,7 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           ? {
               position: 'sticky',
               top: 0,
-              zIndex: 1000,
+              zIndex: 'var(--sm-ui-z-navbar, 1000)' as any,
             }
           : {}),
         ...style,
@@ -118,7 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             gap: '4px',
             flex: 1,
             justifyContent: 'center',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '14px',
             fontWeight: 500,
           }}

@@ -4,13 +4,19 @@ Package: `@smworks-cz/ui-kit`
 
 Peer dependencies: `react >= 18`, `react-dom >= 18`, `@phosphor-icons/react >= 2.1.0`
 
-Theme: Set `data-theme="dark"` or `data-theme="light"` on `<body>`. Use `useTheme()` hook to read.
+Theme: Set `data-theme="dark"` or `data-theme="light"` on `<html>` or `<body>`. Use `useTheme()` hook to read; it is SSR-safe (the server renders light, the client switches right after hydration).
+
+Fonts: components use the CSS variables `--sm-ui-font` (body, default 'Zalando Sans') and `--sm-ui-font-display` (headings and labels, default 'Zalando Sans Expanded'). Load the bundled font files with `import '@smworks-cz/ui-kit/fonts.css'`, or override the variables to use your own fonts.
+
+Next.js / RSC: the bundle starts with `'use client'`, so components can be imported from Server Components files without extra wrappers.
 
 Icons: Use `@phosphor-icons/react` with Icon suffix (e.g. `PlusIcon`, `XIcon`).
 
-Overlays: all overlays share one stack. Nested overlays (Select in Modal, ConfirmDialog in Drawer) render above their parent, Escape closes only the topmost, parent outside-click ignores nested portals. Z-index CSS vars: `--sm-ui-z-overlay` 99998, `--sm-ui-z-popover` 99999, `--sm-ui-z-toast` 100050.
+Overlays: all overlays share one stack. Nested overlays (Select in Modal, ConfirmDialog in Drawer) render above their parent, Escape closes only the topmost, parent outside-click ignores nested portals. Z-index CSS vars: `--sm-ui-z-overlay` 99998, `--sm-ui-z-popover` 99999, `--sm-ui-z-toast` 100050, `--sm-ui-z-navbar` 1000 (sticky Navbar).
 
-Tokens: `import { tokens, Z_INDEX, getZIndexBase } from '@smworks-cz/ui-kit'` exposes colors, theme colors, glass, shadows, radius, fonts, fieldLabel typography and the z-index scale.
+Tokens: `import { tokens, Z_INDEX, getZIndexBase } from '@smworks-cz/ui-kit'` exposes colors, theme colors, glass, shadows, radius, fonts, fieldLabel typography and the z-index scale. Control scale tokens (also exported individually): `controlHeight` (xs 28 / sm 32 / md 36 / lg 40 px), `controlFontSize` (12 / 13 / 14 / 16 px), `controlPaddingX` (8 / 10 / 12 / 14 px), `controlIconSize` (14 / 14 / 16 / 18 px), `fieldLabelGap` (6 px between label and field) and `focusRing` (`0 0 0 3px rgba(252,79,0,0.25)`). All form controls and Button share this scale: sizes xs | sm | md | lg with a fixed height, so mixed controls in a row align.
+
+Naming: Button is the single button component (IconButton is a deprecated wrapper). Prefer Button with `icon` and `aria-label` for icon-only buttons.
 
 ---
 
@@ -18,7 +24,7 @@ Tokens: `import { tokens, Z_INDEX, getZIndexBase } from '@smworks-cz/ui-kit'` ex
 
 # Button
 
-Button for primary actions, secondary operations, and outline variants. Supports icons, loading state, and can render as a link.
+Button for primary actions, secondary operations, outline, ghost, danger and link variants. Supports icons, loading state, active (toggle) state, built-in tooltip, and can render as a link.
 
 **Import:** `import { Button } from '@smworks-cz/ui-kit'`
 
@@ -26,39 +32,48 @@ Button for primary actions, secondary operations, and outline variants. Supports
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `variant` | `'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline'` | 'primary' |  | Visual style. secondary has a subtle tinted background, outline only a border. Danger is filled red (#EF3838); danger-outline is a red outline with red text. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `variant` | `'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'danger-outline' | 'danger-ghost' | 'link'` | 'primary' |  | Visual style. secondary has a subtle tinted background, outline only a border, ghost has no background or border until hover. danger is filled red (#EF3838); danger-outline is a red outline with red text; danger-ghost is red text without background. link has no background and no side padding, underline on hover. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset. Fixed height: xs 28px, sm 32px, md 36px, lg 40px. |
 | `icon` | `ReactNode` | — |  | Optional icon (SVG or component). |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position relative to text. |
-| `loading` | `boolean` | false |  | Shows spinner and disables interaction. |
-| `fullWidth` | `boolean` | false |  | Fills the available width (flex: 1 1 auto, min-width: 0). In a flex row next to other buttons it fills the remainder without overflowing. |
-| `disabled` | `boolean` | false |  | Disables interaction. |
-| `onClick` | `() => void` | — |  | Click callback. Inherited from native HTML attributes. |
-| `href` | `string` | — |  | If provided, renders as <a> instead of <button>. |
-| `children` | `ReactNode` | — |  | Button text content. |
+| `loading` | `boolean` | — |  | Shows spinner and disables interaction. The button keeps its width (no layout jump). |
 | `loadingPosition` | `'replace' | 'after-text'` | 'replace' |  | Spinner position during loading. |
+| `fullWidth` | `boolean` | — |  | Fills the available width (flex: 1 1 auto, min-width: 0). In a flex row next to other buttons it fills the remainder without overflowing. |
+| `active` | `boolean` | — |  | Pressed / toggle state (toolbar bold/italic, active filter). Highlights the background and sets aria-pressed. Omit for a non-toggle button (no aria-pressed rendered). |
+| `tooltip` | `ReactNode` | — |  | Wraps the button in a Tooltip. Useful for icon-only buttons. |
+| `href` | `string` | — |  | If provided, renders as <a> instead of <button> and accepts anchor attributes (target, rel, download). |
+| `children` | `ReactNode` | — |  | Button text content. Required unless aria-label is provided (icon-only). |
+| `aria-label` | `string` | — |  | Required when there are no children (icon-only button); enforced by the TypeScript types. |
+| `style` | `CSSProperties` | — |  | Inline styles for the root element. |
+| `className` | `string` | — |  | Additional CSS class for the root element. |
+| `...rest` | `ButtonHTMLAttributes | AnchorHTMLAttributes` | — |  | disabled, onClick, type, form, aria-*, data-* and other native attributes pass through to the <button> / <a>. |
 
 ## Usage
 
 ```tsx
 <Button variant="primary" onClick={handleClick}>Save</Button>
 <Button variant="outline" icon={<PlusIcon size={16} />}>Add</Button>
+<Button variant="ghost" size="xs">Cancel</Button>
+<Button variant="danger-ghost" icon={<TrashIcon />} aria-label="Delete" tooltip="Delete" />
+<Button variant="ghost" icon={<TextBIcon />} aria-label="Bold" active={isBold} onClick={toggleBold} />
 <Button loading>Processing...</Button>
-<Button href="/about">Link button</Button>
+<Button href="/about" variant="link">Link button</Button>
 ```
 
 ## Notes
 
 - Renders as `<a>` when `href` is provided, otherwise `<button>`
-- Icon-only mode (square) when no children provided
+- Icon-only mode (square) when no children provided; `aria-label` is then required by the types
 - An icon passed as a child (`<Button><PlusIcon /> Add</Button>`) stays on one line; prefer the `icon` prop
+- Height matches the form control scale (xs 28 / sm 32 / md 36 / lg 40), so buttons align with Input, Select and DatePicker of the same size
+- Forwards ref to the <button> / <a> (usable directly as a Tooltip / Popover trigger)
 - Uses `@phosphor-icons/react` for icons
 
 ---
 
 # IconButton
 
-Icon-only button with required accessible label. Compact alternative to Button for toolbar actions.
+DEPRECATED (removed in 2.0). Thin wrapper over Button kept for compatibility; use `<Button icon={...} aria-label="..." />` instead. Icon-only button with required accessible label.
 
 **Import:** `import { IconButton } from '@smworks-cz/ui-kit'`
 
@@ -67,28 +82,34 @@ Icon-only button with required accessible label. Compact alternative to Button f
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `icon` | `ReactNode` | — | Yes | Icon element. |
-| `label` | `string` | — | Yes | Accessible aria-label. |
-| `variant` | `'default' | 'ghost' | 'outline' | 'danger'` | 'default' |  | Visual style. |
-| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `label` | `string` | — | Yes | Accessible aria-label (maps to Button aria-label). |
+| `variant` | `'default' | 'ghost' | 'outline' | 'danger'` | 'default' |  | Visual style. Mapped to Button variants (see notes). |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (28 / 32 / 36 / 40px). |
 | `disabled` | `boolean` | false |  | Disables interaction. |
 | `loading` | `boolean` | false |  | Shows spinner and disables interaction. |
 | `active` | `boolean` | false |  | Pressed toggle state (toolbar bold/italic). Highlights the background and sets aria-pressed. |
-| `tooltip` | `string` | — |  | Tooltip text on hover. |
+| `tooltip` | `ReactNode` | — |  | Tooltip content on hover. |
 | `type` | `'button' | 'submit' | 'reset'` | 'button' |  | Native button type. |
+| `onClick` | `(e: MouseEvent<HTMLButtonElement>) => void` | — |  | Click callback. |
+| `style` | `CSSProperties` | — |  | Inline styles. |
+| `className` | `string` | — |  | Additional CSS class. |
 | `...rest` | `ButtonHTMLAttributes` | — |  | title, form, tabIndex, onKeyDown, aria-*, data-* pass through to the <button>. |
 
 ## Usage
 
 ```tsx
+// Deprecated
 <IconButton icon={<TrashIcon size={16} />} label="Delete" variant="danger" onClick={handleDelete} />
-<IconButton icon={<PencilSimpleIcon size={16} />} label="Edit" variant="ghost" />
-<IconButton icon={<PlusIcon size={16} />} label="Add" loading />
-<IconButton icon={<TextBIcon size={16} />} label="Bold" active={isBold} onClick={toggleBold} />
+
+// Replacement
+<Button variant="danger-ghost" icon={<TrashIcon size={16} />} aria-label="Delete" onClick={handleDelete} />
 ```
 
 ## Notes
 
-- Forwards ref to the <button> (usable directly as a Tooltip / Popover trigger)
+- Deprecated: use `Button` with `icon` and no children. Logs a one-time dev warning
+- Mapping to Button: variant `default` -> `secondary`, `ghost` -> `ghost`, `outline` -> `outline`, `danger` -> `danger-ghost`; prop `label` -> `aria-label`
+- Forwards ref to the <button>
 
 ---
 
@@ -171,12 +192,14 @@ Text input with icon support, loading state, validation, clear button, and passw
 | `loading` | `boolean` | false |  | Shows spinner, makes read-only. |
 | `clearable` | `boolean` | false |  | Shows clear button. |
 | `passwordToggle` | `boolean` | — |  | Shows eye icon for password visibility. Auto-enabled for type="password". |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset. Fixed border-box height: xs 28px / sm 32px / md 36px / lg 40px (font 12 / 13 / 14 / 16px). The inline variant keeps a compact content-based height. |
 | `variant` | `'default' | 'inline'` | 'default' |  | inline = no background/border at rest, border on hover/focus. For click-to-edit in table cells. |
 | `onCommit` | `(value: string) => void` | — |  | Called on blur and Enter only when the value changed since focus (click-to-edit save). |
 | `fullWidth` | `boolean` | false |  | Stretches to full width. |
 | `disabled` | `boolean` | false |  | Disables input. |
 | `inputStyle` | `CSSProperties` | — |  | Inline styles for the native <input> (style goes to the wrapper). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>, not the native input. |
+| `...rest` | `InputHTMLAttributes` | — |  | Other native input attributes (aria-*, data-*, name, onChange, ...) pass through to the <input>. |
 
 ## Usage
 
@@ -211,15 +234,15 @@ Dropdown select with search, option groups, multi-select, clear, and keyboard na
 | `label` | `string` | — |  | Label text above the select (uppercase styled). |
 | `required` | `boolean` | false |  | Shows a required asterisk on the label (parity with Input/FormField). |
 | `options` | `(SelectOption<V> | { label: string; options: SelectOption<V>[] })[]` | — | Yes | Options { value: V; label?; disabled? } or groups { label, options } (optgroup). V = string | number, inferred from options. |
-| `value` | `V | null (multiple: V[])` | — |  | Current value. |
+| `value` | `V | null (multiple: V[])` | — |  | Current value. V (string | number) is inferred from options; the prop types are a union on multiple / clearable. |
 | `onChange` | `(value: V) => void` | — |  | Change callback. With clearable: (value: V | null); with multiple: (value: V[]). |
 | `multiple` | `boolean` | false |  | Enable multi-select. |
 | `searchable` | `boolean` | false |  | Show search/filter input in dropdown. |
-| `clearable` | `boolean` | false |  | Show clear button (onChange may then receive null). |
+| `clearable` | `boolean` | false |  | Show clear button (onChange may then receive null; in multiple mode it clears to []). |
 | `disabled` | `boolean` | false |  | Disable select. |
 | `loading` | `boolean` | false |  | Show spinner instead of chevron. |
 | `error` | `boolean | string` | — |  | Error state or message. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset, same heights as Input / DatePicker / Combobox. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset, same heights as Input / DatePicker / Combobox (28 / 32 / 36 / 40px). |
 | `placeholder` | `string` | 'Vyberte…' |  | Placeholder text. |
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called when the dropdown opens/closes. |
 | `id` | `string` | — |  | id of the trigger (for label htmlFor). Auto-generated. |
@@ -231,6 +254,8 @@ Dropdown select with search, option groups, multi-select, clear, and keyboard na
 | `renderOption` | `(option, selected) => ReactNode` | — |  | Custom option rendering (replaces the whole row including the check icon). |
 | `renderValue` | `(option) => ReactNode` | — |  | Custom selected value rendering. |
 | `maxDropdownHeight` | `number` | 240 |  | Max height of the list before scrolling. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | data-*, aria-* and other div attributes pass through to the root wrapper. aria-label (when there is no label prop) is applied to the trigger as its accessible name. |
 
 ## Usage
 
@@ -285,19 +310,26 @@ Date picker with calendar popup. Supports single and range mode with optional ti
 | `open` | `boolean` | — |  | Controlled open state of the calendar popover. When set, parent controls open via onOpenChange. |
 | `defaultOpen` | `boolean` | false |  | Initial open state for uncontrolled usage. |
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called when the popover requests open/close. |
-| `value` | `Date | null | [Date, Date]` | — |  | Current value. |
-| `onChange` | `(value: any) => void` | — |  | Change callback. |
+| `value` | `Date | null (mode single) | [Date | null, Date | null] (mode range)` | — |  | Current value; typed by mode (props are a discriminated union on mode). |
+| `onChange` | `(value: Date | null) => void (single) | (value: [Date | null, Date | null]) => void (range)` | — |  | Change callback, typed by mode. In range mode the end is null while the selection is in progress. |
 | `label` | `string` | — |  | Label text. |
+| `required` | `boolean` | — |  | Shows a required asterisk on the label. |
+| `helperText` | `string` | — |  | Helper text below the field (hidden while an error message is shown). |
+| `loading` | `boolean` | false |  | Shows a spinner and makes the field non-interactive. |
+| `fullWidth` | `boolean` | false |  | Stretches to the container width. |
+| `firstDayOfWeek` | `number` | 1 |  | First day of the week (ISO: 1 = Monday). |
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable interaction. |
-| `clearable` | `boolean` | false |  | Clear button. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `clearable` | `boolean` | false |  | Shows a clear button (resets to null; in range mode to [null, null]). |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px). |
 | `minDate` | `Date` | — |  | Minimum allowed date. |
 | `maxDate` | `Date` | — |  | Maximum allowed date. |
-| `presets` | `Array<{ label, value }>` | — |  | Quick-select date presets shown in the calendar. |
+| `presets` | `Array<{ label: string; value: Date | [Date, Date] }>` | — |  | Quick-select date presets shown in the calendar. |
 | `presetsLabel` | `string` | 'Rychlý výběr' |  | Header text for presets section. |
 | `disabledDates` | `(date: Date) => boolean` | — |  | Function to disable specific dates in the calendar. |
 | `placeholder` | `string` | — |  | Placeholder text (default derived from mode / showTime). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | data-*, aria-* and other div attributes pass through to the root wrapper. |
 
 ## Usage
 
@@ -332,7 +364,8 @@ Checkbox with indeterminate state, error messages, and size variants.
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `indeterminate` | `boolean` | false |  | Show dash instead of checkmark. |
 | `block` | `boolean` | false |  | Block layout (display: flex; width: fit-content): stacked checkboxes do not flow inline even without a wrapper. Default stays inline-flex. |
-| `name / value / id / aria-label` | `string` | — |  | Native input attributes pass through (FormData, label htmlFor, accessible name). data-* too. |
+| `aria-label / aria-labelledby` | `string` | — |  | Accessible name when there is no visible label. |
+| `name / value / id` | `string` | — |  | Native input attributes pass through (FormData, label htmlFor). data-* too. |
 
 ## Usage
 
@@ -354,14 +387,15 @@ Radio button group for selecting one option from a list.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `string` | — |  | Currently selected value. |
-| `onChange` | `(value: string) => void` | — |  | Change callback. |
-| `options` | `{ value: string; label: string; helperText?: string; disabled?: boolean }[]` | — | Yes | List of options. helperText renders muted under the option label. |
+| `value` | `V` | — |  | Currently selected value. RadioGroup is generic (V extends string): value / onChange / options are typed to your union of literals. |
+| `onChange` | `(value: V) => void` | — |  | Change callback. |
+| `options` | `{ value: V; label: string; helperText?: string; disabled?: boolean }[]` | — | Yes | List of options. helperText renders muted under the option label. |
 | `name` | `string` | — |  | name for all radios in the group (FormData, arrow keys). Auto-generated. |
 | `label` | `string` | — |  | Group label. |
 | `direction` | `'vertical' | 'horizontal'` | 'vertical' |  | Layout direction. |
 | `error` | `boolean | string` | — |  | Error state. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `helperText` | `string` | — |  | Helper text under the whole group. |
 
 ## Usage
 
@@ -425,7 +459,11 @@ Multi-line text input with character counter, auto-height, and resize options.
 | `label` | `string` | — |  | Label text. |
 | `error` | `boolean | string` | — |  | Error state. |
 | `helperText` | `string` | — |  | Helper text below. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (font 12 / 13 / 14 / 16px, padding follows the control scale). |
+| `required` | `boolean` | — |  | Shows a required asterisk on the label. |
+| `disabled` | `boolean` | — |  | Disables the field. |
+| `loading` | `boolean` | — |  | Read-only with reduced opacity. |
+| `fullWidth` | `boolean` | false |  | Stretches to full width. |
 | `rows` | `number` | 4 |  | Visible rows. |
 | `maxLength` | `number` | — |  | Max characters (shows counter). |
 | `resize` | `'none' | 'vertical' | 'both'` | 'vertical' |  | Resize mode. |
@@ -434,6 +472,9 @@ Multi-line text input with character counter, auto-height, and resize options.
 | `maxRows` | `number` | — |  | Max rows before scrolling (with autoHeight). |
 | `variant` | `'default' | 'inline'` | 'default' |  | inline = no background/border at rest, border on hover/focus (cell editing). Pair with autoHeight. |
 | `onCommit` | `(value: string) => void` | — |  | Called on blur and Ctrl/Cmd+Enter only when the value changed since focus. |
+| `inputStyle` | `CSSProperties` | — |  | Inline styles for the native <textarea> (style goes to the wrapper). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper element, not the native textarea. |
+| `...rest` | `TextareaHTMLAttributes` | — |  | Other native textarea attributes (aria-*, data-*, name, onChange, ...) pass through to the <textarea>. |
 
 ## Usage
 
@@ -455,16 +496,18 @@ Range slider for selecting numeric values. Supports range mode.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `number | [number, number]` | — | Yes | Current value. |
-| `onChange` | `(value) => void` | — |  | Change callback (every step while dragging). |
-| `onChangeEnd` | `(value) => void` | — |  | Called once on mouse release with the final value (save without debounce). |
+| `value` | `number | [number, number]` | — | Yes | Current value. number when range is false, [from, to] when range is true (props are a discriminated union on range). |
+| `onChange` | `(value: number) => void | (value: [number, number]) => void` | — |  | Change callback (every step while dragging). |
+| `onChangeEnd` | `(value: number) => void | (value: [number, number]) => void` | — |  | Called once on mouse release with the final value (save without debounce). |
 | `min` | `number` | 0 |  | Minimum value. |
 | `max` | `number` | 100 |  | Maximum value. |
 | `step` | `number` | 1 |  | Step size. |
 | `label` | `string` | — |  | Label text. |
 | `showValue` | `boolean` | false |  | Show current value. |
-| `range` | `boolean` | false |  | Range mode (min-max). |
+| `range` | `boolean` | false |  | Range mode (min-max); switches value / onChange to tuple types. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `disabled` | `boolean` | false |  | Disables the slider. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 
@@ -500,6 +543,8 @@ File upload with drag & drop zone, compact input-style, or primary button varian
 | `helperText` | `string` | — |  | Helper text under the zone. |
 | `buttonLabel` | `string` | — |  | Button variant text (overrides the file name). |
 | `error` | `boolean | string` | — |  | Error state. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 
@@ -524,13 +569,14 @@ Segmented toggle for choosing between a few options. Animated sliding indicator.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `data` | `(string | { value, label?, icon?, disabled? })[]` | — | Yes | Segment data. Can have icon, label, or both. |
-| `value` | `string` | — | Yes | Currently selected value. |
-| `onChange` | `(value: string) => void` | — | Yes | Change callback. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `data` | `(V | { value: V; label?: string; icon?: ReactNode; disabled?: boolean })[]` | — | Yes | Segment data. Can have icon, label, or both. |
+| `value` | `V` | — | Yes | Currently selected value. The component is generic (V extends string): value / onChange are typed to your union of literals. |
+| `onChange` | `(value: V) => void` | — | Yes | Change callback. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px). |
 | `fullWidth` | `boolean` | false |  | Stretch to container width. |
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Orientation. |
 | `disabled` | `boolean` | false |  | Disable all segments. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-label, aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 
@@ -585,8 +631,12 @@ Phone number input with country code selector, flag emojis, and search.
 | `countries` | `Country[]` | — |  | Custom country list ({ code, name, dialCode, flag }). |
 | `label` | `string` | — |  | Label text. |
 | `error` | `boolean | string` | — |  | Error state. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px). |
+| `helperText` | `string` | — |  | Helper text below the field (hidden while an error message is shown). |
+| `placeholder` | `string` | — |  | Placeholder of the number field. |
 | `disabled` | `boolean` | false |  | Disable input. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `InputHTMLAttributes` | — |  | Other native input attributes (id, name, aria-*, data-*, ...) pass through to the number <input>. |
 
 ## Usage
 
@@ -613,6 +663,7 @@ Canvas-based image crop tool with drag, resize, aspect ratio lock, and circle mo
 | `minWidth` | `number` | 50 |  | Minimum crop width px. |
 | `minHeight` | `number` | 50 |  | Minimum crop height px. |
 | `shape` | `'rect' | 'circle'` | 'rect' |  | Crop shape. Circle forces 1:1. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -644,7 +695,7 @@ Numeric input with +/- buttons, min/max clamping on blur, step, prefix/suffix, h
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `number (number | null with allowEmpty)` | — | Yes | Current value. |
+| `value` | `number (number | null with allowEmpty)` | — | Yes | Current value. The props are a discriminated union on allowEmpty. |
 | `onChange` | `(value: number) => void` | — | Yes | Change callback. With allowEmpty the type is (value: number | null) => void. |
 | `allowEmpty` | `boolean` | false |  | Allow an empty field: clearing calls onChange(null) and blur does not replace an empty field with min. |
 | `variant` | `'default' | 'compact' | 'inline'` | 'default' |  | default: side buttons. compact: stacked chevrons. inline: no buttons, no border at rest (cell editing), arrow keys still step. |
@@ -659,10 +710,12 @@ Numeric input with +/- buttons, min/max clamping on blur, step, prefix/suffix, h
 | `suffix` | `string` | — |  | Text after value (e.g. "kg"). |
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable input. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px; inline variant is compact). |
 | `fullWidth` | `boolean` | false |  | Stretch to full container width (parity with Input/Button). |
 | `onCommit` | `(value: number | null) => void` | — |  | Called on blur and Enter only when the value changed since focus. |
 | `id / name` | `string` | — |  | Native input attributes. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>. |
+| `...rest` | `InputHTMLAttributes` | — |  | Other native input attributes (aria-*, data-*, onFocus, onBlur, ...) pass through to the <input>. |
 
 ## Usage
 
@@ -692,15 +745,15 @@ Input with autocomplete dropdown. Type to filter, select from options or enter c
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `options` | `ComboboxOption<V>[]` | — | Yes | { value: V; label?: string; ...any extra fields } for renderOption / filterOption. V = string | number, inferred from options. |
-| `value` | `V | null (multiple: V[])` | — | Yes | Current value. |
+| `value` | `V | null (multiple: V[])` | — | Yes | Current value. V (string | number) is inferred from options; props are a union on multiple / clearable. |
 | `onChange` | `(value: V) => void` | — | Yes | Change callback. With clearable: (value: V | null); with multiple: (value: V[]). |
 | `multiple` | `boolean` | false |  | Allow selecting multiple options (renders tags). |
 | `clearable` | `boolean` | false |  | Show clear button to reset selection (onChange receives null / []). |
-| `onInputChange` | `(input: string) => void` | — |  | Called on every input text change, both from the user and when the kit resets the text itself (blur, select). Use for server-side search. |
+| `onInputChange` | `(input: string, reason: 'input' | 'select' | 'reset' | 'clear') => void` | — |  | Called on every input text change. reason: input = the user typed, select = an option was chosen (single mode), reset = the kit reset the text (blur, outside click, external value change), clear = the clear button. Use for server-side search: filter only on reason === "input". |
 | `filterOption` | `boolean | (input, option) => boolean` | true |  | Client-side filter. false = none (server-side search shows exactly the given options); function = custom. Applied only after the user typed since opening; the pre-filled label of the selected option is not a filter. |
 | `onCreate` | `(value: string) => void` | — |  | Called when Enter pressed with custom value (allowCustom only). |
 | `renderOption` | `(option, highlighted) => ReactNode` | — |  | Custom option rendering. |
-| `notFoundContent` | `ReactNode` | — |  | Custom "no results" content. |
+| `notFoundContent` | `ReactNode | ((close: () => void) => ReactNode)` | 'Žádné výsledky' |  | Custom "no results" content. A function receives close() to dismiss the dropdown. |
 | `footer` | `ReactNode | ((close) => ReactNode)` | — |  | Content below options. Function receives close() to dismiss dropdown. |
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called when dropdown opens/closes. |
 | `onSelect` | `(value, option) => void` | — |  | Called when an option is selected. |
@@ -709,16 +762,18 @@ Input with autocomplete dropdown. Type to filter, select from options or enter c
 | `onFocus` | `(event) => void` | — |  | Called on focus. |
 | `onBlur` | `(event) => void` | — |  | Called on blur. |
 | `allowCustom` | `boolean` | false |  | Allow typing arbitrary values. |
-| `placeholder` | `string` | — |  | Placeholder text. |
+| `placeholder` | `string` | 'Hledat…' |  | Placeholder text. |
 | `label` | `string` | — |  | Label text. |
+| `helperText` | `string` | — |  | Helper text below the field (like Input). Hidden while an error message is shown. |
 | `error` | `boolean | string` | — |  | Error state. |
 | `disabled` | `boolean` | false |  | Disable input. |
 | `loading` | `boolean` | false |  | Show loading spinner instead of the search icon. The input stays editable (use disabled to lock it). |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px). |
 | `fullWidth` | `boolean` | false |  | Stretch to the full width of the parent (root display: flex; width: 100%), same as Input. The dropdown matches the field width. |
 | `id` | `string` | — |  | id of the native input. Auto-generated. |
 | `style` | `CSSProperties` | — |  | Inline styles of the root wrapper. |
 | `className` | `string` | — |  | CSS class of the root wrapper. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | data-*, aria-* and other div attributes pass through to the root wrapper; aria-label (when there is no label) is applied to the native input. |
 
 ## Usage
 
@@ -772,9 +827,12 @@ Color picker with swatch, hex input, and preset color palette.
 |------|------|---------|----------|-------------|
 | `value` | `string` | — | Yes | Current hex color. |
 | `onChange` | `(color: string) => void` | — | Yes | Change callback. |
-| `presets` | `string[]` | — |  | Preset color palette. |
+| `presets` | `string[]` | — |  | Preset color palette (a default palette is used when omitted). |
 | `label` | `string` | — |  | Label text. |
 | `disabled` | `boolean` | false |  | Disable picker. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset; the hex input uses the control height scale (28 / 32 / 36 / 40px). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>. |
+| `...rest` | `InputHTMLAttributes` | — |  | Other native input attributes (id, name, aria-*, data-*, ...) pass through to the hex <input>. |
 
 ## Usage
 
@@ -795,11 +853,12 @@ Star rating input with hover preview.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `value` | `number` | — | Yes | Current rating. |
-| `onChange` | `(value: number) => void` | — |  | Change callback. |
+| `onChange` | `(value: number) => void` | — |  | Change callback. Without it the component is read-only. |
 | `max` | `number` | 5 |  | Maximum stars. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `readOnly` | `boolean` | false |  | Display only, no interaction. |
 | `label` | `string` | — |  | Label text. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>. |
 
 ## Usage
 
@@ -829,6 +888,8 @@ One-time password input with individual digit boxes. Supports paste, auto-advanc
 | `disabled` | `boolean` | false |  | Disable input. |
 | `autoFocus` | `boolean` | false |  | Auto-focus first box. |
 | `label` | `string` | — |  | Label text. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 
@@ -844,6 +905,42 @@ One-time password input with individual digit boxes. Supports paste, auto-advanc
 
 ---
 
+# PeriodFilter / resolvePeriod
+
+Single period filter: year, quarter, month or custom date range. Composes SegmentedControl (mode), Select (year, quarter, month) and DatePicker (range). Use the resolvePeriod() helper to turn the value into a { from, to } date range.
+
+**Import:** `import { PeriodFilter } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `value` | `PeriodValue` | — | Yes | Current value: { kind: "year" | "quarter" | "month" | "custom"; year?: number; quarter?: number (1-4); month?: number (1-12); from?: Date | null; to?: Date | null }. |
+| `onChange` | `(value: PeriodValue) => void` | — | Yes | Called when the mode or any value changes. |
+| `years` | `number[] | { from: number; to: number }` | last 6 years incl. the current one |  | Offered years: a list or a range. |
+| `kinds` | `PeriodKind[]` | ['year', 'quarter', 'month', 'custom'] |  | Modes to show, in order. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size of all inner controls. |
+| `labels` | `Partial<PeriodFilterLabels>` | — |  | Override texts (defaults are Czech): { year, quarter, month, custom, quarterOption: (q) => string, months: string[12], rangePlaceholder }. |
+| `disabled` | `boolean` | false |  | Disables all controls. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+
+## Usage
+
+```tsx
+const [period, setPeriod] = useState<PeriodValue>({ kind: 'year', year: 2026 });
+const { from, to } = resolvePeriod(period);
+
+<PeriodFilter value={period} onChange={setPeriod} years={{ from: 2022, to: 2026 }} />
+```
+
+## Notes
+
+- resolvePeriod(value: PeriodValue): { from: Date; to: Date } - from is 00:00:00.000 of the first day, to is 23:59:59.999 of the last day
+- resolvePeriod fills missing parts with the current year / quarter / month; an incomplete custom range returns the whole current year
+- Exports: PeriodFilter, resolvePeriod, types PeriodValue, PeriodKind, PeriodFilterProps, PeriodFilterLabels
+
+---
+
 # Data Display
 
 # Table
@@ -856,15 +953,19 @@ Data table with sorting, loading state, custom cell rendering, clickable rows, a
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `columns` | `TableColumn[]` | — | Yes | Column definitions: { key, header, sortable?, width?, render? }. |
-| `data` | `any[]` | — | Yes | Data rows. |
+| `columns` | `TableColumn[]` | — | Yes | Column definitions: { key: string; header: string; sortable?: boolean; width?: string | number; align?: "left" | "center" | "right" (default "left", applies to header and cells); render?: (value, row: T, index) => ReactNode }. |
+| `data` | `T[]` | — | Yes | Data rows. Table is generic in the row type T (columns, onRowClick, rowActions, rowStyle and rowTone are typed with it). |
 | `loading` | `boolean` | false |  | Show skeleton rows. |
 | `emptyText` | `string` | 'Žádná data' |  | Empty state text. |
-| `onSort` | `(key, direction) => void` | — |  | Sort callback. |
+| `onSort` | `(key: string, direction: 'asc' | 'desc') => void` | — |  | Sort callback (sorting itself is done by the consumer). |
 | `striped` | `boolean` | false |  | Alternating row colors. |
 | `hoverable` | `boolean` | true |  | Row hover highlight. |
 | `onRowClick` | `(row, index) => void` | — |  | Row click callback. |
 | `rowActions` | `(row) => ReactNode` | — |  | Render action buttons for each row. |
+| `rowStyle` | `(row: T, index: number) => CSSProperties | undefined` | — |  | Custom inline style per row (e.g. background). Takes precedence over rowTone. |
+| `rowTone` | `(row: T, index: number) => 'success' | 'warning' | 'error' | 'info' | undefined` | — |  | Semantic row coloring: tinted background and a colored stripe on the left. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the <table>. |
+| `...rest` | `TableHTMLAttributes` | — |  | aria-*, data-*, id and other <table> attributes pass through. |
 | `bordered` | `boolean` | true |  | Border, radius and background. false = flush table for use inside Card (no double frame). |
 | `sortKey / sortDirection` | `string / 'asc' | 'desc'` | — |  | Visual sort indicator (sorting itself is done by the consumer). |
 
@@ -934,6 +1035,8 @@ Collapsible content sections. Optional controlled open state; open items resize 
 | `value` | `string[]` | — |  | Controlled open item ids (Accordion). |
 | `defaultValue` | `string[]` | — |  | Initially open item ids, uncontrolled (Accordion). |
 | `onChange` | `(open: string[]) => void` | — |  | Called when open items change (Accordion). |
+| `size` | `'sm' | 'md'` | 'md' |  | Size preset of all items: sm = compact header (Accordion). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the Accordion root. |
 | `title` | `ReactNode` | — | Yes | Item title, text or node with a Badge (AccordionItem). |
 | `id` | `string` | — |  | Item id for controlled mode; defaults to its index (AccordionItem). |
 | `icon` | `ReactNode` | — |  | Icon left of the title (AccordionItem). |
@@ -968,11 +1071,14 @@ Tabbed content switcher with underline and pills variants.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `string` | — | Yes | Active tab value (Tabs). |
-| `onChange` | `(value: string) => void` | — | Yes | Tab change callback (Tabs). |
+| `value` | `V` | — | Yes | Active tab value (Tabs). Tabs is generic (V extends string): value / onChange are typed to your union of literals. |
+| `onChange` | `(value: V) => void` | — | Yes | Tab change callback (Tabs). |
 | `variant` | `'underline' | 'pills'` | 'underline' |  | Tab style (Tabs). |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size (Tabs). |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size (Tabs); tab height 28 / 32 / 36 / 40px. |
 | `fullWidth` | `boolean` | false |  | Stretch tabs (Tabs). |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the Tabs root. |
+| `Tab: value, label, disabled?, icon?` | `string, string, boolean, ReactNode` | — |  | Tab props: unique value, text label, disabled flag, icon before the label. |
+| `TabPanel: value, children` | `string, ReactNode` | — |  | Panel shown while its value equals the active tab. |
 
 ## Usage
 
@@ -1006,6 +1112,7 @@ Hover tooltip bubble.
 | `offset` | `[number, number]` | [0, 0] |  | Offset from trigger/cursor in px. |
 | `openDelay` | `number` | — |  | Open delay in ms. Overrides delay. |
 | `closeDelay` | `number` | 0 |  | Close delay in ms for hover-out grace. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the tooltip bubble. |
 
 ## Usage
 
@@ -1049,7 +1156,11 @@ Floating panel with arbitrary content, triggered by click or hover. Never leaves
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called on open/close requests (click, outside click, Escape, hover). |
 | `closeOnClickInside` | `boolean` | false |  | Any click inside the content closes the popover (menu-like content). |
 | `disablePadding` | `boolean` | false |  | Remove the default 16px panel padding. |
-| `padding` | `number | string` | — |  | Custom panel padding. |
+| `padding` | `number | string` | — |  | Custom panel padding (number = px). Overrides the default 16px. |
+| `arrow` | `boolean` | false |  | Show an arrow pointing at the trigger (not rendered with centered). |
+| `matchWidth` | `boolean` | false |  | Panel width equals the trigger width (e.g. a picker under a field). |
+| `centered` | `boolean` | false |  | Centers the panel in the viewport instead of anchoring it to the trigger (e.g. a notification panel on mobile). The trigger still opens and closes it. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the popover panel. |
 
 ## Usage
 
@@ -1088,6 +1199,7 @@ Loading placeholder with shimmer animation.
 | `height` | `number | string` | — |  | Height. |
 | `lines` | `number` | 1 |  | Number of lines (text variant). |
 | `animate` | `boolean` | true |  | Shimmer animation. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1115,6 +1227,8 @@ Empty state with icon, title, description, and optional action.
 | `action` | `ReactNode` | — |  | Action button. |
 | `preset` | `'no-data' | 'no-results' | 'no-permission' | 'error' | 'coming-soon'` | — |  | Preset with default icon, title, description. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset: padding, fonts and icon (32 / 48 / 64 px), including preset icons. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id, role and other div attributes pass through to the root. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1140,7 +1254,7 @@ Statistical value display with trend indicator. Supports loading, clickable, and
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `label` | `string` | — | Yes | Stat label. |
-| `value` | `string | number` | — | Yes | Main value. |
+| `value` | `string | number | ReactNode` | — |  | Main value. |
 | `change` | `number` | — |  | Percentage change. |
 | `changeLabel` | `string` | — |  | Change description text. |
 | `trend` | `'up' | 'down' | 'neutral'` | 'neutral' |  | Trend direction. |
@@ -1148,6 +1262,8 @@ Statistical value display with trend indicator. Supports loading, clickable, and
 | `loading` | `boolean` | false |  | Show skeleton placeholder. |
 | `onClick` | `() => void` | — |  | Click callback — stat behaves as a button. |
 | `helper` | `string | ReactNode` | — |  | Helper text below the value. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `HTMLAttributes<HTMLElement>` | — |  | aria-*, data-*, id and other attributes pass through to the root. |
 
 ## Usage
 
@@ -1173,6 +1289,8 @@ User avatar showing an image or initials. Falls back to initials when the image 
 | `src` | `string` | — |  | Image URL. Renders the image; on load error falls back to initials. |
 | `size` | `'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number` | 'md' |  | Size (2xs: 16px, xs: 20px, sm: 32px, md: 40px, lg: 64px, xl: 96px). |
 | `borderRadius` | `string | number` | '8px' |  | Corner rounding. |
+| `aria-label` | `string` | — |  | Accessible name for the avatar (e.g. the full user name). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1202,10 +1320,13 @@ Grouped avatars with overlap and automatic +N overflow indicator.
 |------|------|---------|----------|-------------|
 | `children` | `ReactNode` | — | Yes | Avatar components as children. |
 | `max` | `number` | 3 |  | Maximum visible avatars. Rest shown as +N. |
-| `size` | `'2xs' | 'xs' | 'sm' | 'md' | 'lg'` | 'sm' |  | Size of all avatars in the stack. |
+| `size` | `'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number` | 'sm' |  | Size of all avatars in the stack. |
 | `spacing` | `'tight' | 'normal' | 'loose'` | 'normal' |  | Overlap spacing between avatars. |
+| `overlap` | `boolean` | true |  | Overlap the avatars. false = side by side with a small gap and no ring border. |
+| `shape` | `'circle' | 'square'` | 'circle' |  | Shape of the avatars and the +N badge. |
 | `direction` | `'ltr' | 'rtl'` | 'ltr' |  | Overlap direction. |
-| `overflowTooltip` | `string | ((count) => string)` | — |  | Tooltip for +N indicator. |
+| `overflowTooltip` | `string | ((hiddenCount: number) => string)` | — |  | Tooltip for +N indicator. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1233,7 +1354,7 @@ Tag for categorization. Badge for status labels with semantic color variants, si
 |------|------|---------|----------|-------------|
 | `label` | `string` | — | Yes | Tag/Badge text. |
 | `onRemove` | `() => void` | — |  | Remove callback, shows an x button (Tag only). |
-| `variant` | `'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'` | 'default' |  | Badge color. default = alias of brand (orange, for emphasis, not for status). neutral = muted grey for quiet states. (Badge only). |
+| `variant` | `'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'` | 'default' |  | Badge color. default is DEPRECATED: it is an alias of brand (orange), not neutral, and stays the default only for compatibility; pass variant explicitly and use neutral for muted grey. (Badge only). |
 | `size` | `'sm' | 'md'` | 'md' |  | sm is compact for dense tables (Badge only). |
 | `uppercase` | `boolean` | true |  | Uppercase the label (Badge only). |
 | `icon` | `ReactNode` | — |  | Icon left of the text, 10-12px (Badge only). |
@@ -1255,9 +1376,10 @@ Tag for categorization. Badge for status labels with semantic color variants, si
 ## Notes
 
 - Never encode a status by color alone: add icon or dot
-- Badge variant default stays orange (alias of brand); use neutral for quiet states
+- Badge variant "default" is deprecated (alias of brand, orange, still the default for compatibility); use "neutral" for quiet states and set variant explicitly
 - Tag and Badge are separate exports from the same module
-- Badge passes native div attributes (title, data-*) through
+- Tag and Badge pass native div attributes (title, aria-*, data-*) through, plus style and className to the root
+- TagItem (list row with label, onFilter, onEdit, onDelete, showActions default true) is exported from the same module
 
 ---
 
@@ -1275,15 +1397,18 @@ Calendar with compact (date-picker with event dots) and full-size (month grid wi
 | `onChange` | `(date: Date) => void` | — |  | Date select callback. |
 | `view` | `'month' | 'week'` | 'month' |  | Calendar view (compact mode only). |
 | `fullSize` | `boolean` | false |  | Full-size mode with event bars instead of dots. |
-| `events` | `CalendarEvent[]` | — |  | Events: { date, endDate?, title, color?, textColor?, emoji? }. |
+| `events` | `CalendarEvent[]` | — |  | Events: { id?, date, endDate?, title, color? (default #FC4F00), textColor? (default #ffffff), emoji?, tooltip?: ReactNode }. |
 | `onEventClick` | `(event: CalendarEvent) => void` | — |  | Event click callback (fullSize). |
 | `firstDay` | `0 | 1` | 1 |  | First day of week (0=Sun, 1=Mon). |
 | `locale` | `'cs' | 'en'` | 'cs' |  | Language for labels. |
 | `maxEventsPerDay` | `number` | 3 |  | Max visible events per cell (fullSize). |
-| `initialDate` | `Date` | — |  | Initial navigation date. |
+| `showHeader` | `boolean` | true |  | Show the navigation header (month + arrows). |
+| `onNavigate` | `(date: Date) => void` | — |  | Called when the displayed month / week changes; receives the first day of the displayed period. |
+| `initialDate` | `Date` | new Date() |  | Initial navigation date (uncontrolled). |
 | `minDate` | `Date` | — |  | Minimum selectable date. |
 | `maxDate` | `Date` | — |  | Maximum selectable date. |
 | `size` | `'sm' | 'md'` | 'md' |  | Compact calendar size: sm = 28px cells (popovers, narrow columns), md = 36px. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1315,8 +1440,10 @@ Vertical or horizontal timeline with dots/icons and connecting line. Items accep
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `items` | `TimelineItem[]` | — | Yes | Items: { title: ReactNode, description?: ReactNode, date?, icon?, color?, meta?, content?, variant?: "dot" | "section" }. |
+| `items` | `TimelineItem[]` | — | Yes | Items: { title: ReactNode, description?: ReactNode, date?, icon?, color? (default #FC4F00), meta?, content?, variant?: "dot" | "section" (default "dot"; section = group heading without a dot) }. date is a string; meta and content apply to the vertical orientation. |
+| `dotVariant` | `'filled' | 'tinted' | 'outline'` | 'tinted' |  | Style of the dots (items without icon): filled = solid color, tinted = border plus soft tinted fill, outline = border only. |
 | `orientation` | `'vertical' | 'horizontal'` | 'vertical' |  | Timeline orientation. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1354,6 +1481,7 @@ Key-value pair list for detail views. Supports multi-column grid and striped row
 | `items` | `{ label: string; value: ReactNode }[]` | — | Yes | Key-value pairs. |
 | `columns` | `number` | 1 |  | Number of columns. |
 | `striped` | `boolean` | false |  | Striped row backgrounds. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1381,6 +1509,7 @@ Tree view with expand/collapse, selection, and custom icons.
 | `onSelect` | `(node: TreeNode) => void` | — |  | Node select callback. |
 | `selectedId` | `string` | — |  | Currently selected node ID. |
 | `defaultExpanded` | `string[]` | — |  | Initially expanded node IDs. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1409,15 +1538,21 @@ Advanced table with row selection, sticky header, and custom cell rendering.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `columns` | `DataGridColumn[]` | — | Yes | Column defs with optional align, minWidth. |
-| `data` | `any[]` | — | Yes | Row data. |
+| `columns` | `DataGridColumn<T>[]` | — | Yes | Column defs: { key, header, width?, minWidth?, align? ("left" | "center" | "right"), sortable?, editable? (placeholder, not implemented), render?: (value, row: T, index) => ReactNode }. |
+| `data` | `T[]` | — | Yes | Row data. DataGrid is generic in the row type T. |
 | `selectable` | `boolean` | false |  | Show row checkboxes. |
 | `onSelectionChange` | `(ids: string[]) => void` | — |  | Selection change callback. |
 | `loading` | `boolean` | false |  | Show skeleton rows. |
 | `stickyHeader` | `boolean` | false |  | Sticky table header. |
 | `rowKey` | `string` | 'id' |  | Key for row identification. |
-| `onRowClick` | `(row: any) => void` | — |  | Row click callback. |
+| `onRowClick` | `(row: T) => void` | — |  | Row click callback. |
+| `onSort` | `(key: string, direction: 'asc' | 'desc') => void` | — |  | Called when a sortable column header is clicked (toggles asc / desc). Sorting itself is done by the consumer. |
+| `sortKey` | `string` | — |  | Currently sorted column key (visual indicator and aria-sort). |
+| `sortDirection` | `'asc' | 'desc'` | — |  | Current sort direction (visual indicator and aria-sort). |
+| `emptyText` | `string` | 'Žádná data' |  | Text shown when there is no data. |
 | `bordered` | `boolean` | true |  | Border, radius and background. false = flush grid for use inside Card. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 
@@ -1445,21 +1580,24 @@ Mobile-friendly card-based data display. Each row becomes a card with label:valu
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `columns` | `MobileDataCardColumn[]` | — | Yes | Column defs: { key, header, render?, hidden?, primary?, sortable? }. |
-| `data` | `any[]` | — | Yes | Row data. |
+| `columns` | `MobileDataCardColumn<T>[]` | — | Yes | Column defs: { key, header, render?, hidden?, primary?, sortable? }. |
+| `data` | `T[]` | — | Yes | Row data. MobileDataCard is generic in the row type T. |
 | `primaryKey` | `string` | — |  | Key for card title. Alternative to primary on column. |
 | `rowKey` | `string` | 'id' |  | Row identifier key. |
 | `selectable` | `boolean` | false |  | Enable card checkboxes. |
 | `selectedIds` | `string[]` | — |  | Controlled selected IDs. |
 | `onSelectionChange` | `(ids: string[]) => void` | — |  | Selection change callback. |
-| `onCardClick` | `(row: any) => void` | — |  | Card click callback. |
+| `onCardClick` | `(row: T) => void` | — |  | Card click callback. |
 | `onSort` | `(key, dir) => void` | — |  | Sort callback. |
 | `sortKey` | `string` | — |  | Active sort column. |
 | `sortDirection` | `'asc' | 'desc'` | — |  | Sort direction. |
 | `loading` | `boolean` | false |  | Show skeleton cards. |
 | `cardActions` | `(row, index) => ReactNode` | — |  | Render action buttons in card footer. |
+| `skeletonCount` | `number` | 3 |  | Number of skeleton cards while loading. |
+| `emptyContent` | `ReactNode` | — |  | Custom empty state content (replaces emptyText). |
 | `emptyText` | `string` | 'Žádná data' |  | Empty state text. |
 | `gap` | `number` | 12 |  | Gap between cards in px. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1501,6 +1639,7 @@ Status dot indicator with optional label and pulse animation. Supports custom st
 | `label` | `string` | — |  | Text label next to dot. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `pulse` | `boolean` | false |  | Pulsing animation on any status. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1508,6 +1647,120 @@ Status dot indicator with optional label and pulse animation. Supports custom st
 <StatusBadge status="online" label="Online" pulse />
 <StatusBadge status="custom" color="#8B5CF6" label="In review" />
 ```
+
+---
+
+# Chat
+
+Chat thread with a composer and support for streamed answers. Assistant messages render through Markdown, user messages as plain text. Enter sends, Shift+Enter inserts a new line.
+
+**Import:** `import { Chat } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `messages` | `ChatMessage[]` | — | Yes | Thread messages, oldest first: { id: string; role: "user" | "assistant" | "system"; content: string; createdAt?: Date | string | number (shown as HH:MM); author?: string; avatar?: string | ReactNode (image URL or custom node; none = no avatar); status?: "streaming" | "done" | "error" (default "done") }. |
+| `onSend` | `(text: string) => void` | — |  | Called when the user submits the composer (Enter or button). The composer is cleared afterwards. |
+| `loading` | `boolean` | false |  | Shows a typing indicator at the end of the thread (waiting for the first token). |
+| `placeholder` | `string` | 'Napište zprávu...' |  | Composer placeholder. |
+| `disabled` | `boolean` | false |  | Disables the composer and sending. |
+| `renderContent` | `(message: ChatMessage, defaultNode: ReactNode) => ReactNode` | — |  | Custom rendering of the message content; the second argument is the default rendering. |
+| `emptyState` | `ReactNode` | 'Zatím žádné zprávy. Napište první zprávu.' |  | Content shown when the thread is empty. |
+| `autoScroll` | `boolean` | true |  | Keeps the thread at the end on new messages and while streaming, until the user scrolls up. |
+| `sendLabel` | `string` | 'Odeslat zprávu' |  | aria-label of the send button. |
+| `maxComposerHeight` | `number` | 160 |  | Max height of the composer field in px; a scrollbar appears beyond it. |
+| `height` | `CSSProperties["height"]` | '100%' |  | Height of the component. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | style, className, aria-*, data-* and other div attributes pass through to the root (onSubmit is replaced by onSend). |
+
+## Usage
+
+```tsx
+const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+<Chat
+  height={480}
+  messages={messages}
+  loading={waiting}
+  onSend={(text) => ask(text)}
+/>
+```
+
+## Notes
+
+- Stream an answer by updating the last assistant message content and keeping status "streaming"; set "done" when finished, "error" on failure
+- Exports: Chat, types ChatMessage, ChatProps, ChatRole, ChatMessageStatus
+
+---
+
+# Markdown
+
+Small built-in Markdown renderer with no dependencies. Converts text to React elements (no dangerouslySetInnerHTML); links allow only http(s), mailto and relative URLs. Incomplete input (unclosed code fence, **, link) renders sensibly and never throws, so it suits streamed answers.
+
+**Import:** `import { Markdown } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `content` | `string` | — | Yes | Markdown text. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | style, className, aria-*, data-* and other div attributes pass through to the root. |
+
+## Usage
+
+```tsx
+<Markdown content={"# Title
+
+Text with **bold** and a [link](https://example.com)."} />
+```
+
+## Notes
+
+- Supports headings, paragraphs, bold, italic, inline code, fenced code blocks with a language label, bullet and numbered lists (nested), links, blockquotes, horizontal rule and simple tables
+- Used internally by Chat for assistant messages
+
+---
+
+# WidgetGrid / WidgetGrid.Item
+
+Widget grid for dashboards and overviews: a CSS grid with `columns` columns. WidgetGrid.Item (also exported as Widget) renders as a Card with a header. colSpan can be responsive, based on the measured width of the grid itself (ResizeObserver), not the viewport.
+
+**Import:** `import { WidgetGrid } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `columns (WidgetGrid)` | `number` | 12 |  | Number of grid columns. |
+| `gap (WidgetGrid)` | `number` | 16 |  | Gap between widgets in px. |
+| `rowHeight (WidgetGrid)` | `number` | — |  | Minimum row height in px (rows can grow with content). Without it rows fit their content and rowSpan is only a reservation. |
+| `children (WidgetGrid)` | `ReactNode` | — |  | Widgets (WidgetGrid.Item / Widget). |
+| `colSpan (Item)` | `number | { base?: number; md?: number; lg?: number }` | all columns |  | Columns to span. Responsive keys follow the grid container width: base = narrow (default full row), md from 640px, lg from 1024px. |
+| `rowSpan (Item)` | `number` | 1 |  | Number of rows to span. |
+| `title (Item)` | `ReactNode` | — |  | Widget heading. |
+| `subtitle (Item)` | `ReactNode` | — |  | Widget subheading. |
+| `actions (Item)` | `ReactNode` | — |  | Actions on the right of the header (link, button, badge). |
+| `padding (Item)` | `'none' | 'sm' | 'md' | 'lg'` | 'md' |  | Content padding. |
+| `bordered (Item)` | `boolean` | true |  | Show the widget border. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | style, className, aria-*, data-* pass through to the grid root / the widget wrapper. |
+
+## Usage
+
+```tsx
+<WidgetGrid>
+  <WidgetGrid.Item colSpan={{ base: 12, md: 6, lg: 4 }} title="Revenue">
+    <Stat label="Revenue" value="€52,400" />
+  </WidgetGrid.Item>
+  <WidgetGrid.Item colSpan={{ base: 12, lg: 8 }} title="Orders" actions={<Link href="/orders">All</Link>}>
+    <LineChart categories={days} series={series} />
+  </WidgetGrid.Item>
+</WidgetGrid>
+```
+
+## Notes
+
+- WidgetGrid.Item and Widget are the same component
+- Exports: WidgetGrid, Widget, types WidgetGridProps, WidgetProps, WidgetColSpan, ResponsiveColSpan
 
 ---
 
@@ -1533,14 +1786,17 @@ Dependency-free SVG line & area chart. Multiple series, smooth/linear curve, gri
 | `showGrid` | `boolean` | true |  | Horizontal grid lines. |
 | `showXAxis / showYAxis` | `boolean` | true |  | Axis labels. |
 | `showTooltip` | `boolean` | true |  | Hover tooltip + crosshair. |
-| `legend` | `'top' | 'bottom' | 'none'` | — |  | Legend position. Default 'top' when >1 series. |
+| `legend` | `'top' | 'bottom' | 'none'` | 'top' (>1 series) / 'none' |  | Legend position. |
 | `yDomain` | `[number, number]` | — |  | Fixed y range; default auto (nice, includes 0). |
 | `strokeWidth` | `number` | 2 |  | Line thickness. |
 | `fillOpacity` | `number` | 0.15 |  | Area fill opacity. |
 | `animate` | `boolean` | true |  | Draw-in animation on mount. |
 | `valueFormat` | `(value: number) => string` | — |  | Format axis/tooltip numbers. The left margin grows with the widest label (e.g. "1 200 ms"). |
 | `margin` | `{ top?, right?, bottom?, left? }` | — |  | Plot margins; an explicit left overrides the automatic one. |
+| `yTickCount` | `number` | 5 |  | Approximate number of y-axis ticks. |
 | `onPointClick` | `(info) => void` | — |  | info: { category, categoryIndex, series, value }. |
+| `ariaLabel` | `string` | — |  | Accessible label for the chart. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
 
 ## Usage
 
@@ -1564,6 +1820,7 @@ Dependency-free SVG line & area chart. Multiple series, smooth/linear curve, gri
 - LineChart and AreaChart share an implementation (AreaChart = area default)
 - Default series palette starts at brand #FC4F00; override per series with color
 - data is aligned 1:1 with categories
+- CHART_PALETTE (the default series colors) is exported
 
 ---
 
@@ -1577,7 +1834,7 @@ Dependency-free SVG bar chart. Vertical/horizontal, grouped/stacked, grid, axes,
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `series` | `ChartSeries[]` | — | Yes | Series: { name, data: number[], color? }, data aligned to categories. |
+| `series` | `BarSeries[]` | — | Yes | Series: { name, data: number[], color?: string | ((value: number, index: number, category: string) => string) }, data aligned to categories. A color function colors each bar individually (e.g. by threshold). |
 | `categories` | `string[]` | — | Yes | Category labels. |
 | `height` | `number` | 260 |  | Chart height in px. |
 | `width` | `number` | — |  | Explicit width; omit for responsive. |
@@ -1587,13 +1844,17 @@ Dependency-free SVG bar chart. Vertical/horizontal, grouped/stacked, grid, axes,
 | `showCategoryAxis / showValueAxis` | `boolean` | true |  | Axis labels. |
 | `showTooltip` | `boolean` | true |  | Hover tooltip. |
 | `showValues` | `boolean` | false |  | Value on top of bars (single series, non-stacked). |
-| `legend` | `'top' | 'bottom' | 'none'` | — |  | Legend position. Default 'top' when >1 series. |
+| `legend` | `'top' | 'bottom' | 'none'` | 'top' (>1 series) / 'none' |  | Legend position. With a color function the legend uses the palette color of that series. |
 | `valueDomain` | `[number, number]` | — |  | Fixed value range; default auto (includes 0). |
+| `valueTickCount` | `number` | 5 |  | Approximate number of value-axis ticks. |
+| `margin` | `{ top?, right?, bottom?, left? }` | — |  | Plot margins (px). |
 | `barRadius` | `number` | 4 |  | Bar corner radius. |
 | `maxBarSize` | `number` | — |  | Max bar (group) thickness in px. |
 | `animate` | `boolean` | true |  | Grow-in animation. |
 | `valueFormat` | `(value: number) => string` | — |  | Format numbers. |
 | `onBarClick` | `(info) => void` | — |  | info: { category, categoryIndex, series, value }. |
+| `ariaLabel` | `string` | — |  | Accessible label for the chart. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
 
 ## Usage
 
@@ -1636,6 +1897,8 @@ Dependency-free SVG pie & donut chart. Hover highlight with slice offset, option
 | `animate` | `boolean` | true |  | Draw-in animation. |
 | `valueFormat` | `(value: number) => string` | — |  | Format numbers. |
 | `onSliceClick` | `(info) => void` | — |  | info: { label, value, index, percent }. |
+| `ariaLabel` | `string` | — |  | Accessible label for the chart. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
 
 ## Usage
 
@@ -1677,6 +1940,8 @@ Tiny axis-less chart for embedding in Stat cards, tables, and rows. Line, area, 
 | `fillOpacity` | `number` | 0.18 |  | Area fill opacity. |
 | `showLastDot` | `boolean` | false |  | Highlight the last point. |
 | `animate` | `boolean` | true |  | Draw-in animation. |
+| `ariaLabel` | `string` | — |  | Accessible label for the chart. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
 
 ## Usage
 
@@ -1685,6 +1950,99 @@ Tiny axis-less chart for embedding in Stat cards, tables, and rows. Line, area, 
 <Sparkline type="area" color="#00A205" data={trend} showLastDot />
 <Sparkline type="bar" data={[4, 8, 6, 10, 7]} />
 ```
+
+---
+
+# FunnelChart
+
+Dependency-free SVG funnel chart: stages from widest to narrowest with conversion percentages between them. Hover tooltip, grow-in animation, responsive to container width.
+
+**Import:** `import { FunnelChart } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `stages` | `FunnelStage[]` | — | Yes | Stages from top (widest) to bottom: { label: string; value: number (>= 0); color?: string }. Color defaults to the palette by position. |
+| `stageHeight` | `number` | 44 |  | Height of a single stage in px. |
+| `gap` | `number` | 22 |  | Vertical gap between stages in px (also holds the conversion label). |
+| `showConversion` | `boolean` | true |  | Show conversion percentage between stages (relative to the previous stage). |
+| `showValues` | `boolean` | true |  | Show value and label inside each stage. |
+| `showTooltip` | `boolean` | true |  | Hover tooltip. |
+| `stageRadius` | `number` | 6 |  | Corner radius of stages. |
+| `width` | `number` | — |  | Explicit width in px; omit for responsive (fills container). |
+| `animate` | `boolean` | true |  | Grow-in animation on mount. |
+| `valueFormat` | `(value: number) => string` | — |  | Format values (default toLocaleString). |
+| `onStageClick` | `(info) => void` | — |  | info: { label, index, value }. |
+| `ariaLabel` | `string` | — |  | Accessible label for the chart. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
+
+## Usage
+
+```tsx
+<FunnelChart
+  stages={[
+    { label: 'Visits', value: 12000 },
+    { label: 'Sign-ups', value: 3400 },
+    { label: 'Trials', value: 1200 },
+    { label: 'Paid', value: 410 },
+  ]}
+/>
+```
+
+## Notes
+
+- Stage widths are proportional to value relative to the largest stage
+
+---
+
+# Heatmap
+
+Dependency-free SVG heatmap: a matrix of cells colored on a sequential scale of one base color. Row and column labels, optional values in cells, hover tooltip, responsive to container width.
+
+**Import:** `import { Heatmap } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `data` | `(number | null | undefined)[][]` | — | Yes | Matrix of values, data[row][column]. null / undefined renders an empty cell. |
+| `rows` | `string[]` | — | Yes | Row labels (left axis). |
+| `columns` | `string[]` | — | Yes | Column labels (top axis). |
+| `color` | `string` | '#FC4F00' |  | Base color of the sequential scale (low values transparent, high values solid). |
+| `domain` | `[number, number]` | — |  | Fixed value domain [min, max]. Default: min / max of the data. |
+| `cellHeight` | `number` | 32 |  | Height of a single row in px. |
+| `gap` | `number` | 3 |  | Gap between cells in px. |
+| `cellRadius` | `number` | 4 |  | Corner radius of cells. |
+| `showValues` | `boolean` | false |  | Print the value inside each cell. |
+| `showTooltip` | `boolean` | true |  | Hover tooltip. |
+| `width` | `number` | — |  | Explicit width in px; omit for responsive (fills container). |
+| `animate` | `boolean` | true |  | Fade-in animation on mount. |
+| `valueFormat` | `(value: number) => string` | — |  | Format cell / tooltip numbers (default toLocaleString). |
+| `valueLabel` | `string` | 'Hodnota' |  | Label of the value in the tooltip. |
+| `onCellClick` | `(info) => void` | — |  | info: { row, rowIndex, column, columnIndex, value: number | null }. |
+| `ariaLabel` | `string` | — |  | Accessible label for the chart. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root wrapper. |
+
+## Usage
+
+```tsx
+<Heatmap
+  rows={['Mon', 'Tue', 'Wed']}
+  columns={['9:00', '12:00', '15:00', '18:00']}
+  data={[
+    [2, 8, 5, 1],
+    [4, 9, 7, 3],
+    [1, null, 6, 2],
+  ]}
+  showValues
+/>
+```
+
+## Notes
+
+- data[row][column] must match rows and columns lengths
+- Pass domain to compare several heatmaps on the same scale
 
 ---
 
@@ -1763,6 +2121,8 @@ Side panel that slides in from left or right.
 | `position` | `'left' | 'right'` | 'right' |  | Slide direction. |
 | `variant` | `'edge' | 'floating'` | 'edge' |  | edge = attached to the viewport edge; floating = card with offset, radius and full border. |
 | `floatingOffset` | `number` | 16 |  | Offset from the viewport edges for variant floating. |
+| `offsetTop` | `number` | — |  | Top offset of the floating panel in px. Overrides floatingOffset (variant floating). |
+| `offsetBottom` | `number` | — |  | Bottom offset of the floating panel in px, e.g. above a tab bar. Overrides floatingOffset (variant floating). |
 | `title` | `string` | — |  | Header title. |
 | `children` | `ReactNode` | — | Yes | Body content. |
 | `footer` | `ReactNode` | — |  | Footer content. |
@@ -1774,6 +2134,7 @@ Side panel that slides in from left or right.
 | `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px) for custom layouts. |
 | `bodyStyle` | `CSSProperties` | — |  | Inline styles for the scrollable body. |
 | `bodyClassName` | `string` | — |  | Class for the scrollable body. |
+| `className / style` | `string / CSSProperties` | — |  | Applied to the drawer panel. |
 | `zIndex` | `number` | — |  | Override overlay z-index (default reads --sm-ui-z-overlay, fallback 99998, and rises above the parent overlay). |
 
 ## Usage
@@ -1810,6 +2171,7 @@ Breadcrumb navigation showing page hierarchy.
 |------|------|---------|----------|-------------|
 | `items` | `{ label: string; href?: string; onClick?; icon? }[]` | — | Yes | Navigation items. Items without href render as a <button> (no href="#"). |
 | `separator` | `ReactNode` | '/' |  | Separator between items. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper element. |
 | `linkComponent` | `ElementType` | 'a' |  | Component used for items with href (Inertia / react-router Link). Receives href, onClick, style, children. |
 
 ## Usage
@@ -1841,7 +2203,11 @@ Page navigation with smart page reduction.
 | `totalPages` | `number` | — | Yes | Total pages. |
 | `onChange` | `(page: number) => void` | — | Yes | Page change callback. |
 | `siblings` | `number` | 1 |  | Pages around current. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `showFirst` | `boolean` | true |  | Show the first-page button. |
+| `showLast` | `boolean` | true |  | Show the last-page button. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset; button height 28 / 32 / 36 / 40px. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root <nav>. |
+| `...rest` | `HTMLAttributes<HTMLElement>` | — |  | aria-*, data-*, id and other attributes pass through to the root. |
 
 ## Usage
 
@@ -1866,6 +2232,7 @@ Step wizard for multi-step processes.
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Orientation. |
 | `clickable` | `boolean | 'completed'` | false |  | Allow clicking steps. |
 | `onStepClick` | `(index: number) => void` | — |  | Step click callback. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -1893,9 +2260,12 @@ Dropdown action menu with keyboard navigation, top/bottom positions, auto-flip a
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `trigger` | `ReactNode` | — | Yes | Trigger element. Its own onClick (even with stopPropagation) does not block opening. |
-| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, suffix?, shortcut? (ReactNode), onClick?, disabled?, danger?, divider?, category?, keepOpenOnClick?, subItems?, unstyled? }. |
+| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, suffix?, shortcut? (ReactNode), onClick?, disabled?, danger?, divider?, category?, keepOpenOnClick?, subItems?, unstyled? (renders the label without item padding and hover) }. suffix is shown also on items with subItems. |
 | `position` | `'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'` | 'bottom-left' |  | bottom-* opens below, top-* above; -left / -right = edge alignment. |
+| `align` | `'start' | 'center' | 'end'` | — |  | Horizontal alignment of the menu to the trigger. Overrides the alignment implied by position (-left = start, -right = end). |
+| `offset` | `number` | 6 |  | Gap between trigger and menu in px. |
 | `autoFlip` | `boolean` | true |  | Flip to the other side when there is no room. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper element. |
 | `open` | `boolean` | — |  | Controlled open state. |
 | `defaultOpen` | `boolean` | false |  | Initial state for uncontrolled usage. |
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called on open/close requests. |
@@ -1945,7 +2315,9 @@ Styled anchor link with icon support.
 | `variant` | `'default' | 'danger' | 'primary' | 'muted'` | 'default' |  | Color variant. primary = brand orange, muted = grey. |
 | `icon` | `ReactNode` | — |  | Icon. |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position. |
+| `showIcon` | `boolean` | true |  | Conditionally hide the icon without removing the prop. |
 | `href` | `string` | — |  | URL. |
+| `...rest` | `AnchorHTMLAttributes` | — |  | target, rel, onClick, aria-*, data-* pass through to the <a>. |
 
 ## Usage
 
@@ -1973,6 +2345,7 @@ Command palette / search overlay. Controlled component — filtering is done by 
 | `results` | `SpotlightItem[]` | — | Yes | Pre-filtered results: { id, label, description?, category, icon?, onSelect }. |
 | `loading` | `boolean` | false |  | Show skeleton loading state instead of results. |
 | `placeholder` | `string` | 'Hledat...' |  | Input placeholder. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the spotlight card. |
 
 ## Usage
 
@@ -2018,6 +2391,9 @@ Multi-step form wizard wrapping Stepper with content areas and navigation button
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Stepper orientation. |
 | `showNavigation` | `boolean` | true |  | Show prev/next buttons. |
 | `finishLabel` | `string` | 'Dokončit' |  | Last step button text. |
+| `nextLabel` | `string` | 'Další' |  | Next button text. |
+| `prevLabel` | `string` | 'Předchozí' |  | Previous button text. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2062,6 +2438,7 @@ Collapsible application sidebar with glass effect, edge or floating variant, opt
 | `collapseLabel` | `{ collapse: string; expand: string }` | — |  | Labels of the built-in button. |
 | `header` | `ReactNode` | — |  | Non-scrolling header above the navigation (logo). |
 | `footer` | `ReactNode` | — |  | Non-scrolling footer below the navigation (profile). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2092,16 +2469,20 @@ Navigation item for AppSidebar with icon, hover effect, active state, collapsibl
 | `icon` | `ReactNode` | — |  | Icon before text. |
 | `active` | `boolean` | false |  | Active (selected) state (aria-current="page"). |
 | `href` | `string` | — |  | Render as <a href> (middle-click, copy address). |
+| `target` | `HTMLAttributeAnchorTarget` | — |  | Link target (e.g. "_blank"). Applied only to items with href. |
+| `rel` | `string` | — |  | Link rel attribute (items with href). With target="_blank" and no rel, "noopener noreferrer" is added automatically. |
+| `suffix` | `ReactNode` | — |  | Slot to the right of the label (count, badge, status). Hidden in a collapsed sidebar. |
 | `as` | `ElementType` | 'a' |  | Component used with href (Inertia / react-router Link). |
 | `size` | `'sm' | 'md'` | 'sm' |  | sm = 13px font, md = 14px font and larger padding. |
 | `defaultExpanded` | `boolean` | false |  | Default expanded state (uncontrolled). |
 | `expanded` | `boolean` | — |  | Controlled expanded state. |
 | `onExpandedChange` | `(expanded: boolean) => void` | — |  | Expand change callback. |
-| `onClick` | `() => void` | — |  | Click callback. |
+| `onClick` | `(e: MouseEvent<HTMLElement>) => void` | — |  | Click callback (not fired by the group chevron). |
 | `children` | `ReactNode` | — |  | Nested SidebarItem components. Enables collapsible mode. |
 | `collapsed` | `boolean` | false |  | Collapsed sidebar mode: icon only, aria-label, tooltip on the right; groups open a flyout with their children on click. |
 | `collapsedTooltip` | `boolean` | true |  | Show the label tooltip in collapsed mode. |
 | `disabled` | `boolean` | false |  | Disable interaction (muted text and icon). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 | `ref / ...rest` | `Ref<HTMLElement> / HTMLAttributes` | — |  | Forwards ref; data-* and aria-* attributes pass through. |
 
 ## Usage
@@ -2139,6 +2520,7 @@ Top navigation bar with logo, content, and actions slots. Optional glass effect.
 | `actions` | `ReactNode` | — |  | Right actions slot. |
 | `sticky` | `boolean` | true |  | Sticky positioning. |
 | `glass` | `boolean` | true |  | Glass effect background. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2148,6 +2530,10 @@ Top navigation bar with logo, content, and actions slots. Optional glass effect.
   <a href="/about">About</a>
 </Navbar>
 ```
+
+## Notes
+
+- Sticky z-index reads the CSS variable --sm-ui-z-navbar (default 1000); override it to place the navbar relative to your own layers
 
 ---
 
@@ -2164,7 +2550,8 @@ Command palette with grouped commands, search, keyboard shortcuts display.
 | `open` | `boolean` | — | Yes | Controls visibility. |
 | `onClose` | `() => void` | — | Yes | Close callback. |
 | `groups` | `CommandGroup[]` | — | Yes | Command groups: { label, items: CommandItem[] }. |
-| `placeholder` | `string` | — |  | Search placeholder. |
+| `placeholder` | `string` | 'Zadejte příkaz...' |  | Search placeholder. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the command menu card. |
 
 ## Usage
 
@@ -2211,6 +2598,7 @@ Lightweight panel sliding from any direction. Glass effect with overlay.
 | `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px). |
 | `bodyStyle / bodyClassName` | `CSSProperties / string` | — |  | Applied to the scrollable body. |
 | `zIndex` | `number` | — |  | Override overlay z-index for one instance. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the sheet panel. |
 
 ## Usage
 
@@ -2239,6 +2627,11 @@ Toast notifications with auto-dismiss and stack animation. Requires ToasterProvi
 | `content` | `ReactNode` | — |  | Optional description below the title (text or node). |
 | `icon` | `ReactNode` | — |  | Custom icon (16px, rendered in the tinted icon box). |
 | `duration` | `number` | 4000 |  | Auto-dismiss in ms (0 = permanent). |
+| `position (ToasterProvider)` | `'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'` | 'bottom-right' |  | Screen position of the stack. |
+| `duration (ToasterProvider)` | `number` | 4000 |  | Global default auto-dismiss in ms. |
+| `gap (ToasterProvider)` | `number` | 8 |  | Vertical gap between toasts in the expanded (hovered) stack, px. |
+| `offset (ToasterProvider)` | `number` | 16 |  | Distance from the screen edge in px. |
+| `maxToasts (ToasterProvider)` | `number` | 5 |  | Maximum number of toasts in the DOM; the oldest are removed first. |
 | `toastWidth (ToasterProvider)` | `number` | 340 |  | Width of one toast in px. |
 
 ## Usage
@@ -2262,6 +2655,7 @@ dismiss(id);
 
 - ToasterProvider must wrap the app
 - toast() returns an ID for manual dismiss
+- The Toast card itself (rendered by the provider) also accepts onClose, role (default "alert"), style and className
 - duration prop on ToasterProvider sets global default
 - Compact glass card (same surface as dropdowns) with a border and tinted icon box in the variant color
 - Toasts sit in their own layer (--sm-ui-z-toast, default 100050) above all kit overlays
@@ -2284,6 +2678,8 @@ Informational banner with variant colors and optional close button.
 | `icon` | `ReactNode` | — |  | Custom icon (replaces default). |
 | `closable` | `boolean` | false |  | Show close button. |
 | `onClose` | `() => void` | — |  | Close callback. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | role, aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 
@@ -2314,6 +2710,7 @@ Full-width announcement banner with variants. Supports sticky positioning and gl
 | `sticky` | `boolean` | false |  | Stick to top/bottom edge. |
 | `actions` | `ReactNode` | — |  | Action buttons on the right side. |
 | `dismissKey` | `string` | — |  | localStorage key for persistent dismiss. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2325,7 +2722,7 @@ Full-width announcement banner with variants. Supports sticky positioning and gl
 
 # ProgressBar / ProgressCircle
 
-Progress indicator as bar or circle. Supports variants, thresholds, and indeterminate mode.
+Progress indicator as bar (ProgressBar) or circle (ProgressCircle). Supports variants, thresholds that switch the variant by value, and an indeterminate bar.
 
 **Import:** `import { ProgressBar } from '@smworks-cz/ui-kit'`
 
@@ -2333,28 +2730,34 @@ Progress indicator as bar or circle. Supports variants, thresholds, and indeterm
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `number` | — | Yes | Value 0-max. |
+| `value` | `number` | — | Yes | Current value, 0 to max. |
 | `max` | `number` | 100 |  | Maximum value. |
-| `size` | `'xs' | 'sm' | 'md'` | 'md' |  | Size (ProgressBar). |
 | `variant` | `'default' | 'success' | 'warning' | 'danger'` | 'default' |  | Color variant. |
-| `color` | `string` | '#E8612D' |  | Bar/circle color (overrides variant). |
-| `showValue` | `boolean` | false |  | Show percentage. |
-| `label` | `string` | — |  | Label text. |
-| `striped` | `boolean` | false |  | Striped effect (ProgressBar). |
-| `animated` | `boolean` | false |  | Animate stripes (ProgressBar). |
-| `thresholds` | `Array<{ value, variant }>` | — |  | Auto-switch variant based on value thresholds. |
-| `indeterminate` | `boolean` | false |  | Infinite animation without specific value (ProgressBar). |
-| `valueLabel` | `string | ((value) => string)` | — |  | Custom center label (ProgressCircle). |
-| `thickness` | `number` | — |  | Circle stroke thickness (ProgressCircle). |
+| `thresholds` | `Array<{ value: number; variant: ProgressVariant }>` | — |  | Auto-switch variant based on value thresholds. |
+| `className / style` | `string / CSSProperties` | — |  | Applied to the root element. |
+| `size (ProgressBar)` | `'xs' | 'sm' | 'md'` | 'sm' |  | Bar height. |
+| `label (ProgressBar)` | `string | boolean` | false |  | true = "X%", string = custom label. |
+| `striped (ProgressBar)` | `boolean` | false |  | Striped pattern. |
+| `animated (ProgressBar)` | `boolean` | false |  | Animate the stripes. |
+| `indeterminate (ProgressBar)` | `boolean` | false |  | Unknown progress: animated shimmer. |
+| `size (ProgressCircle)` | `number` | 48 |  | Diameter in px. |
+| `thickness (ProgressCircle)` | `number` | 4 |  | Stroke thickness in px. |
+| `showValue (ProgressCircle)` | `boolean` | false |  | Show "X%" in the center. |
+| `valueLabel (ProgressCircle)` | `(value: number, max: number) => ReactNode` | — |  | Custom center content (overrides showValue). |
+| `label (ProgressCircle)` | `string` | — |  | Caption below the circle. |
 
 ## Usage
 
 ```tsx
-<ProgressBar value={65} showValue label="Upload" />
-<ProgressBar indeterminate label="Loading..." />
+<ProgressBar value={65} label />
+<ProgressBar indeterminate />
 <ProgressBar value={80} thresholds={[{value:30,variant:'danger'},{value:60,variant:'warning'},{value:100,variant:'success'}]} />
 <ProgressCircle value={75} showValue />
 ```
+
+## Notes
+
+- ProgressBar and ProgressCircle are separate exports; the prop types differ (size, label)
 
 ---
 
@@ -2371,6 +2774,7 @@ Rotating loading indicator.
 | `size` | `'sm' | 'md' | 'lg' | number` | 'md' |  | Size (sm: 16px, md: 24px, lg: 40px). |
 | `color` | `string` | — |  | Color (default: currentColor). |
 | `label` | `string` | 'Načítání' |  | ARIA label. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2398,6 +2802,7 @@ Persistent in-layout notification banner. Not an overlay — stays in document f
 | `onClose` | `() => void` | — |  | Close callback. |
 | `icon` | `ReactNode` | — |  | Custom icon. |
 | `action` | `ReactNode` | — |  | Action button on the right. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2436,6 +2841,7 @@ Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally.
 | `loading` | `boolean` | false |  | Loading state on confirm button. |
 | `zIndex` | `number` | — |  | Override z-index; by default it renders above the overlay it was opened from (Drawer, Modal). |
 | `closeOnOverlay / closeOnEscape / dismissable` | `boolean` | true |  | Parity with Modal. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the dialog card. |
 
 ## Usage
 
@@ -2485,8 +2891,12 @@ Button that copies text to clipboard. Shows check icon on success.
 | `text` | `string` | — | Yes | Text to copy. |
 | `children` | `ReactNode` | — |  | Button content (for button variant). |
 | `variant` | `'icon' | 'button'` | 'icon' |  | Icon-only or full button. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px). |
+| `label` | `string` | 'Kopírovat' |  | Button text in the button variant. |
+| `successLabel` | `string` | 'Zkopírováno' |  | Button text after a successful copy. |
 | `onCopy` | `() => void` | — |  | Callback after successful copy (e.g. show toast). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the <button>. |
+| `...rest` | `HTMLAttributes<HTMLButtonElement>` | — |  | aria-*, data-*, title and other button attributes pass through. |
 
 ## Usage
 
@@ -2499,6 +2909,35 @@ Button that copies text to clipboard. Shows check icon on success.
 - 2-second success state with check icon
 - Clipboard API with execCommand fallback
 - onCopy callback for custom feedback (e.g. toast)
+
+---
+
+# AccessDenied
+
+Ready-made "you do not have access here" box built on Alert, with default Czech title and description and an optional action below.
+
+**Import:** `import { AccessDenied } from '@smworks-cz/ui-kit'`
+
+## Props
+
+| Prop | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| `title` | `string` | 'Sem nemáte přístup' |  | Heading. |
+| `description` | `ReactNode` | 'Pro zobrazení tohoto obsahu nemáte dostatečná oprávnění.' |  | Description under the heading. |
+| `action` | `ReactNode` | — |  | Action under the description, typically a Button (e.g. request access). |
+| `icon` | `ReactNode` | — |  | Custom icon. Without it the default icon of the variant is used. |
+| `variant` | `'info' | 'success' | 'warning' | 'error'` | 'warning' |  | Alert variant. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+
+## Usage
+
+```tsx
+<AccessDenied />
+<AccessDenied
+  description="The overview is available to administrators only."
+  action={<Button size="sm" variant="outline">Request access</Button>}
+/>
+```
 
 ---
 
@@ -2516,6 +2955,7 @@ Separator line with optional text.
 |------|------|---------|----------|-------------|
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Orientation. |
 | `label` | `string` | — |  | Optional text (horizontal only). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2542,6 +2982,8 @@ Flex layout container for easy element alignment.
 | `justify` | `'start' | 'center' | 'end' | 'between' | 'around'` | 'start' |  | Justify content. |
 | `wrap` | `boolean` | false |  | Flex wrap. |
 | `fullWidth` | `boolean` | false |  | Full width. |
+| `children` | `ReactNode` | — |  | Items to lay out. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2567,6 +3009,8 @@ Wrapper container with max-width and centering.
 | `maxWidth` | `'sm' | 'md' | 'lg' | 'xl' | number` | 'lg' |  | Max width. |
 | `padding` | `number | string` | 16 |  | Padding. |
 | `centered` | `boolean` | true |  | Center on page. |
+| `children` | `ReactNode` | — |  | Content. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2644,6 +3088,7 @@ Generic sortable list with drag & drop. Supports vertical/horizontal direction a
 | `handle` | `'whole' | 'explicit'` | 'whole' |  | Whole item draggable or handle-only. |
 | `disabled` | `boolean` | false |  | Disable drag. |
 | `gap` | `number | string` | — |  | Gap between items. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2677,12 +3122,13 @@ Resizable panel splitter with draggable divider. Supports horizontal/vertical or
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Split direction. |
 | `children` | `ReactNode` | — | Yes | Two or more panels to split. |
 | `defaultSizes` | `number[]` | — |  | Default panel sizes in percent (e.g. [30, 70]). |
-| `minSizes` | `number[]` | — |  | Minimum panel sizes in percent. |
-| `maxSizes` | `number[]` | — |  | Maximum panel sizes in percent. |
-| `onResize` | `(sizes: number[]) => void` | — |  | Callback when panel sizes change. |
+| `minSizes` | `number[]` | — |  | Minimum panel sizes in px (per panel). |
+| `maxSizes` | `number[]` | — |  | Maximum panel sizes in px (per panel). |
+| `onResize` | `(sizes: number[]) => void` | — |  | Callback with the current panel sizes in px while dragging. |
 | `persistKey` | `string` | — |  | localStorage key for size persistence. |
 | `dividerSize` | `number` | 4 |  | Divider width in px. |
 | `disabled` | `boolean` | false |  | Disable resizing. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -2790,12 +3236,64 @@ const t = tokens[useTheme()];
 
 ## Notes
 
+- SSR-safe (useSyncExternalStore): the server renders "light", the client re-renders with the real theme right after hydration
 - Reads data-theme attribute from <html> or <body>
 - Falls back to prefers-color-scheme media query
 - Default: "light"
 - Correct on the first render (no light-mode flash when data-theme is set before mount)
 - Works without matchMedia (jsdom, SSR) - no polyfill needed in tests
 - Uses MutationObserver + matchMedia listener for reactivity
+
+---
+
+# useReducedMotion
+
+Returns true when the user has reduced motion enabled in the OS (prefers-reduced-motion: reduce). The kit skips overlay animations in that case. Reacts to changes.
+
+**Import:** `import { useReducedMotion } from '@smworks-cz/ui-kit'`
+
+**Returns:** `boolean`
+
+## Usage
+
+```tsx
+import { useReducedMotion } from '@smworks-cz/ui-kit';
+
+const reduced = useReducedMotion();
+const transition = reduced ? 'none' : 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)';
+```
+
+## Notes
+
+- Returns false when matchMedia is unavailable (SSR, jsdom)
+
+---
+
+# useFocusTrap
+
+Traps Tab / Shift+Tab inside a container. Hidden (display: none) elements are skipped, so wrapping works with responsively hidden tabs. Used by Modal, Drawer and Sheet.
+
+**Import:** `import { useFocusTrap } from '@smworks-cz/ui-kit'`
+
+**Returns:** `void`
+
+## Usage
+
+```tsx
+import { useFocusTrap } from '@smworks-cz/ui-kit';
+
+const ref = useRef<HTMLDivElement>(null);
+useFocusTrap(ref, { active: open, initialFocus: 'first' });
+
+<div ref={ref} tabIndex={-1}>...</div>
+```
+
+## Notes
+
+- Signature: useFocusTrap(containerRef, { active: boolean; initialFocus?: "container" | "first" | RefObject<HTMLElement | null>; returnFocus?: boolean; overlayId?: string })
+- initialFocus defaults to "container" (the container needs tabIndex={-1}); returnFocus defaults to true (focus returns to the previously focused element on deactivation)
+- Pass overlayId (from useOverlay) so focus inside nested portals (Popover, Select) counts as inside the trap
+- Acts only when focus is inside the container, so nested portals are not forced back
 
 ---
 

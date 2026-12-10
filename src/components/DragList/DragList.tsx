@@ -13,9 +13,9 @@ const tokens = {
     textSecondary: '#ACACAC',
     gripColor: 'rgba(255,255,255,0.2)',
     gripHover: 'rgba(255,255,255,0.5)',
-    dropIndicator: '#E8612D',
-    nestHighlight: 'rgba(232,97,45,0.10)',
-    nestBorder: 'rgba(232,97,45,0.4)',
+    dropIndicator: '#FC4F00',
+    nestHighlight: 'rgba(252,79,0,0.10)',
+    nestBorder: 'rgba(252,79,0,0.4)',
     chevron: 'rgba(255,255,255,0.4)',
     chevronHover: '#ffffff',
     treeLine: 'rgba(255,255,255,0.08)',
@@ -80,7 +80,7 @@ const KEYFRAMES_CSS = `@keyframes ${ANIM_NAME}{0%,100%{opacity:1}50%{opacity:0.5
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface DragListItem {
+export interface DragListItem<T = any> {
   /** Unikátní identifikátor položky. */
   id: string;
   /** Textový popisek položky. */
@@ -88,11 +88,11 @@ export interface DragListItem {
   /** Volitelná ikona zobrazená před popiskem. */
   icon?: React.ReactNode;
   /** Potomci položky (pro stromový režim). */
-  children?: DragListItem[];
+  children?: DragListItem<T>[];
   /** Zda je položka rozbalena (pro stromový režim). @default false */
   expanded?: boolean;
   /** Libovolná uživatelská data. */
-  data?: any;
+  data?: T;
 }
 
 type DropPosition = 'before' | 'after' | 'inside';
@@ -122,17 +122,17 @@ export interface DragHandleProps {
   hasChildren: boolean;
 }
 
-export interface DragListProps {
+export interface DragListProps<T = any> {
   /** Seznam položek k zobrazení. */
-  items: DragListItem[];
+  items: DragListItem<T>[];
   /** Callback volaný při změně pořadí položek. */
-  onReorder: (items: DragListItem[]) => void;
+  onReorder: (items: DragListItem<T>[]) => void;
   /**
    * Voláno při rozbalení / sbalení uzlu (chevron i auto-expand při přetahování)
    * s celým stromem s přepnutým `expanded`. Pokud je zadáno, `onReorder` se pro
    * rozbalení nevolá, takže konzument odliší změnu dat od změny zobrazení.
    */
-  onExpandedChange?: (id: string, expanded: boolean, items: DragListItem[]) => void;
+  onExpandedChange?: (id: string, expanded: boolean, items: DragListItem<T>[]) => void;
   /**
    * Vlastní vykreslovací funkce pro položku.
    * Přijímá `item`, `dragHandleProps` a další metadata.
@@ -148,7 +148,7 @@ export interface DragListProps {
    * )}
    * ```
    */
-  renderItem?: (item: DragListItem, props: DragHandleProps) => React.ReactNode;
+  renderItem?: (item: DragListItem<T>, props: DragHandleProps) => React.ReactNode;
   /** Povolí vnořování položek (stromový režim). @default false */
   allowNesting?: boolean;
   /** Maximální hloubka vnoření. @default 3 */
@@ -426,7 +426,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
           display: 'flex',
           alignItems: 'center',
           padding: `${s.rowPaddingY}px ${s.rowPaddingX}px`,
-          fontFamily: "'Zalando Sans', sans-serif",
+          fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
           fontSize: s.fontSize,
           color: isDragged ? 'transparent' : t.text,
           cursor: isDragging ? 'grabbing' : isHandleMode ? 'default' : 'grab',
@@ -485,6 +485,8 @@ const DragListRow: React.FC<DragListRowProps> = ({
         {hasChildren ? (
           <button
             type="button"
+            aria-label={isExpanded ? 'Sbalit' : 'Rozbalit'}
+            aria-expanded={isExpanded}
             onClick={(e) => {
               e.stopPropagation();
               onToggleExpand(item.id);
@@ -624,7 +626,7 @@ const DragListRow: React.FC<DragListRowProps> = ({
  * />
  * ```
  */
-export const DragList: React.FC<DragListProps> = ({
+export function DragList<T = any>({
   items,
   onReorder,
   onExpandedChange,
@@ -635,7 +637,7 @@ export const DragList: React.FC<DragListProps> = ({
   size = 'md',
   className,
   style,
-}) => {
+}: DragListProps<T>) {
   const theme = useTheme();
   const t = tokens[theme];
   const s = sizeTokens[size];
@@ -813,7 +815,7 @@ export const DragList: React.FC<DragListProps> = ({
           style={{
             padding: '32px 16px',
             textAlign: 'center',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: s.fontSize,
             color: t.textSecondary,
             backgroundColor: t.itemBg,
@@ -848,6 +850,6 @@ export const DragList: React.FC<DragListProps> = ({
       )}
     </div>
   );
-};
+}
 
 DragList.displayName = 'DragList';

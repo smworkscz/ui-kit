@@ -17,6 +17,8 @@ Side panel that slides in from left or right.
 | `position` | `'left' | 'right'` | 'right' |  | Slide direction. |
 | `variant` | `'edge' | 'floating'` | 'edge' |  | edge = attached to the viewport edge; floating = card with offset, radius and full border. |
 | `floatingOffset` | `number` | 16 |  | Offset from the viewport edges for variant floating. |
+| `offsetTop` | `number` | — |  | Top offset of the floating panel in px. Overrides floatingOffset (variant floating). |
+| `offsetBottom` | `number` | — |  | Bottom offset of the floating panel in px, e.g. above a tab bar. Overrides floatingOffset (variant floating). |
 | `title` | `string` | — |  | Header title. |
 | `children` | `ReactNode` | — | Yes | Body content. |
 | `footer` | `ReactNode` | — |  | Footer content. |
@@ -28,6 +30,7 @@ Side panel that slides in from left or right.
 | `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px) for custom layouts. |
 | `bodyStyle` | `CSSProperties` | — |  | Inline styles for the scrollable body. |
 | `bodyClassName` | `string` | — |  | Class for the scrollable body. |
+| `className / style` | `string / CSSProperties` | — |  | Applied to the drawer panel. |
 | `zIndex` | `number` | — |  | Override overlay z-index (default reads --sm-ui-z-overlay, fallback 99998, and rises above the parent overlay). |
 
 ## Usage

@@ -114,7 +114,7 @@ export const Divider: React.FC<DividerProps> = ({
     >
       <div style={{ flex: 1, height: '1px', backgroundColor: t.border }} />
       <span style={{
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         fontWeight: 400,
         fontSize: '12px',
         lineHeight: 'normal',

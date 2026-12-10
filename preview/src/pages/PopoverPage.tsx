@@ -9,6 +9,9 @@ const controls: PlaygroundControl[] = [
   { type: 'select', prop: 'trigger', label: 'Trigger', options: ['click', 'hover'], defaultValue: 'click' },
   { type: 'boolean', prop: 'autoFlip', label: 'Auto flip', defaultValue: true },
   { type: 'boolean', prop: 'disablePadding', label: 'Bez paddingu', defaultValue: false },
+  { type: 'boolean', prop: 'arrow', label: 'Šipka', defaultValue: false },
+  { type: 'boolean', prop: 'matchWidth', label: 'Šířka dle triggeru', defaultValue: false },
+  { type: 'boolean', prop: 'centered', label: 'Na střed viewportu', defaultValue: false },
 ];
 
 const propDefs: PropDef[] = [
@@ -25,6 +28,9 @@ const propDefs: PropDef[] = [
   { name: 'closeOnClickInside', type: 'boolean', defaultValue: 'false', description: 'Klik kamkoli do obsahu popover zavře (menu-like obsah).' },
   { name: 'disablePadding', type: 'boolean', defaultValue: 'false', description: 'Vypne výchozí padding panelu (16px).' },
   { name: 'padding', type: 'number | string', description: 'Vlastní padding panelu.' },
+  { name: 'arrow', type: 'boolean', defaultValue: 'false', description: 'Šipka mířící na střed triggeru (u centered se nevykresluje).' },
+  { name: 'matchWidth', type: 'boolean', defaultValue: 'false', description: 'Šířka panelu = šířka triggeru.' },
+  { name: 'centered', type: 'boolean', defaultValue: 'false', description: 'Vycentruje panel do viewportu místo ukotvení k triggeru.' },
   { name: 'className', type: 'string', description: 'CSS třída panelu.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly panelu (slučují se za vypočtenou pozici).' },
 ];
@@ -105,6 +111,9 @@ export const PopoverPage: React.FC = () => (
           trigger={props.trigger}
           autoFlip={props.autoFlip as boolean}
           disablePadding={props.disablePadding as boolean}
+          arrow={props.arrow as boolean}
+          matchWidth={props.matchWidth as boolean}
+          centered={props.centered as boolean}
         >
           <Button variant="outline">Otevřít popover</Button>
         </Popover>
@@ -139,6 +148,22 @@ export const PopoverPage: React.FC = () => (
     <H2>Vnořený portál</H2>
     <VariantShowcase label="Select uvnitř Popoveru">
       <NestedSelectDemo />
+    </VariantShowcase>
+
+    <H2>Šipka, šířka triggeru, střed viewportu</H2>
+    <VariantShowcase label="arrow, matchWidth, centered; trigger s tooltipem (Button tooltip) ukotvení nerozbije">
+      <Popover arrow position="bottom" content="Panel se šipkou">
+        <Button variant="outline">arrow</Button>
+      </Popover>
+      <Popover matchWidth align="start" content="Stejně široký jako trigger">
+        <Button variant="outline" style={{ width: 280 }}>matchWidth (280px)</Button>
+      </Popover>
+      <Popover centered content={<div style={{ width: 280 }}>Panel uprostřed viewportu.</div>}>
+        <Button variant="outline">centered</Button>
+      </Popover>
+      <Popover arrow content="Ikona s tooltipem jako trigger">
+        <Button variant="ghost" icon={<span>i</span>} aria-label="Info" tooltip="Info" />
+      </Popover>
     </VariantShowcase>
 
     <H2>Props</H2>

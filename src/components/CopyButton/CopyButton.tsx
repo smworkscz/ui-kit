@@ -1,47 +1,26 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { CopySimpleIcon, CheckIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { Button } from '../Button/Button';
+import { controlIconSize, fonts } from '../../tokens';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
 const tokens = {
-  dark: {
-    iconColor: '#ACACAC',
-    iconHover: '#ffffff',
-    successColor: '#00A205',
-    buttonBg: 'transparent',
-    buttonHover: 'rgba(255,255,255,0.08)',
-    buttonBorder: 'rgba(255,255,255,0.15)',
-    buttonText: '#eaeaea',
-  },
-  light: {
-    iconColor: '#888888',
-    iconHover: '#1a1a1a',
-    successColor: '#00A205',
-    buttonBg: 'transparent',
-    buttonHover: 'rgba(0,0,0,0.05)',
-    buttonBorder: 'rgba(0,0,0,0.12)',
-    buttonText: '#333333',
-  },
-} as const;
-
-// ─── Size config ────────────────────────────────────────────────────────────
-
-const sizeConfig = {
-  sm: { iconSize: 14, buttonPadding: '4px 10px', iconPadding: '4px', fontSize: '12px' },
-  md: { iconSize: 16, buttonPadding: '6px 14px', iconPadding: '6px', fontSize: '13px' },
-  lg: { iconSize: 18, buttonPadding: '8px 16px', iconPadding: '8px', fontSize: '14px' },
+  dark: { iconColor: '#ACACAC', iconHover: '#ffffff', successColor: '#00A205' },
+  light: { iconColor: '#888888', iconHover: '#1a1a1a', successColor: '#00A205' },
 } as const;
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export interface CopyButtonProps {
+export interface CopyButtonProps
+  extends Omit<React.HTMLAttributes<HTMLButtonElement>, 'onCopy' | 'children' | 'style' | 'className'> {
   /** Text ke zkopírování do schránky. */
   text: string;
   /** Vlastní obsah tlačítka (nahrazuje výchozí ikonu/text). */
   children?: React.ReactNode;
-  /** Velikost tlačítka. @default 'md' */
-  size?: 'sm' | 'md' | 'lg';
+  /** Velikost tlačítka, výška 28 / 32 / 36 / 40 px. @default 'md' */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** Varianta zobrazení. @default 'icon' */
   variant?: 'icon' | 'button';
   /** Popisek tlačítka ve variantě 'button'. @default 'Kopírovat' */
@@ -110,10 +89,10 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
   onCopy,
   style,
   className,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
-  const sc = sizeConfig[size];
 
   const [copied, setCopied] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -132,96 +111,51 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
     }
   }, [text, onCopy]);
 
-  const iconColor = copied ? t.successColor : hovered ? t.iconHover : t.iconColor;
-
   const CurrentIcon = copied ? CheckIcon : CopySimpleIcon;
+  const iconSize = controlIconSize[size];
+  const common = {
+    ...rest,
+    'aria-label': copied ? successLabel : label,
+    onClick: handleCopy,
+    className,
+    size,
+  };
 
   if (children) {
     return (
-      <button
-        type="button"
-        aria-label={copied ? successLabel : label}
-        onClick={handleCopy}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        className={className}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: sc.iconPadding,
-          background: hovered ? t.buttonHover : t.buttonBg,
-          border: 'none',
-          borderRadius: '6px',
-          cursor: 'pointer',
-          transition: 'background-color 0.12s ease',
-          color: iconColor,
-          ...style,
-        }}
+      <Button
+        {...common}
+        variant="ghost"
+        style={{ color: copied ? t.successColor : t.iconColor, ...style }}
       >
         {children}
-      </button>
+      </Button>
     );
   }
 
   if (variant === 'icon') {
+    const color = copied ? t.successColor : hovered ? t.iconHover : t.iconColor;
     return (
-      <button
-        type="button"
-        aria-label={copied ? successLabel : label}
-        onClick={handleCopy}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        className={className}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: sc.iconPadding,
-          background: hovered ? t.buttonHover : t.buttonBg,
-          border: 'none',
-          borderRadius: '6px',
-          cursor: 'pointer',
-          transition: 'background-color 0.12s ease, color 0.12s ease',
-          color: iconColor,
-          ...style,
-        }}
-      >
-        <CurrentIcon size={sc.iconSize} color={iconColor} />
-      </button>
+      <Button
+        {...common}
+        variant="ghost"
+        icon={<CurrentIcon size={iconSize} color={color} />}
+        onMouseEnter={(e) => { setHovered(true); rest.onMouseEnter?.(e); }}
+        onMouseLeave={(e) => { setHovered(false); rest.onMouseLeave?.(e); }}
+        style={{ color, ...style }}
+      />
     );
   }
 
-  // Varianta 'button'
   return (
-    <button
-      type="button"
-      aria-label={copied ? successLabel : label}
-      onClick={handleCopy}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className={className}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        padding: sc.buttonPadding,
-        background: hovered ? t.buttonHover : t.buttonBg,
-        border: `1px solid ${t.buttonBorder}`,
-        borderRadius: '6px',
-        cursor: 'pointer',
-        transition: 'background-color 0.12s ease',
-        fontFamily: "'Zalando Sans', sans-serif",
-        fontSize: sc.fontSize,
-        fontWeight: 500,
-        color: copied ? t.successColor : t.buttonText,
-        lineHeight: 'normal',
-        ...style,
-      }}
+    <Button
+      {...common}
+      variant="outline"
+      icon={<CurrentIcon size={iconSize} color={copied ? t.successColor : 'currentColor'} />}
+      style={{ ...(copied ? { color: t.successColor } : {}), fontFamily: fonts.body, fontWeight: 500, ...style }}
     >
-      <CurrentIcon size={sc.iconSize} color={copied ? t.successColor : t.buttonText} />
       {copied ? successLabel : label}
-    </button>
+    </Button>
   );
 };
 

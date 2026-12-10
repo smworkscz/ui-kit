@@ -76,7 +76,7 @@ export const DataList: React.FC<DataListProps> = ({
   const cols = Math.max(1, Math.round(columns));
 
   const containerStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '14px',
     color: t.text,
     display: cols > 1 ? 'grid' : 'block',
@@ -102,7 +102,7 @@ export const DataList: React.FC<DataListProps> = ({
   });
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontSize: '12px',
     fontWeight: 500,
     color: t.textMuted,

@@ -14,6 +14,8 @@ const propDefs: PropDef[] = [
   { name: 'height', type: 'number | string', description: 'Výška.' },
   { name: 'lines', type: 'number', defaultValue: '1', description: 'Počet řádků (pouze text).' },
   { name: 'animate', type: 'boolean', defaultValue: 'true', description: 'Shimmer animace.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
 ];
 
 export const SkeletonPage: React.FC = () => (

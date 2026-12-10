@@ -17,8 +17,8 @@ const demoEvents: CalendarEvent[] = [
 ];
 
 const fullSizeEvents: CalendarEvent[] = [
-  { date: new Date(y, m, 2), title: 'Anna Nová', emoji: '🟦', color: '#1565C0', tooltip: 'Anna Nová — Dovolená (8:00 – 16:00)' },
-  { date: new Date(y, m, 2), title: 'Petr Malý', emoji: '🟦', color: '#1565C0', tooltip: 'Petr Malý — Home office' },
+  { date: new Date(y, m, 2), title: 'Anna Nová', emoji: '🟦', color: '#1565C0', tooltip: 'Anna Nová - Dovolená (8:00 - 16:00)' },
+  { date: new Date(y, m, 2), title: 'Petr Malý', emoji: '🟦', color: '#1565C0', tooltip: 'Petr Malý - Home office' },
   { date: new Date(y, m, 7), title: 'Eva Krátká', emoji: '🟦', color: '#0a1e3d' },
   { date: new Date(y, m, 8), title: 'Tomáš Horák', emoji: '🟦', color: '#0a1e3d' },
   { date: new Date(y, m, 8), title: 'Anna Nová', emoji: '🟦', color: '#0a1e3d' },
@@ -76,11 +76,11 @@ const propDefs: PropDef[] = [
   { name: 'showHeader', type: 'boolean', defaultValue: 'true', description: 'Zobrazit navigační hlavičku (měsíc + šipky).' },
   { name: 'events', type: 'CalendarEvent[]', description: 'Události zobrazené v kalendáři.' },
   { name: 'onEventClick', type: '(event: CalendarEvent) => void', description: 'Callback při kliknutí na událost (fullSize).' },
-  { name: 'onNavigate', type: '(date: Date) => void', description: 'Callback při změně zobrazeného měsíce/týdne.' },
+  { name: 'onNavigate', type: '(date: Date) => void', description: 'Callback při změně zobrazeného měsíce/týdne. Vrací první den zobrazeného období.' },
   { name: 'firstDay', type: '0 | 1', defaultValue: '1', description: 'První den v týdnu (0 = neděle, 1 = pondělí).' },
   { name: 'locale', type: "'cs' | 'en'", defaultValue: "'cs'", description: 'Jazyk pro popisky měsíců a dnů.' },
   { name: 'maxEventsPerDay', type: 'number', defaultValue: '3', description: 'Max viditelných událostí v buňce (fullSize).' },
-  { name: 'initialDate', type: 'Date', description: 'Počáteční datum pro navigaci.' },
+  { name: 'initialDate', type: 'Date', defaultValue: 'new Date()', description: 'Počáteční datum pro navigaci (neřízený režim).' },
   { name: 'minDate', type: 'Date', description: 'Minimální povolený datum.' },
   { name: 'maxDate', type: 'Date', description: 'Maximální povolený datum.' },
   { name: 'size', type: "'sm' | 'md'", defaultValue: "'md'", description: 'Velikost kompaktního kalendáře: sm = buňka 28px (do popoverů), md = 36px.' },

@@ -27,6 +27,8 @@ File upload with drag & drop zone, compact input-style, or primary button varian
 | `helperText` | `string` | — |  | Helper text under the zone. |
 | `buttonLabel` | `string` | — |  | Button variant text (overrides the file name). |
 | `error` | `boolean | string` | — |  | Error state. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the root. |
 
 ## Usage
 

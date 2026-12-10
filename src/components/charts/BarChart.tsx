@@ -6,9 +6,18 @@ import {
 } from './chartShared';
 import { niceScale, linearTicks, seriesExtent, stackedExtent, formatNumber } from './chartUtils';
 
+export interface BarSeries extends Omit<ChartSeries, 'color'> {
+  /**
+   * Series color. A string colors the whole series; a function
+   * `(value, index, category) => string` colors each bar individually.
+   * Defaults to the palette by position (the legend uses the palette color for function colors).
+   */
+  color?: string | ((value: number, index: number, category: string) => string);
+}
+
 export interface BarChartProps {
   /** One or more data series, each aligned to `categories`. */
-  series: ChartSeries[];
+  series: BarSeries[];
   /** Category labels. */
   categories: string[];
   /** Chart height in px. @default 260 */
@@ -113,7 +122,9 @@ export const BarChart: React.FC<BarChartProps> = ({
   const n = categories.length;
 
   const hasData = series.length > 0 && n > 0 && series.some((s) => s.data.length > 0);
-  const legendItems: LegendItem[] = series.map((s, i) => ({ name: s.name, color: seriesColor(s.color, i) }));
+  const legendItems: LegendItem[] = series.map((s, i) => ({ name: s.name, color: seriesColor(typeof s.color === 'string' ? s.color : undefined, i) }));
+  const barColor = (s: BarSeries, si: number, v: number, ci: number) =>
+    typeof s.color === 'function' ? s.color(v, ci, categories[ci]) : seriesColor(s.color, si);
 
   const content = (() => {
     if (!hasData) return <ChartEmpty height={height} text="Žádná data" />;
@@ -158,7 +169,7 @@ export const BarChart: React.FC<BarChartProps> = ({
       let negAcc = 0;
       series.forEach((s, si) => {
         const v = s.data[ci] ?? 0;
-        const color = seriesColor(s.color, si);
+        const color = barColor(s, si, v, ci);
         let crossA: number; // start along cross axis
         let mainA: number;   // pixel for value start
         let mainB: number;   // pixel for value end
@@ -189,7 +200,7 @@ export const BarChart: React.FC<BarChartProps> = ({
     }
 
     const tooltipRows: TooltipRow[] = activeIndex == null ? [] : series.map((s, i) => ({
-      color: seriesColor(s.color, i),
+      color: barColor(s, i, s.data[activeIndex] ?? 0, activeIndex),
       name: s.name,
       value: valueFormat(s.data[activeIndex] ?? 0),
     }));
@@ -216,8 +227,8 @@ export const BarChart: React.FC<BarChartProps> = ({
                 )}
                 {showValueAxis && (
                   vertical
-                    ? <text x={m.left - 8} y={p} textAnchor="end" dominantBaseline="middle" fontFamily={FONT} fontSize={11} fill={t.axisText}>{valueFormat(tick)}</text>
-                    : <text x={p} y={m.top + plotH + 16} textAnchor="middle" fontFamily={FONT} fontSize={11} fill={t.axisText}>{valueFormat(tick)}</text>
+                    ? <text x={m.left - 8} y={p} textAnchor="end" dominantBaseline="middle" style={{ fontFamily: FONT }} fontSize={11} fill={t.axisText}>{valueFormat(tick)}</text>
+                    : <text x={p} y={m.top + plotH + 16} textAnchor="middle" style={{ fontFamily: FONT }} fontSize={11} fill={t.axisText}>{valueFormat(tick)}</text>
                 )}
               </g>
             );
@@ -226,8 +237,8 @@ export const BarChart: React.FC<BarChartProps> = ({
           {/* Category-axis labels */}
           {showCategoryAxis && categories.map((cat, i) => (
             vertical
-              ? <text key={i} x={bandCenter(i)} y={m.top + plotH + 16} textAnchor="middle" fontFamily={FONT} fontSize={11} fill={t.axisText}>{cat}</text>
-              : <text key={i} x={m.left - 8} y={bandCenter(i)} textAnchor="end" dominantBaseline="middle" fontFamily={FONT} fontSize={11} fill={t.axisText}>{cat}</text>
+              ? <text key={i} x={bandCenter(i)} y={m.top + plotH + 16} textAnchor="middle" style={{ fontFamily: FONT }} fontSize={11} fill={t.axisText}>{cat}</text>
+              : <text key={i} x={m.left - 8} y={bandCenter(i)} textAnchor="end" dominantBaseline="middle" style={{ fontFamily: FONT }} fontSize={11} fill={t.axisText}>{cat}</text>
           ))}
 
           <defs>
@@ -260,8 +271,8 @@ export const BarChart: React.FC<BarChartProps> = ({
           {/* Value labels (offset outward from the bar tip, sign-aware) */}
           {showValues && !stacked && series.length === 1 && series[0].data.map((v, i) => (
             vertical
-              ? <text key={i} x={bandCenter(i)} y={v >= 0 ? valuePos(v) - 6 : valuePos(v) + 14} textAnchor="middle" fontFamily={FONT} fontSize={11} fontWeight={600} fill={t.label} opacity={mounted ? 1 : 0} style={{ transition: animate ? `opacity ${ANIM_MS}ms ${ANIM_EASING}` : undefined }}>{valueFormat(v)}</text>
-              : <text key={i} x={v >= 0 ? valuePos(v) + 6 : valuePos(v) - 6} y={bandCenter(i)} textAnchor={v >= 0 ? 'start' : 'end'} dominantBaseline="middle" fontFamily={FONT} fontSize={11} fontWeight={600} fill={t.label} opacity={mounted ? 1 : 0} style={{ transition: animate ? `opacity ${ANIM_MS}ms ${ANIM_EASING}` : undefined }}>{valueFormat(v)}</text>
+              ? <text key={i} x={bandCenter(i)} y={v >= 0 ? valuePos(v) - 6 : valuePos(v) + 14} textAnchor="middle" fontSize={11} fontWeight={600} fill={t.label} opacity={mounted ? 1 : 0} style={{ fontFamily: FONT, transition: animate ? `opacity ${ANIM_MS}ms ${ANIM_EASING}` : undefined }}>{valueFormat(v)}</text>
+              : <text key={i} x={v >= 0 ? valuePos(v) + 6 : valuePos(v) - 6} y={bandCenter(i)} textAnchor={v >= 0 ? 'start' : 'end'} dominantBaseline="middle" fontSize={11} fontWeight={600} fill={t.label} opacity={mounted ? 1 : 0} style={{ fontFamily: FONT, transition: animate ? `opacity ${ANIM_MS}ms ${ANIM_EASING}` : undefined }}>{valueFormat(v)}</text>
           ))}
 
           {/* Per-category hover overlays */}

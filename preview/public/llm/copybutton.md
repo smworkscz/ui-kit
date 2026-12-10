@@ -15,8 +15,12 @@ Button that copies text to clipboard. Shows check icon on success.
 | `text` | `string` | — | Yes | Text to copy. |
 | `children` | `ReactNode` | — |  | Button content (for button variant). |
 | `variant` | `'icon' | 'button'` | 'icon' |  | Icon-only or full button. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (height 28 / 32 / 36 / 40px). |
+| `label` | `string` | 'Kopírovat' |  | Button text in the button variant. |
+| `successLabel` | `string` | 'Zkopírováno' |  | Button text after a successful copy. |
 | `onCopy` | `() => void` | — |  | Callback after successful copy (e.g. show toast). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the <button>. |
+| `...rest` | `HTMLAttributes<HTMLButtonElement>` | — |  | aria-*, data-*, title and other button attributes pass through. |
 
 ## Usage
 

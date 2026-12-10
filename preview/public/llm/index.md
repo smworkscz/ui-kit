@@ -27,6 +27,7 @@ For complete documentation in one file: [all.md](all.md)
 - [ColorPicker](colorpicker.md)
 - [Rating](rating.md)
 - [OTPInput](otpinput.md)
+- [PeriodFilter / resolvePeriod](periodfilter.md)
 
 ### Data Display
 
@@ -49,6 +50,9 @@ For complete documentation in one file: [all.md](all.md)
 - [DataGrid](datagrid.md)
 - [MobileDataCard](mobiledatacard.md)
 - [StatusBadge](statusbadge.md)
+- [Chat](chat.md)
+- [Markdown](markdown.md)
+- [WidgetGrid / WidgetGrid.Item](widgetgrid.md)
 
 ### Charts
 
@@ -56,6 +60,8 @@ For complete documentation in one file: [all.md](all.md)
 - [BarChart](barchart.md)
 - [PieChart / DonutChart](piechart.md)
 - [Sparkline](sparkline.md)
+- [FunnelChart](funnelchart.md)
+- [Heatmap](heatmap.md)
 
 ### Navigation
 
@@ -84,6 +90,7 @@ For complete documentation in one file: [all.md](all.md)
 - [Notification](notification.md)
 - [ConfirmDialog](confirmdialog.md)
 - [CopyButton](copybutton.md)
+- [AccessDenied](accessdenied.md)
 
 ### Utility
 
@@ -99,6 +106,8 @@ For complete documentation in one file: [all.md](all.md)
 - [useOverlayState](useoverlaystate.md)
 - [useOverlay](useoverlay.md)
 - [useTheme](usetheme.md)
+- [useReducedMotion](usereducedmotion.md)
+- [useFocusTrap](usefocustrap.md)
 - [useConfirm](useconfirm.md)
 - [useToast](usetoast.md)
 

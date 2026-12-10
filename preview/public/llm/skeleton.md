@@ -17,6 +17,7 @@ Loading placeholder with shimmer animation.
 | `height` | `number | string` | — |  | Height. |
 | `lines` | `number` | 1 |  | Number of lines (text variant). |
 | `animate` | `boolean` | true |  | Shimmer animation. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

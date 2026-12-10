@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useOverlayState, Modal, Button, Select } from '../../../src';
-import { PageLayout, H1, H2, Paragraph, CodeBlock, Code, PropsTable, InfoBox } from './shared';
+import { PageLayout, H1, H2, H3, Paragraph, CodeBlock, Code, PropsTable, InfoBox } from './shared';
 import type { PropDef } from './shared';
 
 const returnDefs: PropDef[] = [
@@ -11,10 +11,18 @@ const returnDefs: PropDef[] = [
 
 const optionDefs: PropDef[] = [
   { name: 'open', type: 'boolean', required: true, description: 'Zda je overlay otevřený (registrovaný ve stacku).' },
-  { name: 'kind', type: "'modal' | 'popover'", required: true, description: 'modal = Modal / Drawer / Sheet, popover = plovoucí prvky. Ovlivňuje výchozí z-index základ.' },
+  { name: 'kind', type: "'modal' | 'popover'", required: true, description: 'modal = Modal / Drawer / Sheet / Spotlight, popover = plovoucí prvky. Ovlivňuje výchozí z-index základ.' },
   { name: 'onEscape', type: '() => void', description: 'Voláno při Escape, když je overlay nejvyšší. Prázdná funkce Escape pohltí bez zavření.' },
-  { name: 'getNodes', type: '() => Element[]', description: 'DOM uzly, které se počítají jako "uvnitř" overlaye (pro outside-click rodičů).' },
+  { name: 'getNodes', type: '() => (Element | null | undefined)[]', description: 'DOM uzly, které se počítají jako "uvnitř" overlaye (trigger + panel, pro outside-click rodičů).' },
   { name: 'zIndex', type: 'number', description: 'Explicitní z-index; přepíše automatický výpočet.' },
+  { name: 'passive', type: 'boolean', defaultValue: 'false', description: 'Pasivní vrstva (Tooltip): z-index nad rodičem, ale nepočítá se do useOverlayState() a nepohltí Escape.' },
+];
+
+const overlayResultDefs: PropDef[] = [
+  { name: 'id', type: 'string', description: 'Identifikátor overlaye ve stacku.' },
+  { name: 'zIndex', type: 'number', description: 'Vypočtený z-index. Aplikujte na kořen vlastní vrstvy.' },
+  { name: 'contextValue', type: 'OverlayContextValue', description: 'Hodnota pro OverlayContext.Provider kolem obsahu overlaye.' },
+  { name: 'contains', type: '(target: EventTarget | null) => boolean', description: 'Je target uvnitř tohoto overlaye nebo jeho potomků?' },
 ];
 
 const LiveDemo: React.FC = () => {
@@ -89,6 +97,8 @@ function TourOverlay({ open, onClose, children }) {
   );
 }`}</CodeBlock>
     <PropsTable props={optionDefs} />
+    <H3>Návratová hodnota useOverlay</H3>
+    <PropsTable props={overlayResultDefs} />
 
     <H2>Z-index</H2>
     <InfoBox>

@@ -123,7 +123,7 @@ export const Sheet: React.FC<SheetProps> = ({
   const [animState, setAnimState] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const { zIndex, contextValue } = useOverlay({
+  const { id: overlayId, zIndex, contextValue } = useOverlay({
     open: visible,
     kind: 'modal',
     onEscape: closeOnEscape ? onClose : () => {},
@@ -131,7 +131,7 @@ export const Sheet: React.FC<SheetProps> = ({
     zIndex: zIndexProp,
   });
 
-  useFocusTrap(panelRef, { active: visible, initialFocus });
+  useFocusTrap(panelRef, { active: visible, initialFocus, overlayId });
 
   const isVertical = side === 'left' || side === 'right';
   const isHorizontal = side === 'top' || side === 'bottom';
@@ -309,7 +309,7 @@ export const Sheet: React.FC<SheetProps> = ({
               <h2
                 style={{
                   margin: 0,
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '18px',
                   fontWeight: 600,
                   lineHeight: 'normal',
@@ -359,7 +359,7 @@ export const Sheet: React.FC<SheetProps> = ({
             flex: 1,
             overflowY: 'auto',
             padding: disableBodyPadding ? 0 : '20px 24px',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '14px',
             lineHeight: '1.6',
             color: t.bodyText,

@@ -15,27 +15,29 @@ const controls: PlaygroundControl[] = [
 const barPropDefs: PropDef[] = [
   { name: 'value', type: 'number', required: true, description: 'Hodnota 0–max.' },
   { name: 'max', type: 'number', defaultValue: '100', description: 'Maximální hodnota.' },
-  { name: 'size', type: "'xs' | 'sm' | 'md'", defaultValue: "'md'", description: 'Velikost.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md'", defaultValue: "'sm'", description: 'Výška lišty.' },
   { name: 'variant', type: "'default' | 'success' | 'warning' | 'danger'", defaultValue: "'default'", description: 'Barevná varianta.' },
   { name: 'label', type: 'string | boolean', defaultValue: 'false', description: 'Popisek nad lištou: true = procenta ("65%"), string = vlastní text.' },
   { name: 'striped', type: 'boolean', defaultValue: 'false', description: 'Pruhovaný efekt.' },
   { name: 'animated', type: 'boolean', defaultValue: 'false', description: 'Animace pruhů.' },
-  { name: 'thresholds', type: 'Array<{ value: number; variant: string }>', description: 'Prahy pro automatickou změnu varianty dle hodnoty.' },
+  { name: 'thresholds', type: 'ProgressThreshold[]', description: 'Prahy { value, variant }: od dané hodnoty se použije varianta. Automatická změna varianty.' },
   { name: 'indeterminate', type: 'boolean', defaultValue: 'false', description: 'Nekonečná animace bez konkrétní hodnoty.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
 ];
 
 const circlePropDefs: PropDef[] = [
   { name: 'value', type: 'number', required: true, description: 'Hodnota 0–max.' },
   { name: 'max', type: 'number', defaultValue: '100', description: 'Maximální hodnota.' },
-  { name: 'size', type: 'number', defaultValue: '64', description: 'Velikost SVG v px.' },
-  { name: 'strokeWidth', type: 'number', defaultValue: '4', description: 'Šířka tahu.' },
-  { name: 'thickness', type: 'number', description: 'Alias pro strokeWidth — tloušťka kruhu.' },
+  { name: 'size', type: 'number', defaultValue: '48', description: 'Průměr kruhu v px.' },
+  { name: 'thickness', type: 'number', defaultValue: '4', description: 'Tloušťka tahu v px.' },
   { name: 'variant', type: "'default' | 'success' | 'warning' | 'danger'", defaultValue: "'default'", description: 'Barevná varianta.' },
-  { name: 'color', type: 'string', defaultValue: "'#E8612D'", description: 'Barva (přepíše variantu).' },
   { name: 'showValue', type: 'boolean', defaultValue: 'false', description: 'Zobrazí % uprostřed.' },
-  { name: 'valueLabel', type: 'string | ((value: number) => string)', description: 'Vlastní label uprostřed kruhu.' },
+  { name: 'valueLabel', type: '(value: number, max: number) => ReactNode', description: 'Vlastní obsah uprostřed kruhu (přepíše showValue).' },
   { name: 'label', type: 'string', description: 'Popisek pod kruhem.' },
-  { name: 'thresholds', type: 'Array<{ value: number; variant: string }>', description: 'Prahy pro automatickou změnu varianty dle hodnoty.' },
+  { name: 'thresholds', type: 'ProgressThreshold[]', description: 'Prahy { value, variant }: od dané hodnoty se použije varianta. Automatická změna varianty.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
 ];
 
 export const ProgressPage: React.FC = () => (

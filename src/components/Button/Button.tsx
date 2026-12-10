@@ -1,30 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import { Tooltip } from '../Tooltip/Tooltip';
+import { colors, controlHeight, controlFontSize, controlPaddingX, controlIconSize, focusRing, fonts, radius } from '../../tokens';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
-const colors = {
-  primary: '#FC4F00',
-  primaryHover: '#FF6D2A',
-  secondaryBgDark: 'rgba(255,255,255,0.08)',
-  secondaryBgLight: 'rgba(0,0,0,0.05)',
-  secondaryHoverDark: 'rgba(255,255,255,0.14)',
-  secondaryHoverLight: 'rgba(0,0,0,0.09)',
-  outlineHoverDark: 'rgba(0,0,0,0.7)',
-  outlineHoverLight: 'rgba(0,0,0,0.05)',
-  borderDark: 'rgba(255,255,255,0.3)',
-  borderLight: 'rgba(0,0,0,0.2)',
-  white: '#ffffff',
-  black: '#1a1a1a',
+const tokens = {
+  dark: {
+    text: '#ffffff',
+    secondaryBg: 'rgba(255,255,255,0.08)',
+    secondaryHover: 'rgba(255,255,255,0.14)',
+    ghostHover: 'rgba(255,255,255,0.08)',
+    outlineHover: 'rgba(0,0,0,0.7)',
+    border: 'rgba(255,255,255,0.3)',
+    borderHover: 'rgba(255,255,255,0.5)',
+    dangerGhostHover: 'rgba(239,56,56,0.12)',
+    dangerOutlineHover: 'rgba(239,56,56,0.08)',
+    activeBg: 'rgba(252,79,0,0.14)',
+    activeColor: '#FF6D2A',
+    link: '#FF6D2A',
+  },
+  light: {
+    text: '#1a1a1a',
+    secondaryBg: 'rgba(0,0,0,0.05)',
+    secondaryHover: 'rgba(0,0,0,0.09)',
+    ghostHover: 'rgba(0,0,0,0.06)',
+    outlineHover: 'rgba(0,0,0,0.05)',
+    border: 'rgba(0,0,0,0.2)',
+    borderHover: 'rgba(0,0,0,0.5)',
+    dangerGhostHover: 'rgba(239,56,56,0.08)',
+    dangerOutlineHover: 'rgba(239,56,56,0.08)',
+    activeBg: 'rgba(252,79,0,0.1)',
+    activeColor: '#FC4F00',
+    link: '#FC4F00',
+  },
 } as const;
+
+const danger = '#EF3838';
+const dangerHover = '#FF5252';
 
 // ─── Size config ─────────────────────────────────────────────────────────────
 
-const sizeConfig = {
-  sm: { paddingText: '6px 12px', paddingSquare: '6px', fontSize: '12px', gap: '6px', height: '30px' },
-  md: { paddingText: '8px 16px', paddingSquare: '8px', fontSize: '14px', gap: '8px', height: '36px' },
-  lg: { paddingText: '12px 20px', paddingSquare: '12px', fontSize: '16px', gap: '10px', height: '42px' },
-} as const;
+const gapConfig = { xs: 6, sm: 6, md: 8, lg: 8 } as const;
 
 // ─── Spinner (no CSS required — rAF-driven rotation) ─────────────────────────
 
@@ -66,30 +83,42 @@ const Spinner: React.FC<{ size?: number }> = ({ size = 14 }) => {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'danger-outline';
-export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'danger'
+  | 'danger-outline'
+  | 'danger-ghost'
+  | 'link';
+export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 export type ButtonIconPosition = 'left' | 'right';
 
 /** Sdílené props pro režim `<button>` i `<a>`. */
 interface ButtonBaseProps {
   /**
    * Vizuální varianta tlačítka.
-   * - `primary`   — oranžové vyplnění (#FC4F00)
-   * - `secondary` — jemné tónované pozadí bez okraje (viditelné i na kartě)
-   * - `outline`   — průhledné s okrajem
-   * - `danger`    — červené vyplnění (#EF3838)
-   * - `danger-outline` — průhledné s červeným okrajem a červeným textem
+   * - `primary`   - plná značková barva (#FC4F00)
+   * - `secondary` - jemné tónované pozadí bez okraje (viditelné i na kartě)
+   * - `outline`   - průhledné s okrajem
+   * - `ghost`     - průhledné, pozadí až při hoveru (řádky tabulek, toolbary, ikonová tlačítka)
+   * - `danger`    - plná červená (#EF3838)
+   * - `danger-outline` - průhledné s červeným okrajem a červeným textem
+   * - `danger-ghost`   - průhledné s červenou ikonou/textem, červený hover
+   * - `link`      - bez pozadí a bočního paddingu, podtržení na hover
    * @default 'primary'
    */
   variant?: ButtonVariant;
   /**
-   * Velikostní preset.
+   * Velikostní preset. Výška 28 / 32 / 36 / 40 px (xs / sm / md / lg).
    * @default 'md'
    */
   size?: ButtonSize;
   /**
-   * Volitelná ikona — libovolný React uzel (SVG, komponenta…).
-   * Při použití bez `children` se tlačítko vykreslí jako čtverec.
+   * Volitelná ikona - libovolný React uzel (SVG, komponenta...).
+   * Při použití bez `children` se tlačítko vykreslí jako čtverec
+   * (šířka = výška) a vyžaduje `aria-label`.
    */
   icon?: React.ReactNode;
   /**
@@ -98,15 +127,15 @@ interface ButtonBaseProps {
    */
   iconPosition?: ButtonIconPosition;
   /**
-   * Při `true` je tlačítko neaktivní a místo ikony se zobrazí spinner
-   * (nebo samotný spinner, pokud ikona chybí).
-   * Ukazatel myši je blokován; `onClick` se nevyvolá.
+   * Při `true` je tlačítko neaktivní a zobrazí se spinner. Šířka tlačítka se
+   * nemění. Ukazatel myši je blokován; `onClick` se nevyvolá.
    */
   loading?: boolean;
   /**
    * Pozice spinneru při loading.
-   * - `'replace'` — spinner nahradí ikonu (výchozí)
-   * - `'after-text'` — spinner se zobrazí za textem vedle ikony
+   * - `'replace'` - spinner nahradí ikonu (bez ikony překryje obsah)
+   * - `'after-text'` - spinner se zobrazí za textem; jeho místo je rezervované
+   *   i mimo loading, aby se šířka nezměnila
    * @default 'replace'
    */
   loadingPosition?: 'replace' | 'after-text';
@@ -116,25 +145,30 @@ interface ButtonBaseProps {
    */
   fullWidth?: boolean;
   /**
+   * Sepnutý stav (toggle v toolbaru). Zvýrazní pozadí a nastaví `aria-pressed`.
+   * Bez zadání se `aria-pressed` nevykresluje.
+   */
+  active?: boolean;
+  /**
+   * Obsah tooltipu. Tlačítko se automaticky obalí `Tooltip`em
+   * (funguje i u zakázaného tlačítka).
+   */
+  tooltip?: React.ReactNode;
+  /**
    * Další inline styly aplikované na kořenový element (`<button>` nebo `<a>`).
-   * Sloučeny za všechny variantní / velikostní styly — pro jednorázové přepsání.
+   * Sloučeny za všechny variantní / velikostní styly - pro jednorázové přepsání.
    */
   style?: React.CSSProperties;
   /**
    * Dodatečná CSS třída pro kořenový element.
    */
   className?: string;
-  /**
-   * Textový obsah tlačítka.
-   * Při vynechání (pokud je zadána `icon`) se tlačítko vykreslí jako čtverec.
-   */
-  children?: React.ReactNode;
 }
 
-/** Vykreslení jako nativní `<button>` (výchozí). Dědí všechny standardní atributy — včetně `onClick`, `type`, `form`, `name`, `value`, `aria-*` apod. */
+/** Vykreslení jako nativní `<button>` (výchozí). Dědí všechny standardní atributy - včetně `onClick`, `type`, `form`, `name`, `value`, `aria-*` apod. */
 export interface ButtonAsButtonProps
   extends ButtonBaseProps,
-  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, keyof ButtonBaseProps> {
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, keyof ButtonBaseProps | 'children'> {
   /** Při vynechání se komponenta vykreslí jako `<button>`. */
   href?: undefined;
 }
@@ -142,11 +176,25 @@ export interface ButtonAsButtonProps
 /** Vykreslení jako `<a>` odkaz, pokud je zadáno `href`. Vhodné pro navigační tlačítka. */
 export interface ButtonAsAnchorProps
   extends ButtonBaseProps,
-  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof ButtonBaseProps> {
+  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof ButtonBaseProps | 'children'> {
   href: string;
 }
 
-export type ButtonProps = ButtonAsButtonProps | ButtonAsAnchorProps;
+/**
+ * Obsah: buď `children` (text), nebo `aria-label` (tlačítko jen s ikonou).
+ */
+export type ButtonContentProps =
+  | {
+    /** Textový obsah tlačítka. */
+    children: React.ReactNode;
+  }
+  | {
+    children?: undefined;
+    /** Povinný popis tlačítka bez textu (jen ikona). */
+    'aria-label': string;
+  };
+
+export type ButtonProps = (ButtonAsButtonProps | ButtonAsAnchorProps) & ButtonContentProps;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -163,6 +211,8 @@ export const Button = React.forwardRef<
       loading = false,
       loadingPosition = 'replace',
       fullWidth = false,
+      active,
+      tooltip,
       children,
       style,
       className,
@@ -171,8 +221,12 @@ export const Button = React.forwardRef<
     ref
   ) => {
     const [hovered, setHovered] = useState(false);
+    const [focusVisible, setFocusVisible] = useState(false);
     const theme = useTheme();
-    const isDark = theme === 'dark';
+    const t = tokens[theme];
+
+    const { onMouseEnter, onMouseLeave, onFocus, onBlur, ...elementRest } =
+      rest as React.HTMLAttributes<HTMLElement>;
 
     const isAnchor = typeof (rest as ButtonAsAnchorProps).href === 'string';
     const isDisabled =
@@ -180,140 +234,199 @@ export const Button = React.forwardRef<
 
     const hasText = children !== undefined && children !== null && children !== '';
     const hasIcon = icon !== undefined && icon !== null;
-    const isSquare = (hasIcon || loading) && !hasText;
+    const isLink = variant === 'link';
+    const isSquare = (hasIcon || loading) && !hasText && !isLink;
+    const isAfterText = loadingPosition === 'after-text';
 
-    const { paddingText, paddingSquare, fontSize, gap, height } = sizeConfig[size];
+    const height = controlHeight[size];
+    const fontSize = controlFontSize[size];
+    const gap = gapConfig[size];
+    const spinnerSize = controlIconSize[size];
 
     // ── Base styles ──────────────────────────────────────────────────────────
     const base: React.CSSProperties = {
+      position: 'relative',
       display: fullWidth ? 'flex' : 'inline-flex',
-      width: fullWidth ? '100%' : undefined,
+      width: fullWidth ? '100%' : isSquare ? height : undefined,
       // fullWidth = "vyplň dostupný prostor", ne "100 % rodiče a nikdy se nezmenši"
       flex: fullWidth ? '1 1 auto' : undefined,
       minWidth: fullWidth ? 0 : undefined,
       alignItems: 'center',
       justifyContent: 'center',
       flexShrink: fullWidth ? undefined : 0,
-      gap: hasText && (hasIcon || loading) ? gap : undefined,
-      padding: isSquare ? paddingSquare : paddingText,
-      height: isSquare ? height : height,
-      borderRadius: '8px',
+      gap: hasText && (hasIcon || (loading && isAfterText)) ? gap : undefined,
+      padding: isSquare || isLink ? 0 : `0 ${controlPaddingX[size]}px`,
+      height,
+      borderRadius: radius.button,
       cursor: isDisabled ? 'not-allowed' : 'pointer',
       opacity: isDisabled ? 0.5 : 1,
       outline: 'none',
       textDecoration: 'none',
-      fontFamily: "'Zalando Sans Expanded', sans-serif",
+      fontFamily: fonts.heading,
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize,
-      lineHeight: '1',
+      lineHeight: 1.2,
       whiteSpace: 'nowrap',
-      transition: 'background-color 0.15s ease, border-color 0.15s ease',
+      transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
       userSelect: 'none',
       WebkitUserSelect: 'none',
       boxSizing: 'border-box',
       pointerEvents: isDisabled ? 'none' : undefined,
+      boxShadow: focusVisible ? focusRing : undefined,
     };
 
     // ── Variant styles ────────────────────────────────────────────────────────
     const variantStyle = ((): React.CSSProperties => {
+      const pressed = active === true;
+      const lit = hovered || pressed;
       switch (variant) {
         case 'primary':
           return {
-            backgroundColor: hovered ? colors.primaryHover : colors.primary,
-            color: colors.white,
+            backgroundColor: lit ? colors.primaryHover : colors.primary,
+            color: '#ffffff',
             border: '1px solid transparent',
           };
         case 'secondary':
           return {
-            backgroundColor: hovered
-              ? (isDark ? colors.secondaryHoverDark : colors.secondaryHoverLight)
-              : (isDark ? colors.secondaryBgDark : colors.secondaryBgLight),
-            color: isDark ? colors.white : colors.black,
+            backgroundColor: pressed ? t.activeBg : hovered ? t.secondaryHover : t.secondaryBg,
+            color: pressed ? t.activeColor : t.text,
             border: '1px solid transparent',
           };
         case 'outline':
           return {
-            backgroundColor: hovered
-              ? (isDark ? colors.outlineHoverDark : colors.outlineHoverLight)
-              : 'transparent',
-            color: isDark ? colors.white : colors.black,
-            border: `1px solid ${hovered
-                ? (isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)')
-                : (isDark ? colors.borderDark : colors.borderLight)
-              }`,
+            backgroundColor: pressed ? t.activeBg : hovered ? t.outlineHover : 'transparent',
+            color: pressed ? t.activeColor : t.text,
+            border: `1px solid ${hovered ? t.borderHover : t.border}`,
+          };
+        case 'ghost':
+          return {
+            backgroundColor: pressed ? t.activeBg : hovered ? t.ghostHover : 'transparent',
+            color: pressed ? t.activeColor : t.text,
+            border: '1px solid transparent',
           };
         case 'danger':
           return {
-            backgroundColor: hovered ? '#FF5252' : '#EF3838',
-            color: colors.white,
+            backgroundColor: lit ? dangerHover : danger,
+            color: '#ffffff',
             border: '1px solid transparent',
           };
         case 'danger-outline':
           return {
-            backgroundColor: hovered ? 'rgba(239,56,56,0.08)' : 'transparent',
-            color: '#EF3838',
-            border: `1px solid ${hovered ? '#EF3838' : 'rgba(239,56,56,0.5)'}`,
+            backgroundColor: lit ? t.dangerOutlineHover : 'transparent',
+            color: danger,
+            border: `1px solid ${lit ? danger : 'rgba(239,56,56,0.5)'}`,
+          };
+        case 'danger-ghost':
+          return {
+            backgroundColor: lit ? t.dangerGhostHover : 'transparent',
+            color: danger,
+            border: '1px solid transparent',
+          };
+        case 'link':
+          return {
+            backgroundColor: 'transparent',
+            color: pressed ? t.activeColor : t.link,
+            border: '1px solid transparent',
+            textDecoration: hovered ? 'underline' : 'none',
           };
       }
     })();
 
     // ── Icon / spinner slot ───────────────────────────────────────────────────
-    const isAfterText = loadingPosition === 'after-text';
-    const spinnerEl = <Spinner size={parseInt(fontSize) - 1} />;
+    // Spinner je vždy překryv (position: absolute), takže se šířka nemění.
+    const overlay: React.CSSProperties = {
+      position: 'absolute',
+      inset: 0,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    };
+    const spinnerEl = <Spinner size={spinnerSize} />;
+    const replaceSpinner = loading && !isAfterText;
     const iconSlot = (
-      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        {loading && !isAfterText ? spinnerEl : icon}
+      <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <span style={{ display: 'flex', visibility: replaceSpinner ? 'hidden' : undefined }}>{icon}</span>
+        {replaceSpinner && <span style={overlay}>{spinnerEl}</span>}
       </span>
     );
-    const afterTextSpinner = loading && isAfterText ? (
-      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    const afterTextSlot = isAfterText ? (
+      <span
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+          width: spinnerSize,
+          height: spinnerSize,
+          visibility: loading ? undefined : 'hidden',
+        }}
+      >
         {spinnerEl}
       </span>
     ) : null;
-    const showIconSlot = (loading && !isAfterText) || hasIcon;
 
     // ── Content layout ────────────────────────────────────────────────────────
     // Text span je inline-flex: ikona vložená jako potomek (<Button><Icon/> Text</Button>)
     // zůstane v řádku i s CSS resetem `svg { display: block }`.
     const textEl = hasText && (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap, minWidth: 0 }}>{children}</span>
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap,
+          minWidth: 0,
+          visibility: replaceSpinner && !hasIcon ? 'hidden' : undefined,
+        }}
+      >
+        {children}
+      </span>
     );
+    const showIconSlot = hasIcon;
     const content =
       iconPosition === 'right' ? (
         <>
           {textEl}
-          {afterTextSpinner}
+          {afterTextSlot}
           {showIconSlot && iconSlot}
         </>
       ) : (
         <>
           {showIconSlot && iconSlot}
           {textEl}
-          {afterTextSpinner}
+          {afterTextSlot}
         </>
       );
 
     const sharedProps = {
       style: { ...base, ...variantStyle, ...style },
       className,
-      onMouseEnter: (e: React.MouseEvent) => {
+      'aria-pressed': active === undefined ? undefined : active,
+      onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
         setHovered(true);
-        (rest as React.HTMLAttributes<HTMLElement>).onMouseEnter?.(
-          e as React.MouseEvent<HTMLElement>
-        );
+        onMouseEnter?.(e);
       },
-      onMouseLeave: (e: React.MouseEvent) => {
+      onMouseLeave: (e: React.MouseEvent<HTMLElement>) => {
         setHovered(false);
-        (rest as React.HTMLAttributes<HTMLElement>).onMouseLeave?.(
-          e as React.MouseEvent<HTMLElement>
-        );
+        onMouseLeave?.(e);
+      },
+      onFocus: (e: React.FocusEvent<HTMLElement>) => {
+        setFocusVisible(e.currentTarget.matches(':focus-visible'));
+        onFocus?.(e);
+      },
+      onBlur: (e: React.FocusEvent<HTMLElement>) => {
+        setFocusVisible(false);
+        onBlur?.(e);
       },
     };
 
+    // Bez-text + bez-ikona + loading: spinner překryje celé tlačítko.
+    const rootSpinner = replaceSpinner && !hasIcon ? <span style={overlay}>{spinnerEl}</span> : null;
+
+    let el: React.ReactElement;
     if (isAnchor) {
-      const { href, target, rel, ...anchorRest } = rest as ButtonAsAnchorProps;
-      return (
+      const { href, target, rel, ...anchorRest } = elementRest as ButtonAsAnchorProps;
+      el = (
         <a
           ref={ref as React.Ref<HTMLAnchorElement>}
           href={href}
@@ -324,23 +437,27 @@ export const Button = React.forwardRef<
           {...sharedProps}
         >
           {content}
+          {rootSpinner}
         </a>
+      );
+    } else {
+      const { disabled, type = 'button', ...buttonRest } = elementRest as ButtonAsButtonProps;
+      el = (
+        <button
+          ref={ref as React.Ref<HTMLButtonElement>}
+          type={type}
+          disabled={isDisabled}
+          aria-busy={loading || undefined}
+          {...(buttonRest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+          {...sharedProps}
+        >
+          {content}
+          {rootSpinner}
+        </button>
       );
     }
 
-    const { disabled, type = 'button', ...buttonRest } = rest as ButtonAsButtonProps;
-    return (
-      <button
-        ref={ref as React.Ref<HTMLButtonElement>}
-        type={type}
-        disabled={isDisabled}
-        aria-busy={loading || undefined}
-        {...(buttonRest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
-        {...sharedProps}
-      >
-        {content}
-      </button>
-    );
+    return tooltip ? <Tooltip content={tooltip}>{el}</Tooltip> : el;
   }
 );
 

@@ -55,6 +55,10 @@ export interface DrawerProps {
   variant?: 'edge' | 'floating';
   /** Odsazení plovoucího panelu od okrajů viewportu v px (`variant="floating"`). @default 16 */
   floatingOffset?: number;
+  /** Odsazení plovoucího panelu od horního okraje v px. Přepíše `floatingOffset` (`variant="floating"`). */
+  offsetTop?: number;
+  /** Odsazení plovoucího panelu od dolního okraje v px (např. nad tab barem). Přepíše `floatingOffset` (`variant="floating"`). */
+  offsetBottom?: number;
   /** Zavře šuplík stisknutím klávesy Escape. @default true */
   closeOnEscape?: boolean;
   /**
@@ -119,6 +123,8 @@ export const Drawer: React.FC<DrawerProps> = ({
   position = 'right',
   variant = 'edge',
   floatingOffset = 16,
+  offsetTop,
+  offsetBottom,
   title,
   children,
   footer,
@@ -145,8 +151,10 @@ export const Drawer: React.FC<DrawerProps> = ({
 
   const resolvedWidth = typeof width === 'number' ? `${width}px` : width;
   const isFloating = variant === 'floating';
+  const topOffset = isFloating ? (offsetTop ?? floatingOffset) : 0;
+  const bottomOffset = isFloating ? (offsetBottom ?? floatingOffset) : 0;
 
-  const { zIndex, contextValue } = useOverlay({
+  const { id: overlayId, zIndex, contextValue } = useOverlay({
     open: visible,
     kind: 'modal',
     onEscape: closeOnEscape ? onClose : () => {},
@@ -154,7 +162,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     zIndex: zIndexProp,
   });
 
-  useFocusTrap(panelRef, { active: visible, initialFocus });
+  useFocusTrap(panelRef, { active: visible, initialFocus, overlayId });
 
   // ── Open / close animation ──────────────────────────────────────────────
 
@@ -240,8 +248,8 @@ export const Drawer: React.FC<DrawerProps> = ({
         className={className}
         style={{
           position: 'absolute',
-          top: isFloating ? floatingOffset : 0,
-          bottom: isFloating ? floatingOffset : 0,
+          top: topOffset,
+          bottom: bottomOffset,
           [position]: isFloating ? floatingOffset : 0,
           width: resolvedWidth,
           maxWidth: isFloating ? `calc(100vw - ${floatingOffset * 2}px)` : '100vw',
@@ -281,7 +289,7 @@ export const Drawer: React.FC<DrawerProps> = ({
               <h2
                 style={{
                   margin: 0,
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '18px',
                   fontWeight: 600,
                   lineHeight: 'normal',
@@ -331,7 +339,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             flex: 1,
             overflowY: 'auto',
             padding: disableBodyPadding ? 0 : '20px 24px',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '14px',
             lineHeight: '1.6',
             color: t.bodyText,

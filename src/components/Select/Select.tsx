@@ -7,6 +7,7 @@ import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 import { assignRef } from '../../utils/refs';
+import { controlHeight, controlFontSize, controlPaddingX, controlIconSize, fieldLabelGap, focusRing } from '../../tokens';
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────
 
@@ -56,8 +57,8 @@ const tokens = {
     dropdownBg: 'rgba(24,24,24,0.95)',
     dropdownBorder: 'rgba(255,255,255,0.12)',
     optionHover: 'rgba(255,255,255,0.06)',
-    optionSelected: 'rgba(232,97,45,0.12)',
-    optionSelectedText: '#E8612D',
+    optionSelected: 'rgba(252,79,0,0.12)',
+    optionSelectedText: '#FC4F00',
     groupText: 'rgba(255,255,255,0.4)',
     tagBg: 'rgba(255,255,255,0.12)',
     tagText: '#eaeaea',
@@ -76,8 +77,8 @@ const tokens = {
     dropdownBg: 'rgba(255,255,255,0.95)',
     dropdownBorder: 'rgba(0,0,0,0.1)',
     optionHover: 'rgba(0,0,0,0.04)',
-    optionSelected: 'rgba(232,97,45,0.08)',
-    optionSelectedText: '#E8612D',
+    optionSelected: 'rgba(252,79,0,0.08)',
+    optionSelectedText: '#FC4F00',
     groupText: 'rgba(0,0,0,0.4)',
     tagBg: 'rgba(0,0,0,0.08)',
     tagText: '#1a1a1a',
@@ -92,15 +93,17 @@ const ANIM_DURATION = 180; // ms
 
 // ─── Size config ─────────────────────────────────────────────────────────────
 
+// tagHeight = výška pole - 2px rámeček - 8px rezerva, aby se tagy vešly do fixní výšky
 const sizeConfig = {
-  sm: { padding: '6px 10px', fontSize: '14px', iconSize: 14, gap: '8px', tagFont: '12px' },
-  md: { padding: '8px 12px', fontSize: '16px', iconSize: 16, gap: '10px', tagFont: '13px' },
-  lg: { padding: '10px 14px', fontSize: '18px', iconSize: 18, gap: '12px', tagFont: '14px' },
+  xs: { height: controlHeight.xs, padX: controlPaddingX.xs, fontSize: `${controlFontSize.xs}px`, iconSize: controlIconSize.xs, gap: '6px', tagFont: '11px', tagHeight: 18 },
+  sm: { height: controlHeight.sm, padX: controlPaddingX.sm, fontSize: `${controlFontSize.sm}px`, iconSize: controlIconSize.sm, gap: '8px', tagFont: '12px', tagHeight: 22 },
+  md: { height: controlHeight.md, padX: controlPaddingX.md, fontSize: `${controlFontSize.md}px`, iconSize: controlIconSize.md, gap: '10px', tagFont: '13px', tagHeight: 26 },
+  lg: { height: controlHeight.lg, padX: controlPaddingX.lg, fontSize: `${controlFontSize.lg}px`, iconSize: controlIconSize.lg, gap: '12px', tagFont: '14px', tagHeight: 30 },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SelectSize = 'sm' | 'md' | 'lg';
+export type SelectSize = 'xs' | 'sm' | 'md' | 'lg';
 export type SelectValue = string | number;
 
 export interface SelectOption<V = string> {
@@ -122,7 +125,8 @@ export interface SelectOptionGroup<V = string> {
 
 export type SelectOptions<V = string> = (SelectOption<V> | SelectOptionGroup<V>)[];
 
-interface SelectBaseProps<V> {
+interface SelectBaseProps<V>
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'children' | 'placeholder' | 'id' | 'style' | 'className' | 'onSelect'> {
   /** Dostupné položky k výběru. Položky lze seskupit: `{ label: 'Skupina', options: [...] }`. */
   options: SelectOptions<V>;
 
@@ -176,7 +180,8 @@ interface SelectBaseProps<V> {
   /** Zástupný text zobrazený při prázdném výběru. */
   placeholder?: string;
   /**
-   * Velikostní preset (shodný s Input / DatePicker / Combobox).
+   * Velikostní preset (shodný s Input / DatePicker / Combobox). Výška pole:
+   * xs 28 / sm 32 / md 36 / lg 40 px.
    * @default 'md'
    */
   size?: SelectSize;
@@ -188,6 +193,7 @@ interface SelectBaseProps<V> {
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro kořenový obal. */
   className?: string;
+  // Ostatní HTML atributy (`aria-*`, `data-*`, `title`, `role`…) se propouštějí na kořenový obal.
 }
 
 // `null` přichází jen z tlačítka vymazání, proto je v typu jen s `clearable`.
@@ -292,6 +298,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
   id,
   style,
   className,
+  ...rest
 }, ref) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -308,6 +315,10 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const openRef = useRef(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const labelId = `${selectId}-label`;
+
+  useEffect(() => () => { if (closeTimerRef.current) clearTimeout(closeTimerRef.current); }, []);
 
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false); // controls portal mount
@@ -327,6 +338,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
   const doOpen = useCallback(() => {
     if (openRef.current) return;
     openRef.current = true;
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     setOpen(true);
     setVisible(true);
     setAnimState('opening');
@@ -343,11 +355,11 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
     setAnimState('closing');
     setSearch('');
     onOpenChange?.(false);
-    const timer = setTimeout(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
       setVisible(false);
       setAnimState('idle');
     }, duration);
-    return () => clearTimeout(timer);
   }, [onOpenChange, duration]);
 
   const { zIndex, contextValue, contains } = useOverlay({
@@ -497,6 +509,12 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (isDisabled) return;
+    if (e.key === 'Tab') {
+      doClose();
+      return;
+    }
+    // Enter / mezerník na vnitřním tlačítku (vymazat, odebrat tag) nesmí otevřít seznam
+    if ((e.target as HTMLElement).tagName === 'BUTTON') return;
 
     switch (e.key) {
       case 'ArrowDown':
@@ -528,9 +546,6 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
           e.preventDefault();
           doClose();
         }
-        break;
-      case 'Tab':
-        doClose();
         break;
     }
   };
@@ -597,10 +612,11 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
     display: 'flex',
     alignItems: 'center',
     gap: sc.gap,
+    height: sc.height,
     backgroundColor: isDisabled ? t.backgroundDisabled : t.background,
     border: `1px solid ${hasError ? t.borderError : open ? t.borderFocus : t.border}`,
     borderRadius: '8px',
-    padding: sc.padding,
+    padding: `0 ${sc.padX}px`,
     boxSizing: 'border-box',
     transition: 'border-color 0.15s ease',
     opacity: isDisabled ? 0.6 : 1,
@@ -616,7 +632,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
     gap: '10px',
     padding: '9px 10px',
     borderRadius: '6px',
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '14px',
     fontWeight: selected ? 500 : 400,
     lineHeight: 1.35,
@@ -632,6 +648,22 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
     userSelect: 'none',
     marginBottom: '2px',
   });
+
+  const innerButtonStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    cursor: 'pointer',
+    padding: '2px',
+    margin: 0,
+    background: 'transparent',
+    border: 'none',
+    borderRadius: '4px',
+    outline: 'none',
+  };
+  const ringOn = (e: React.FocusEvent<HTMLButtonElement>) => { e.currentTarget.style.boxShadow = focusRing; };
+  const ringOff = (e: React.FocusEvent<HTMLButtonElement>) => { e.currentTarget.style.boxShadow = 'none'; };
 
   // ── Dropdown (rendered via portal) ─────────────────────────────────────
 
@@ -682,7 +714,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
                   background: 'transparent',
                   border: 'none',
                   outline: 'none',
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '14px',
                   color: t.text,
                   boxSizing: 'border-box',
@@ -728,7 +760,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
             {!asyncLoading && filteredOptions.length === 0 && !creatable && (
               <div style={{
                 padding: '16px',
-                fontFamily: "'Zalando Sans', sans-serif",
+                fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                 fontSize: '13px',
                 color: t.placeholder,
                 textAlign: 'center',
@@ -745,7 +777,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
                   gap: '10px',
                   padding: '9px 10px',
                   borderRadius: '6px',
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '14px',
                   color: t.optionSelectedText,
                   cursor: 'pointer',
@@ -775,7 +807,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
                     role="presentation"
                     style={{
                       padding: `${rowIdx > 0 ? '10px' : '4px'} 10px 4px`,
-                      fontFamily: "'Zalando Sans Expanded', sans-serif",
+                      fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                       fontSize: '10px',
                       fontWeight: 500,
                       textTransform: 'uppercase',
@@ -830,15 +862,18 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
 
   return (
     <div
-      style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '4px', ...style }}
+      {...rest}
+      style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, ...style }}
       className={className}
     >
       {/* Label */}
       {label && (
         <label
+          id={labelId}
           htmlFor={selectId}
+          onClick={() => triggerRef.current?.focus()}
           style={{
-            fontFamily: "'Zalando Sans Expanded', sans-serif",
+            fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
             fontStyle: 'normal',
             fontWeight: 400,
             fontSize: '10px',
@@ -863,6 +898,8 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-labelledby={label ? labelId : undefined}
+        aria-label={label ? undefined : rest['aria-label']}
         aria-disabled={isDisabled || undefined}
         tabIndex={isDisabled ? -1 : 0}
         style={triggerStyle}
@@ -873,10 +910,10 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'nowrap', gap: '4px', alignItems: 'center', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' }}>
           {selectedValues.length === 0 && (
             <span style={{
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: sc.fontSize,
               color: t.placeholder,
-              lineHeight: 'normal',
+              lineHeight: 1.25,
               whiteSpace: 'nowrap',
             }}>
               {placeholder}
@@ -887,10 +924,11 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
             ? chipDisplay === 'count' && selectedValues.length > 0
               ? (
                 <span style={{
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: sc.fontSize,
                   color: t.text,
-                  lineHeight: 'normal',
+                  lineHeight: 1.25,
+                  whiteSpace: 'nowrap',
                 }}>
                   {selectedValues.length} vybráno
                 </span>
@@ -907,10 +945,12 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
                         backgroundColor: t.tagBg,
                         color: t.tagText,
                         borderRadius: '4px',
-                        padding: '2px 8px',
-                        fontFamily: "'Zalando Sans', sans-serif",
+                        height: sc.tagHeight,
+                        boxSizing: 'border-box',
+                        padding: '0 4px 0 8px',
+                        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                         fontSize: sc.tagFont,
-                        lineHeight: 'normal',
+                        lineHeight: 1.2,
                         flexShrink: 0,
                         whiteSpace: 'nowrap',
                       }}
@@ -919,17 +959,19 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
                         {renderValue && opt ? renderValue(opt) : getLabel(v)}
                       </span>
                       {!isDisabled && (
-                        <span
-                          role="button"
-                          tabIndex={-1}
-                          style={{ cursor: 'pointer', display: 'flex', opacity: 0.7 }}
+                        <button
+                          type="button"
+                          aria-label={`Odebrat ${getLabel(v)}`}
+                          onFocus={ringOn}
+                          onBlur={ringOff}
+                          style={{ ...innerButtonStyle, padding: '1px', opacity: 0.7 }}
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleOption(v);
                           }}
                         >
-                          <XIcon size={14} color={t.tagText} />
-                        </span>
+                          <XIcon size={12} color={t.tagText} />
+                        </button>
                       )}
                     </span>
                   );
@@ -938,10 +980,10 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
                 const opt = findOption(selectedValues[0]);
                 return (
                   <span style={{
-                    fontFamily: "'Zalando Sans', sans-serif",
+                    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                     fontSize: sc.fontSize,
                     color: t.text,
-                    lineHeight: 'normal',
+                    lineHeight: 1.25,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -955,15 +997,16 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
         {/* Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
           {showClear && (
-            <span
-              role="button"
-              tabIndex={-1}
+            <button
+              type="button"
               aria-label="Vymazat výběr"
-              style={{ cursor: 'pointer', display: 'flex', padding: '2px' }}
+              onFocus={ringOn}
+              onBlur={ringOff}
+              style={innerButtonStyle}
               onClick={handleClear}
             >
               <XIcon size={sc.iconSize - 2} color={t.placeholder} />
-            </span>
+            </button>
           )}
           {loading
             ? <Spinner size={sc.iconSize} color={t.placeholder} />
@@ -975,7 +1018,7 @@ const SelectInner = React.forwardRef<HTMLDivElement, SelectInternalProps>(({
       {/* Error message */}
       {errorMessage && (
         <span style={{
-          fontFamily: "'Zalando Sans', sans-serif",
+          fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
           fontSize: '12px',
           color: t.borderError,
           lineHeight: 'normal',
@@ -1060,11 +1103,11 @@ export const SelectGroup: React.FC<SelectGroupProps> = ({
   const labelFor = htmlFor ?? autoId;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', ...style }} className={className}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, ...style }} className={className}>
       <label
         htmlFor={labelFor}
         style={{
-          fontFamily: "'Zalando Sans Expanded', sans-serif",
+          fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
           fontStyle: 'normal',
           fontWeight: 400,
           fontSize: '10px',

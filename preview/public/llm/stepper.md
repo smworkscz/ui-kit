@@ -17,6 +17,7 @@ Step wizard for multi-step processes.
 | `orientation` | `'horizontal' | 'vertical'` | 'horizontal' |  | Orientation. |
 | `clickable` | `boolean | 'completed'` | false |  | Allow clicking steps. |
 | `onStepClick` | `(index: number) => void` | — |  | Step click callback. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

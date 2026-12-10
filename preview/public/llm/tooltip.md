@@ -21,6 +21,7 @@ Hover tooltip bubble.
 | `offset` | `[number, number]` | [0, 0] |  | Offset from trigger/cursor in px. |
 | `openDelay` | `number` | — |  | Open delay in ms. Overrides delay. |
 | `closeDelay` | `number` | 0 |  | Close delay in ms for hover-out grace. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the tooltip bubble. |
 
 ## Usage
 

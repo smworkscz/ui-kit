@@ -60,11 +60,38 @@
 | Badge | `10px` | 400 | `text-transform: uppercase` (Expanded) |
 | Small body | `12px` | 400 | Popisy, sekundární text |
 | Body | `14px` | 400–500 | Výchozí velikost textu |
-| Input | `16px` | 400 | Vyhledávací pole |
+| Ovládací prvky | `12 / 13 / 14 / 16px` | 400 | xs / sm / md / lg, stejně pro tlačítka i pole (`controlFontSize`) |
 | Title | `18px` | 600 | Záhlaví modálů, sekcí |
 
 ### Dostupné váhy
 200 (ExtraLight), 300 (Light), 400 (Regular), 500 (Medium), 600 (SemiBold), 700 (Bold), 900 (Black)
+
+### Fonty jako CSS proměnné
+Komponenty používají `var(--sm-ui-font, 'Zalando Sans', sans-serif)` a
+`var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)` (konstanty `fonts.body` / `fonts.heading`
+z `src/tokens.ts`). Nikdy nepiš název fontu natvrdo. V SVG dávej font přes `style={{ fontFamily }}`,
+atribut `fontFamily` CSS proměnnou nevyhodnotí.
+
+---
+
+## Ovládací prvky (výšky)
+
+Jedna škála pro všechny ovládací prvky (`controlHeight` v `src/tokens.ts`):
+
+| Velikost | Výška | Písmo | Padding X | Ikona |
+|----------|-------|-------|-----------|-------|
+| `xs` | `28px` | `12px` | `8px` | `14px` |
+| `sm` | `32px` | `13px` | `10px` | `14px` |
+| `md` (výchozí) | `36px` | `14px` | `12px` | `16px` |
+| `lg` | `40px` | `16px` | `14px` | `18px` |
+
+Pravidla:
+- pevná `height` + `box-sizing: border-box` + vždy `1px` rámeček (u variant bez rámečku `transparent`),
+- obsah svisle centrovaný flexem (`align-items: center`), `line-height` explicitně (ne `normal`),
+- čtvercové tlačítko s ikonou: šířka = výška,
+- mezera popisek-pole `6px` u všech polí (`fieldLabelGap`),
+- focus ring jednotně `0 0 0 3px rgba(252,79,0,0.25)` (`focusRing`) přes `:focus-visible`,
+- na dotykových zařízeních kit globálně zvedne písmo polí s třídou `sm-ui-input` na 16px (zoom v iOS Safari).
 
 ---
 
@@ -174,6 +201,7 @@ přenastavit globálně (a skládat vlastní overlaye deterministicky bez magic 
 | `--sm-ui-z-overlay` | `99998` | Backdrop overlaye: Modal, Drawer, Sheet, Spotlight, CommandMenu, ConfirmDialog |
 | `--sm-ui-z-popover` | `99999` | Plovoucí prvky: DropdownMenu, Popover, Tooltip, Select/Combobox/DatePicker/ColorPicker/PhoneInput dropdown |
 | `--sm-ui-z-toast` | `100050` | Toasty, vždy nad overlayi kitu |
+| `--sm-ui-z-navbar` | `1000` | `Navbar sticky` (pod overlayi kitu) |
 
 ```css
 /* Přenastavení vrstvení v aplikaci */

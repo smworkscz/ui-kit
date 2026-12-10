@@ -7,13 +7,13 @@ const tokens = {
   dark: {
     text: '#ACACAC',
     activeText: '#ffffff',
-    linkHover: '#E8612D',
+    linkHover: '#FC4F00',
     separator: 'rgba(255,255,255,0.3)',
   },
   light: {
     text: '#888888',
     activeText: '#1a1a1a',
-    linkHover: '#E8612D',
+    linkHover: '#FC4F00',
     separator: 'rgba(0,0,0,0.25)',
   },
 } as const;
@@ -88,7 +88,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
         display: 'flex',
         alignItems: 'center',
         gap: '8px',
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         fontSize: '14px',
         lineHeight: 'normal',
         ...style,

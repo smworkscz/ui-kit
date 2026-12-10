@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Minus as MinusIcon, Plus as PlusIcon, CaretUp as CaretUpIcon, CaretDown as CaretDownIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { controlHeight, controlFontSize, controlPaddingX, controlIconSize, fieldLabelGap } from '../../tokens';
 import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
@@ -41,17 +42,19 @@ const tokens = {
 // ─── Size config ─────────────────────────────────────────────────────────────
 
 const sizeConfig = {
-  sm: { padding: '6px 10px', fontSize: '14px', iconSize: 14, height: '30px', buttonPadding: '6px' },
-  md: { padding: '8px 12px', fontSize: '16px', iconSize: 16, height: '36px', buttonPadding: '8px' },
-  lg: { padding: '10px 14px', fontSize: '18px', iconSize: 18, height: '42px', buttonPadding: '10px' },
+  xs: { padX: controlPaddingX.xs, fontSize: `${controlFontSize.xs}px`, iconSize: controlIconSize.xs, height: controlHeight.xs },
+  sm: { padX: controlPaddingX.sm, fontSize: `${controlFontSize.sm}px`, iconSize: controlIconSize.sm, height: controlHeight.sm },
+  md: { padX: controlPaddingX.md, fontSize: `${controlFontSize.md}px`, iconSize: controlIconSize.md, height: controlHeight.md },
+  lg: { padX: controlPaddingX.lg, fontSize: `${controlFontSize.lg}px`, iconSize: controlIconSize.lg, height: controlHeight.lg },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type NumberInputSize = 'sm' | 'md' | 'lg';
+export type NumberInputSize = 'xs' | 'sm' | 'md' | 'lg';
 export type NumberInputVariant = 'default' | 'compact' | 'inline';
 
-interface NumberInputBaseProps {
+interface NumberInputBaseProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'size' | 'type'> {
   /** Minimální povolená hodnota. */
   min?: number;
   /** Maximální povolená hodnota. */
@@ -72,9 +75,11 @@ interface NumberInputBaseProps {
   disabled?: boolean;
   /**
    * Velikostní preset.
-   * - `'sm'` -- kompaktní
-   * - `'md'` -- výchozí
-   * - `'lg'` -- velký
+   * Pevná výška (border-box) a velikost písma:
+   * - `'xs'` -- 28px, font 12px
+   * - `'sm'` -- 32px, font 13px
+   * - `'md'` -- výchozí, 36px, font 14px
+   * - `'lg'` -- 40px, font 16px
    * @default 'md'
    */
   size?: NumberInputSize;
@@ -100,7 +105,10 @@ interface NumberInputBaseProps {
    * od získání fokusu změnila.
    */
   onCommit?: (value: number | null) => void;
-  /** `id` nativního inputu. Automaticky generováno, pokud chybí. */
+  /**
+   * `id` nativního inputu. Automaticky generováno, pokud chybí.
+   * Ostatní nativní atributy (`aria-*`, `data-*`, `autoFocus`, …) se předají nativnímu `<input>`.
+   */
   id?: string;
   /** Atribut `name` nativního inputu. */
   name?: string;
@@ -180,6 +188,10 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
       name,
       style,
       className,
+      onFocus,
+      onBlur,
+      onKeyDown,
+      ...rest
     },
     ref
   ) => {
@@ -301,13 +313,15 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
       return next;
     };
 
-    const handleBlur = () => {
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
       setFocused(false);
+      onBlur?.(e);
       const committed = commitValue();
       if (onCommit && committed !== focusValueRef.current) onCommit(committed);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      onKeyDown?.(e);
       if (e.key === 'ArrowUp') {
         e.preventDefault();
         increment();
@@ -357,7 +371,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: sc.buttonPadding,
+      padding: 0,
       border: 'none',
       background: hoveredBtn === side && canClick && !disabled ? t.buttonHoverBg : t.buttonBg,
       color: canClick && !disabled ? t.buttonText : t.placeholder,
@@ -365,7 +379,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
       flexShrink: 0,
       transition: 'background-color 0.12s ease',
       height: '100%',
-      minWidth: sc.height,
+      minWidth: sc.height - 2,
       userSelect: 'none',
     });
 
@@ -375,11 +389,13 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
       background: 'transparent',
       border: 'none',
       outline: 'none',
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: sc.fontSize,
-      lineHeight: 'normal',
+      lineHeight: 1.25,
+      padding: 0,
+      margin: 0,
       color: t.text,
       textAlign: 'center',
       cursor: disabled ? 'not-allowed' : 'text',
@@ -388,7 +404,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
     };
 
     const labelStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans Expanded', sans-serif",
+      fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 400,
       fontSize: '10px',
@@ -399,16 +415,16 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
     };
 
     const affixStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontSize: sc.fontSize,
       color: t.placeholder,
       flexShrink: 0,
       userSelect: 'none',
-      lineHeight: 'normal',
+      lineHeight: 1.25,
     };
 
     const bottomTextStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontSize: '12px',
       lineHeight: 'normal',
     };
@@ -424,7 +440,8 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
       color: canClick && !disabled ? t.buttonText : t.placeholder,
       cursor: disabled || !canClick ? 'not-allowed' : 'pointer',
       padding: '0 6px',
-      height: '14px',
+      flex: 1,
+      minHeight: 0,
       flexShrink: 0,
       transition: 'background-color 0.12s ease',
       userSelect: 'none',
@@ -433,6 +450,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
 
     const inputEl = (align: 'left' | 'center') => (
       <input
+        {...rest}
         ref={ref}
         id={inputId}
         name={name}
@@ -443,7 +461,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
         placeholder={placeholder}
         required={required}
         onChange={handleInputChange}
-        onFocus={() => { setFocused(true); focusValueRef.current = value; }}
+        onFocus={(e) => { setFocused(true); focusValueRef.current = value; onFocus?.(e); }}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         disabled={disabled}
@@ -480,7 +498,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
       display: fullWidth ? 'flex' : 'inline-flex',
       width: fullWidth ? '100%' : undefined,
       flexDirection: 'column',
-      gap: '6px',
+      gap: `${fieldLabelGap}px`,
       ...style,
     };
 
@@ -511,7 +529,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
 
           <div style={wrapperStyle}>
             {/* Input area */}
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '4px', padding: sc.padding, minWidth: 0 }}>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '4px', padding: `0 ${sc.padX}px`, minWidth: 0 }}>
               {prefix && <span style={affixStyle}>{prefix}</span>}
               {inputEl('left')}
               {suffix && <span style={affixStyle}>{suffix}</span>}
@@ -524,6 +542,7 @@ const NumberInputInner = React.forwardRef<HTMLInputElement, NumberInputInternalP
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
+              alignSelf: 'stretch',
               borderLeft: `1px solid ${hasError ? t.borderError : focused ? t.borderFocus : t.border}`,
               transition: 'border-color 0.15s ease',
             }}>

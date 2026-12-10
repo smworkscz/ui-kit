@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import { fieldLabelGap } from '../../tokens';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 
@@ -32,7 +33,8 @@ const tokens = {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface OTPInputProps {
+export interface OTPInputProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'children' | 'style' | 'className'> {
   /** Počet polí (číslic). @default 6 */
   length?: number;
   /** Aktuální hodnota jako řetězec číslic. */
@@ -53,7 +55,10 @@ export interface OTPInputProps {
   separator?: React.ReactNode;
   /** Další inline styly pro obalový `<div>`. */
   style?: React.CSSProperties;
-  /** Dodatečná CSS třída pro obalový `<div>`. */
+  /**
+   * Dodatečná CSS třída pro obalový `<div>`.
+   * Ostatní HTML atributy (`aria-*`, `data-*`, `id`, …) se předají obalovému `<div>`.
+   */
   className?: string;
 }
 
@@ -84,6 +89,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
   separator = '-',
   style,
   className,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -222,7 +228,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
   // ── Styles ─────────────────────────────────────────────────────────
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',
@@ -242,7 +248,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontFamily: "'Zalando Sans', sans-serif",
+      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
       fontStyle: 'normal',
       fontWeight: 500,
       fontSize: '20px',
@@ -275,7 +281,8 @@ export const OTPInput: React.FC<OTPInputProps> = ({
 
   return (
     <div
-      style={{ display: 'inline-flex', flexDirection: 'column', gap: '6px', ...style }}
+      {...rest}
+      style={{ display: 'inline-flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, ...style }}
       className={className}
     >
       {label && (
@@ -290,7 +297,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
             {separatorAfter && i > 0 && i % separatorAfter === 0 && (
               <span
                 style={{
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '20px',
                   fontWeight: 500,
                   color: t.text,
@@ -324,7 +331,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
       </div>
 
       {errorMessage && (
-        <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
+        <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
           {errorMessage}
         </span>
       )}

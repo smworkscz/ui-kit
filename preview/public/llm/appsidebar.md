@@ -23,6 +23,7 @@ Collapsible application sidebar with glass effect, edge or floating variant, opt
 | `collapseLabel` | `{ collapse: string; expand: string }` | — |  | Labels of the built-in button. |
 | `header` | `ReactNode` | — |  | Non-scrolling header above the navigation (logo). |
 | `footer` | `ReactNode` | — |  | Non-scrolling footer below the navigation (profile). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

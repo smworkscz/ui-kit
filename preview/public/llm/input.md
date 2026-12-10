@@ -20,12 +20,14 @@ Text input with icon support, loading state, validation, clear button, and passw
 | `loading` | `boolean` | false |  | Shows spinner, makes read-only. |
 | `clearable` | `boolean` | false |  | Shows clear button. |
 | `passwordToggle` | `boolean` | — |  | Shows eye icon for password visibility. Auto-enabled for type="password". |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset. Fixed border-box height: xs 28px / sm 32px / md 36px / lg 40px (font 12 / 13 / 14 / 16px). The inline variant keeps a compact content-based height. |
 | `variant` | `'default' | 'inline'` | 'default' |  | inline = no background/border at rest, border on hover/focus. For click-to-edit in table cells. |
 | `onCommit` | `(value: string) => void` | — |  | Called on blur and Enter only when the value changed since focus (click-to-edit save). |
 | `fullWidth` | `boolean` | false |  | Stretches to full width. |
 | `disabled` | `boolean` | false |  | Disables input. |
 | `inputStyle` | `CSSProperties` | — |  | Inline styles for the native <input> (style goes to the wrapper). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>, not the native input. |
+| `...rest` | `InputHTMLAttributes` | — |  | Other native input attributes (aria-*, data-*, name, onChange, ...) pass through to the <input>. |
 
 ## Usage
 

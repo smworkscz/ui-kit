@@ -17,6 +17,8 @@ const propDefs: PropDef[] = [
   { name: 'position', type: "'left' | 'right'", defaultValue: "'right'", description: 'Strana vysunutí.' },
   { name: 'variant', type: "'edge' | 'floating'", defaultValue: "'edge'", description: 'edge = přilepený k okraji, floating = plovoucí karta s odsazením a zaoblením.' },
   { name: 'floatingOffset', type: 'number', defaultValue: '16', description: 'Odsazení plovoucího panelu od okrajů viewportu (px).' },
+  { name: 'offsetTop', type: 'number', description: 'Odsazení plovoucího panelu shora (px). Přepíše floatingOffset.' },
+  { name: 'offsetBottom', type: 'number', description: 'Odsazení plovoucího panelu zdola (px), např. nad tab barem. Přepíše floatingOffset.' },
   { name: 'title', type: 'string', description: 'Titulek záhlaví.' },
   { name: 'children', type: 'ReactNode', required: true, description: 'Obsah.' },
   { name: 'footer', type: 'ReactNode', description: 'Patička.' },
@@ -24,7 +26,7 @@ const propDefs: PropDef[] = [
   { name: 'showClose', type: 'boolean', defaultValue: 'true', description: 'Zavírací tlačítko.' },
   { name: 'closeOnOverlay', type: 'boolean', defaultValue: 'true', description: 'Zavřít kliknutím na overlay.' },
   { name: 'closeOnEscape', type: 'boolean', defaultValue: 'true', description: 'Zavřít klávesou Escape (jen pokud je drawer nejvyšší overlay).' },
-  { name: 'initialFocus', type: "'container' | 'first' | RefObject", defaultValue: "'container'", description: 'Kam přesunout fokus po otevření. Po zavření se fokus vrací.' },
+  { name: 'initialFocus', type: "'container' | 'first' | RefObject<HTMLElement | null>", defaultValue: "'container'", description: 'Kam přesunout fokus po otevření. Po zavření se fokus vrací.' },
   { name: 'disableBodyPadding', type: 'boolean', defaultValue: 'false', description: 'Vypne výchozí padding těla (20px 24px).' },
   { name: 'bodyClassName', type: 'string', description: 'CSS třída těla.' },
   { name: 'bodyStyle', type: 'CSSProperties', description: 'Inline styly těla.' },
@@ -42,6 +44,18 @@ const DrawerDemo: React.FC<{ position: string; variant: string; title: string; s
         <p style={{ fontSize: 14, lineHeight: 1.6, margin: props.disableBodyPadding ? 0 : undefined, padding: props.disableBodyPadding ? 12 : 0 }}>
           Obsah postranního panelu s detaily nebo formulářem.
         </p>
+      </Drawer>
+    </>
+  );
+};
+
+const FloatingOffsetDemo: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>Otevřít plovoucí drawer</Button>
+      <Drawer open={open} onClose={() => setOpen(false)} variant="floating" offsetTop={12} offsetBottom={80} title="Menu">
+        <p style={{ fontSize: 14 }}>Panel končí 80px nad spodním okrajem.</p>
       </Drawer>
     </>
   );
@@ -85,6 +99,11 @@ export const DrawerPage: React.FC = () => (
     <Paragraph large>Postranní vysouvací panel s glass efektem, animací a focus trapem.</Paragraph>
 
     <Playground controls={controls} render={(props) => <DrawerDemo position={props.position} variant={props.variant} title={props.title} showClose={props.showClose} disableBodyPadding={props.disableBodyPadding as boolean} />} />
+
+    <H2>Plovoucí s různým odsazením</H2>
+    <VariantShowcase label="variant=&quot;floating&quot; offsetTop=12 offsetBottom=80 (nad tab barem)">
+      <FloatingOffsetDemo />
+    </VariantShowcase>
 
     <H2>Vnořené overlaye</H2>
     <VariantShowcase label="Drawer, v něm ConfirmDialog nebo Modal se Selectem - vždy správné pořadí vrstev, Escape zavírá jen vrchní">

@@ -23,6 +23,7 @@ const t = tokens[useTheme()];
 
 ## Notes
 
+- SSR-safe (useSyncExternalStore): the server renders "light", the client re-renders with the real theme right after hydration
 - Reads data-theme attribute from <html> or <body>
 - Falls back to prefers-color-scheme media query
 - Default: "light"

@@ -52,7 +52,7 @@ export const seriesColor = (color: string | undefined, index: number): string =>
 
 export const ANIM_MS = 600;
 export const ANIM_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
-export const FONT = "'Zalando Sans', sans-serif";
+export const FONT = "var(--sm-ui-font, 'Zalando Sans', sans-serif)";
 
 // ─── Shared types ─────────────────────────────────────────────────────────────
 

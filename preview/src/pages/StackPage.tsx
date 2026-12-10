@@ -18,6 +18,9 @@ const propDefs: PropDef[] = [
   { name: 'justify', type: "'start' | 'center' | 'end' | 'between' | 'around'", defaultValue: "'start'", description: 'Rozložení.' },
   { name: 'wrap', type: 'boolean', defaultValue: 'false', description: 'Zalamování.' },
   { name: 'fullWidth', type: 'boolean', defaultValue: 'false', description: 'Plná šířka.' },
+  { name: 'children', type: 'ReactNode', description: 'Potomci rozmístění uvnitř stacku.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro kořenový element.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro kořenový element.' },
 ];
 
 const Box: React.FC<{ n: number }> = ({ n }) => {

@@ -5,15 +5,16 @@ import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
   { type: 'text', prop: 'initials', label: 'Iniciály', defaultValue: 'DC' },
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['2xs', 'xs', 'sm', 'md', 'lg', 'xl'], defaultValue: 'md' },
   { type: 'text', prop: 'borderRadius', label: 'Border radius', defaultValue: '8px' },
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'initials', type: 'string', required: true, description: '1–2 písmena zobrazená v avataru (auto-uppercase).' },
-  { name: 'size', type: "'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number", defaultValue: "'md'", description: 'Velikost: 2xs(16) xs(20) sm(32) md(40) lg(64) xl(96) nebo číslo v px.' },
+  { name: 'initials', type: 'string', required: true, description: '1 nebo 2 písmena zobrazená v avataru (auto-uppercase).' },
+  { name: 'src', type: 'string', description: 'URL obrázku. Při chybě načtení se zobrazí iniciály.' },
+  { name: 'size', type: "'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number", defaultValue: "'md'", description: '2xs (16 px), xs (20 px), sm (32 px), md (40 px), lg (64 px), xl (96 px), nebo číslo v px.' },
   { name: 'borderRadius', type: 'string | number', defaultValue: "'8px'", description: 'Zaoblení rohů.' },
-  { name: 'aria-label', type: 'string', description: 'Přístupný popisek (výchozí: "Avatar {initials}").' },
+  { name: 'aria-label', type: 'string', description: 'Přístupný popisek. Výchozí je "Avatar" + iniciály.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
 ];

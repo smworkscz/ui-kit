@@ -60,7 +60,6 @@ export const DesignTokensPage: React.FC = () => {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, marginTop: 8, marginBottom: 16 }}>
         <Swatch color="#FC4F00" label="Primary" value="#FC4F00" />
         <Swatch color="#FF6D2A" label="Primary Hover" value="#FF6D2A" />
-        <Swatch color="#E8612D" label="Accent" value="#E8612D" />
       </div>
 
       <H2>Barvy - sémantické</H2>
@@ -87,13 +86,16 @@ export const DesignTokensPage: React.FC = () => {
 
       <H2>Typografie</H2>
       <div style={{ marginTop: 8, marginBottom: 16 }}>
-        <div style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: 24, marginBottom: 8 }}>
+        <div style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: 24, marginBottom: 8 }}>
           Zalando Sans — Body text
         </div>
-        <div style={{ fontFamily: "'Zalando Sans Expanded', sans-serif", fontSize: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)", fontSize: 24, marginBottom: 16 }}>
           Zalando Sans Expanded — Headings
         </div>
       </div>
+      <Paragraph>
+        Fonty jsou CSS proměnné s fallbackem: <Code>--sm-ui-font</Code> (body) a <Code>--sm-ui-font-display</Code> (nadpisy, popisky).
+      </Paragraph>
 
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
@@ -109,6 +111,29 @@ export const DesignTokensPage: React.FC = () => {
           <TokenRow token="14px" value="Regular, 400–500" desc="Výchozí velikost textu" />
           <TokenRow token="16px" value="Regular, 400" desc="Vyhledávací pole" />
           <TokenRow token="18px" value="Regular, 600" desc="Záhlaví modálů, sekcí" />
+        </tbody>
+      </table>
+
+      <H2>Výšky ovládacích prvků</H2>
+      <Paragraph>
+        Jednotná škála pro Button, Input, Select, Combobox, DatePicker, Textarea, Tabs (pilulky) a další. Výška je pevná,
+        rámeček 1px. Písmo ovládacího prvku odpovídá velikosti.
+      </Paragraph>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
+        <thead>
+          <tr style={{ textAlign: 'left', opacity: 0.5 }}>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Token</th>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>xs / sm / md / lg</th>
+            <th style={{ padding: '8px 12px', fontWeight: 500, borderBottom: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>Popis</th>
+          </tr>
+        </thead>
+        <tbody>
+          <TokenRow token="controlHeight" value="28 / 32 / 36 / 40 px" desc="Výška ovládacího prvku" />
+          <TokenRow token="controlFontSize" value="12 / 13 / 14 / 16 px" desc="Velikost písma" />
+          <TokenRow token="controlPaddingX" value="8 / 10 / 12 / 14 px" desc="Vodorovný padding textu" />
+          <TokenRow token="controlIconSize" value="14 / 14 / 16 / 18 px" desc="Velikost ikony uvnitř prvku" />
+          <TokenRow token="fieldLabelGap" value="6 px" desc="Mezera mezi popiskem a polem (stejná u všech polí)" />
+          <TokenRow token="focusRing" value="0 0 0 3px rgba(252,79,0,0.25)" desc="Focus ring z primary barvy" />
         </tbody>
       </table>
 
@@ -159,10 +184,10 @@ export const DesignTokensPage: React.FC = () => {
         </thead>
         <tbody>
           <TokenRow token="4px" value="Tag" desc="Malé inline prvky" />
-          <TokenRow token="6px" value="Button, Dropdown item" desc="Interaktivní prvky" />
-          <TokenRow token="8px" value="Input, Spotlight item" desc="Formulářové prvky" />
+          <TokenRow token="6px" value="kbd" desc="Klávesové zkratky" />
+          <TokenRow token="8px" value="Button, Input" desc="Interaktivní a formulářové prvky" />
           <TokenRow token="12px" value="Card, Dropdown, Badge" desc="Kontejnery" />
-          <TokenRow token="16px" value="Modal, Spotlight" desc="Velké overlay" />
+          <TokenRow token="16px" value="Modal" desc="Velké overlay" />
         </tbody>
       </table>
 
@@ -186,7 +211,8 @@ tokens.theme.dark.panelBg      // 'rgba(24,24,24,0.65)'  (Drawer / Modal / Sheet
 tokens.theme.dark.panelBorder  // 'rgba(255,255,255,0.1)'
 tokens.glass.panelBlur         // 'blur(32px) saturate(1.4)'
 tokens.radius.card             // 12
-tokens.fonts.heading           // "'Zalando Sans Expanded', sans-serif"
+tokens.fonts.heading           // "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)"
+tokens.controlHeight.md        // 36
 tokens.fieldLabel              // typografie popisku pole (10px, uppercase)
 tokens.animation.duration      // 180
 
@@ -201,12 +227,15 @@ getZIndexBase('popover')       // aktuální hodnota z CSS proměnné`}</CodeBlo
           </tr>
         </thead>
         <tbody>
-          <TokenRow token="tokens.colors" value="primary, primaryHover, error, success, info, warning" desc="Brand a sémantická paleta" />
-          <TokenRow token="tokens.theme.dark / light" value="background, surface, panelBg, panelBorder, inputBg, text, placeholder, border, divider, hover, overlay" desc="Neutrální barvy per motiv" />
+          <TokenRow token="tokens.colors" value="primary, primaryHover, primaryAlpha, error, success, info, warning" desc="Brand a sémantická paleta" />
+          <TokenRow token="tokens.theme.dark / light" value="background, surface, surfaceGlass, panelBg, panelBorder, inputBg, inputBorder, text, textSecondary, textMuted, placeholder, border, divider, hover, overlay" desc="Neutrální barvy per motiv" />
           <TokenRow token="tokens.glass" value="blur, panelBlur, backdropBlur" desc="Glass efekt dropdownů, panelů, overlayů" />
-          <TokenRow token="tokens.shadows" value="elevated, high" desc="Stíny dropdownů a modálů" />
+          <TokenRow token="tokens.shadows.dark / light" value="elevated, high" desc="Stíny dropdownů a modálů" />
           <TokenRow token="tokens.radius" value="tag, kbd, button, input, badge, card, dropdown, modal" desc="Zaoblení" />
+          <TokenRow token="tokens.fonts" value="body, heading" desc="CSS proměnné s fallbackem (--sm-ui-font, --sm-ui-font-display)" />
           <TokenRow token="tokens.fieldLabel" value="fontFamily, fontSize, textTransform..." desc="Popisek pole (viz FieldLabel)" />
+          <TokenRow token="tokens.animation" value="duration, easing, hover" desc="Délky a easing přechodů" />
+          <TokenRow token="tokens.controlHeight / controlFontSize / ..." value="viz tabulka Výšky ovládacích prvků" desc="Měřítko ovládacích prvků" />
           <TokenRow token="tokens.zIndex / Z_INDEX" value="overlay, popover, toast" desc="Fallbacky z-index proměnných" />
         </tbody>
       </table>

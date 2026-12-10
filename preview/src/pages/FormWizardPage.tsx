@@ -17,6 +17,8 @@ const propDefs: PropDef[] = [
   { name: 'finishLabel', type: 'string', defaultValue: "'Dokončit'", description: 'Text tlačítka na posledním kroku.' },
   { name: 'nextLabel', type: 'string', defaultValue: "'Další'", description: 'Text tlačítka Další.' },
   { name: 'prevLabel', type: 'string', defaultValue: "'Předchozí'", description: 'Text tlačítka Předchozí.' },
+  { name: 'style', type: 'CSSProperties', description: 'Dodatečné inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 const stepPropDefs: PropDef[] = [

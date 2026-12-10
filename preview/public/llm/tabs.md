@@ -12,11 +12,14 @@ Tabbed content switcher with underline and pills variants.
 
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
-| `value` | `string` | — | Yes | Active tab value (Tabs). |
-| `onChange` | `(value: string) => void` | — | Yes | Tab change callback (Tabs). |
+| `value` | `V` | — | Yes | Active tab value (Tabs). Tabs is generic (V extends string): value / onChange are typed to your union of literals. |
+| `onChange` | `(value: V) => void` | — | Yes | Tab change callback (Tabs). |
 | `variant` | `'underline' | 'pills'` | 'underline' |  | Tab style (Tabs). |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size (Tabs). |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size (Tabs); tab height 28 / 32 / 36 / 40px. |
 | `fullWidth` | `boolean` | false |  | Stretch tabs (Tabs). |
+| `...rest` | `HTMLAttributes<HTMLDivElement>` | — |  | aria-*, data-*, id and other div attributes pass through to the Tabs root. |
+| `Tab: value, label, disabled?, icon?` | `string, string, boolean, ReactNode` | — |  | Tab props: unique value, text label, disabled flag, icon before the label. |
+| `TabPanel: value, children` | `string, ReactNode` | — |  | Panel shown while its value equals the active tab. |
 
 ## Usage
 

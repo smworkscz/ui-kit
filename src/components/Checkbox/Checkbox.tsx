@@ -164,7 +164,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: sc.fontSize,
     color: t.text,
     cursor: disabled ? 'not-allowed' : 'pointer',
@@ -173,7 +173,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   };
 
   const bottomTextStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '12px',
     lineHeight: 'normal',
   };
@@ -198,6 +198,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
           cursor: disabled ? 'not-allowed' : 'pointer',
         }}
         onClick={(e) => {
+          if (e.target === e.currentTarget.querySelector('input')) return;
           e.preventDefault();
           handleClick();
         }}
@@ -275,7 +276,7 @@ export const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
   const errorMessage = typeof error === 'string' ? error : undefined;
 
   const groupLabelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',
@@ -286,7 +287,7 @@ export const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
   };
 
   const bottomTextStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '12px',
     lineHeight: 'normal',
   };

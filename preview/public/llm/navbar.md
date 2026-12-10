@@ -17,6 +17,7 @@ Top navigation bar with logo, content, and actions slots. Optional glass effect.
 | `actions` | `ReactNode` | — |  | Right actions slot. |
 | `sticky` | `boolean` | true |  | Sticky positioning. |
 | `glass` | `boolean` | true |  | Glass effect background. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 
@@ -26,3 +27,7 @@ Top navigation bar with logo, content, and actions slots. Optional glass effect.
   <a href="/about">About</a>
 </Navbar>
 ```
+
+## Notes
+
+- Sticky z-index reads the CSS variable --sm-ui-z-navbar (default 1000); override it to place the navbar relative to your own layers

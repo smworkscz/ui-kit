@@ -88,14 +88,14 @@ export const CommandMenuPage: React.FC = () => (
       <CommandMenuDemo />
     </div>
 
-    <H2>Props — CommandMenu</H2>
+    <H2>Props - CommandMenu</H2>
     <PropsTable props={propDefs} />
 
-    <H2>Props — CommandGroup</H2>
+    <H2>Props - CommandGroup</H2>
     <Paragraph>Typ skupiny příkazů předávaný v poli <code>groups</code>.</Paragraph>
     <PropsTable props={groupPropDefs} />
 
-    <H2>Props — CommandItem</H2>
+    <H2>Props - CommandItem</H2>
     <Paragraph>Typ jednotlivého příkazu uvnitř skupiny.</Paragraph>
     <PropsTable props={itemPropDefs} />
   </PageLayout>

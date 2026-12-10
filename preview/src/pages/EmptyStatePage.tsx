@@ -20,6 +20,9 @@ const propDefs: PropDef[] = [
   { name: 'action', type: 'ReactNode', description: 'Akční prvek (tlačítko).' },
   { name: 'preset', type: "'no-data' | 'no-results' | 'no-permission' | 'error' | 'coming-soon'", description: 'Přednastavený stav s výchozí ikonou, titulkem a popisem.' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost odsazení, písma i ikony (32 / 48 / 64 px), včetně ikon presetů.' },
+  { name: '...rest', type: 'HTMLAttributes<div>', description: 'aria-*, data-*, id, role a další atributy prochází na kořenový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
+  { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
 
 export const EmptyStatePage: React.FC = () => (

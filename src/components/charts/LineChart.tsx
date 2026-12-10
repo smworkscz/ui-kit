@@ -174,7 +174,7 @@ const LineChartBase: React.FC<LineChartProps & { defaultArea: boolean }> = ({
               <g key={tick}>
                 {showGrid && <line x1={m.left} y1={y} x2={m.left + plotW} y2={y} stroke={t.gridLine} strokeWidth={1} />}
                 {showYAxis && (
-                  <text x={m.left - Y_LABEL_GAP} y={y} textAnchor="end" dominantBaseline="middle" fontFamily={FONT} fontSize={Y_LABEL_FONT} fill={t.axisText}>
+                  <text x={m.left - Y_LABEL_GAP} y={y} textAnchor="end" dominantBaseline="middle" style={{ fontFamily: FONT }} fontSize={Y_LABEL_FONT} fill={t.axisText}>
                     {valueFormat(tick)}
                   </text>
                 )}
@@ -189,7 +189,7 @@ const LineChartBase: React.FC<LineChartProps & { defaultArea: boolean }> = ({
             const stepEvery = Math.ceil(n / maxLabels);
             if (n > maxLabels && i % stepEvery !== 0 && i !== n - 1) return null;
             return (
-              <text key={i} x={xPos(i)} y={m.top + plotH + 16} textAnchor="middle" fontFamily={FONT} fontSize={11} fill={t.axisText}>
+              <text key={i} x={xPos(i)} y={m.top + plotH + 16} textAnchor="middle" style={{ fontFamily: FONT }} fontSize={11} fill={t.axisText}>
                 {cat}
               </text>
             );

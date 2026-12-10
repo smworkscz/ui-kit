@@ -183,7 +183,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               background: toggleHovered ? t.toggleHoverBg : 'transparent',
               color: toggleHovered ? t.toggleHover : t.toggle,
               cursor: 'pointer',
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: 13,
               transition: 'background-color 0.12s ease, color 0.12s ease',
               outline: 'none',

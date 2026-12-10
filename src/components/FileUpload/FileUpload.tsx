@@ -51,7 +51,7 @@ export interface UploadedFile {
 export type FileUploadVariant = 'dropzone' | 'button';
 export type FileRejectReason = 'size' | 'duplicate';
 
-export interface FileUploadProps {
+export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'style' | 'className' | 'children'> {
   /**
    * Vizuální varianta.
    * - `'dropzone'` — velká zóna s drag & drop (výchozí)
@@ -168,6 +168,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   buttonLabel,
   className,
   style,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -268,7 +269,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   );
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',
@@ -294,7 +295,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   };
 
   const bottomTextStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '12px',
     lineHeight: 'normal',
   };
@@ -308,6 +309,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         ...style,
       }}
       className={className}
+      {...rest}
     >
       {label && <span style={labelStyle}>{label}</span>}
 
@@ -343,7 +345,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           <UploadSimpleIcon size={32} color={t.textSecondary} />
           <span
             style={{
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '14px',
               color: t.textSecondary,
               textAlign: 'center',
@@ -372,7 +374,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             color: '#ffffff',
             opacity: disabled ? 0.5 : 1,
             cursor: disabled ? 'not-allowed' : 'pointer',
-            fontFamily: "'Zalando Sans Expanded', sans-serif",
+            fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
             fontSize: '14px',
             fontWeight: 400,
             lineHeight: 'normal',
@@ -433,7 +435,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           <span
             style={{
               flex: 1,
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '14px',
               color: files.length > 0 ? t.text : t.textSecondary,
               overflow: 'hidden',
@@ -452,7 +454,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
           {/* Velikost souboru */}
           {files.length === 1 && (
-            <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', color: t.textSecondary, flexShrink: 0 }}>
+            <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '12px', color: t.textSecondary, flexShrink: 0 }}>
               {formatFileSize(files[0].file.size)}
             </span>
           )}
@@ -484,7 +486,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
               <span
                 style={{
                   flex: 1,
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '13px',
                   color: t.fileText,
                   overflow: 'hidden',
@@ -496,7 +498,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
               </span>
               <span
                 style={{
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '12px',
                   color: t.textSecondary,
                   flexShrink: 0,

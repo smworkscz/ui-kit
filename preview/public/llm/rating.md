@@ -13,11 +13,12 @@ Star rating input with hover preview.
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `value` | `number` | — | Yes | Current rating. |
-| `onChange` | `(value: number) => void` | — |  | Change callback. |
+| `onChange` | `(value: number) => void` | — |  | Change callback. Without it the component is read-only. |
 | `max` | `number` | 5 |  | Maximum stars. |
 | `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
 | `readOnly` | `boolean` | false |  | Display only, no interaction. |
 | `label` | `string` | — |  | Label text. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper <div>. |
 
 ## Usage
 

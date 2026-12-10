@@ -5,24 +5,25 @@ import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
   { type: 'select', prop: 'variant', label: 'Varianta', options: ['icon', 'button'], defaultValue: 'icon' },
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
 ];
 
 const propDefs: PropDef[] = [
   { name: 'text', type: 'string', required: true, description: 'Text ke zkopírování do schránky.' },
   { name: 'children', type: 'ReactNode', description: 'Vlastní obsah tlačítka (nahrazuje výchozí ikonu/text).' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost tlačítka.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikost tlačítka, výška 28 / 32 / 36 / 40 px.' },
   { name: 'variant', type: "'icon' | 'button'", defaultValue: "'icon'", description: 'Varianta zobrazení.' },
-  { name: 'label', type: 'string', defaultValue: "'Kopírovat'", description: 'Popisek tlačítka ve variantě button.' },
+  { name: 'label', type: 'string', defaultValue: "'Kopírovat'", description: 'Popisek tlačítka ve variantě button. Slouží také jako aria-label.' },
   { name: 'successLabel', type: 'string', defaultValue: "'Zkopírováno'", description: 'Popisek po úspěšném zkopírování.' },
   { name: 'onCopy', type: '() => void', description: 'Callback volaný po úspěšném zkopírování do schránky.' },
   { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },
   { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLButtonElement>', description: 'Nativní atributy (data-*, title, id...) prochází na kořenový <button>. aria-label nastavuje komponenta z label / successLabel.' },
 ];
 
 const sampleCode = 'npm install @smworks/ui';
 
-const CopyWithToast: React.FC<{ text: string; variant?: 'icon' | 'button'; size?: 'sm' | 'md' | 'lg'; label?: string }> = ({
+const CopyWithToast: React.FC<{ text: string; variant?: 'icon' | 'button'; size?: 'xs' | 'sm' | 'md' | 'lg'; label?: string }> = ({
   text,
   variant = 'icon',
   size = 'md',
@@ -76,7 +77,8 @@ export const CopyButtonPage: React.FC = () => (
     </VariantShowcase>
 
     <H2>Velikosti</H2>
-    <VariantShowcase label="sm / md / lg">
+    <VariantShowcase label="xs / sm / md / lg">
+      <CopyWithToast text="text" variant="button" label="Extra malé" size="xs" />
       <CopyWithToast text="text" variant="button" label="Malé" size="sm" />
       <CopyWithToast text="text" variant="button" label="Střední" size="md" />
       <CopyWithToast text="text" variant="button" label="Velké" size="lg" />

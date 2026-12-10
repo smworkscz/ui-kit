@@ -1,3 +1,10 @@
+/* ── Font stacks used by the kit (override to use next/font or another family) ── */
+
+:root {
+  --sm-ui-font: 'Zalando Sans', sans-serif;
+  --sm-ui-font-display: 'Zalando Sans Expanded', sans-serif;
+}
+
 /* ── Placeholder fix ── */
 
 input::placeholder,

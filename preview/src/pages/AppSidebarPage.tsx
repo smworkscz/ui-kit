@@ -19,7 +19,7 @@ const propDefs: PropDef[] = [
   { name: 'variant', type: "'edge' | 'floating'", defaultValue: "'edge'", description: 'edge = přilepený k okraji, floating = plovoucí karta s odsazením, zaoblením a stínem.' },
   { name: 'floatingOffset', type: 'number', defaultValue: '16', description: 'Odsazení plovoucího panelu od okrajů v px.' },
   { name: 'collapsible', type: 'boolean', defaultValue: 'false', description: 'Vestavěné tlačítko sbalení / rozbalení v patičce (volá onCollapse).' },
-  { name: 'collapseLabel', type: '{ collapse, expand }', description: 'Popisky vestavěného tlačítka.' },
+  { name: 'collapseLabel', type: '{ collapse: string; expand: string }', defaultValue: "{ collapse: 'Sbalit panel', expand: 'Rozbalit panel' }", description: 'Přístupné popisky vestavěného tlačítka sbalení.' },
   { name: 'header', type: 'ReactNode', description: 'Obsah hlavičky nad navigací (logo). Nescrolluje.' },
   { name: 'footer', type: 'ReactNode', description: 'Obsah patičky pod navigací (profil). Nescrolluje.' },
   { name: 'style', type: 'CSSProperties', description: 'Další inline styly.' },

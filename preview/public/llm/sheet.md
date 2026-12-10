@@ -24,6 +24,7 @@ Lightweight panel sliding from any direction. Glass effect with overlay.
 | `disableBodyPadding` | `boolean` | false |  | Remove the default body padding (20px 24px). |
 | `bodyStyle / bodyClassName` | `CSSProperties / string` | — |  | Applied to the scrollable body. |
 | `zIndex` | `number` | — |  | Override overlay z-index for one instance. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the sheet panel. |
 
 ## Usage
 

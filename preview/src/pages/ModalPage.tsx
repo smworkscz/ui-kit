@@ -29,7 +29,7 @@ const propDefs: PropDef[] = [
   { name: 'dismissable', type: 'boolean', defaultValue: 'true', description: 'Umožní zavření (overlay/ESC/close). Když false, jen programově.' },
   { name: 'showClose', type: 'boolean', defaultValue: 'true', description: 'Zobrazí zavírací tlačítko (x).' },
   { name: 'showHeaderDivider', type: 'boolean', defaultValue: 'true', description: 'Zobrazí oddělovací čáru pod hlavičkou.' },
-  { name: 'initialFocus', type: "'container' | 'first' | RefObject", defaultValue: "'container'", description: 'Kam přesunout fokus po otevření. Po zavření se fokus vrací na původní prvek.' },
+  { name: 'initialFocus', type: "'container' | 'first' | RefObject<HTMLElement | null>", defaultValue: "'container'", description: 'Kam přesunout fokus po otevření. Po zavření se fokus vrací na původní prvek.' },
   { name: 'disableBodyPadding', type: 'boolean', defaultValue: 'false', description: 'Vypne výchozí padding těla (20px 24px) pro full-bleed obsah.' },
   { name: 'bodyClassName', type: 'string', description: 'CSS třída těla (scrollovací oblast).' },
   { name: 'bodyStyle', type: 'CSSProperties', description: 'Inline styly těla (scrollovací oblast).' },

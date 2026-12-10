@@ -19,6 +19,7 @@ Command palette / search overlay. Controlled component — filtering is done by 
 | `results` | `SpotlightItem[]` | — | Yes | Pre-filtered results: { id, label, description?, category, icon?, onSelect }. |
 | `loading` | `boolean` | false |  | Show skeleton loading state instead of results. |
 | `placeholder` | `string` | 'Hledat...' |  | Input placeholder. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the spotlight card. |
 
 ## Usage
 

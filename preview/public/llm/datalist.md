@@ -15,6 +15,7 @@ Key-value pair list for detail views. Supports multi-column grid and striped row
 | `items` | `{ label: string; value: ReactNode }[]` | — | Yes | Key-value pairs. |
 | `columns` | `number` | 1 |  | Number of columns. |
 | `striped` | `boolean` | false |  | Striped row backgrounds. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

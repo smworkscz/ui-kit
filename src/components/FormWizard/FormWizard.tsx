@@ -179,7 +179,7 @@ export const FormWizard: React.FC<FormWizardProps> = ({
     gap: '6px',
     padding: '8px 20px',
     borderRadius: '8px',
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '14px',
     fontWeight: 500,
     lineHeight: 'normal',
@@ -211,7 +211,7 @@ export const FormWizard: React.FC<FormWizardProps> = ({
         display: 'flex',
         flexDirection: isHorizontal ? 'column' : 'row',
         gap: isHorizontal ? '0' : '32px',
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         ...style,
       }}
     >

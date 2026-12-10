@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { CaretDown as CaretDownIcon, MagnifyingGlass as SearchIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
 import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
+import { controlHeight, controlFontSize, controlPaddingX, fieldLabelGap } from '../../tokens';
 import { ensurePlaceholderStyle, PLACEHOLDER_CLASS, placeholderVar } from '../../utils/placeholderStyle';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
@@ -22,8 +23,8 @@ const tokens = {
     dropdownBg: 'rgba(24,24,24,0.95)',
     dropdownBorder: 'rgba(255,255,255,0.12)',
     optionHover: 'rgba(255,255,255,0.06)',
-    optionSelected: 'rgba(232,97,45,0.12)',
-    optionSelectedText: '#E8612D',
+    optionSelected: 'rgba(252,79,0,0.12)',
+    optionSelectedText: '#FC4F00',
     shadow: '0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04) inset',
   },
   light: {
@@ -40,8 +41,8 @@ const tokens = {
     dropdownBg: 'rgba(255,255,255,0.95)',
     dropdownBorder: 'rgba(0,0,0,0.1)',
     optionHover: 'rgba(0,0,0,0.04)',
-    optionSelected: 'rgba(232,97,45,0.08)',
-    optionSelectedText: '#E8612D',
+    optionSelected: 'rgba(252,79,0,0.08)',
+    optionSelectedText: '#FC4F00',
     shadow: '0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03) inset',
   },
 } as const;
@@ -49,9 +50,10 @@ const tokens = {
 const ANIM_DURATION = 180;
 
 const sizeConfig = {
-  sm: { padding: '6px 10px', fontSize: '14px', iconSize: 14, gap: '8px', height: '32px' },
-  md: { padding: '8px 12px', fontSize: '16px', iconSize: 16, gap: '10px', height: '38px' },
-  lg: { padding: '10px 14px', fontSize: '18px', iconSize: 18, gap: '12px', height: '44px' },
+  xs: { padX: controlPaddingX.xs, fontSize: `${controlFontSize.xs}px`, flag: '14px', height: controlHeight.xs },
+  sm: { padX: controlPaddingX.sm, fontSize: `${controlFontSize.sm}px`, flag: '14px', height: controlHeight.sm },
+  md: { padX: controlPaddingX.md, fontSize: `${controlFontSize.md}px`, flag: '18px', height: controlHeight.md },
+  lg: { padX: controlPaddingX.lg, fontSize: `${controlFontSize.lg}px`, flag: '18px', height: controlHeight.lg },
 } as const;
 
 // ─── Country data ────────────────────────────────────────────────────────────
@@ -102,9 +104,10 @@ const DEFAULT_COUNTRIES: Country[] = [
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type PhoneInputSize = 'sm' | 'md' | 'lg';
+export type PhoneInputSize = 'xs' | 'sm' | 'md' | 'lg';
 
-export interface PhoneInputProps {
+export interface PhoneInputProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'size' | 'type'> {
   /** Plná mezinárodní hodnota, např. "+420123456789". */
   value?: string;
   /** Callback s plnou mezinárodní hodnotou. */
@@ -121,7 +124,11 @@ export interface PhoneInputProps {
   helperText?: string;
   /** Zakáže komponentu. @default false */
   disabled?: boolean;
-  /** Velikost. @default 'md' */
+  /**
+   * Velikost. Pevná výška (border-box) a písmo: xs 28 / 12px, sm 32 / 13px, md 36 / 14px, lg 40 / 16px.
+   * Ostatní nativní atributy (`aria-*`, `data-*`, `name`, `autoComplete`, …) se předají nativnímu `<input>`.
+   * @default 'md'
+   */
   size?: PhoneInputSize;
   /** Placeholder pro číslo. */
   placeholder?: string;
@@ -170,6 +177,10 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   placeholder = '123 456 789',
   style,
   className,
+  onFocus,
+  onBlur,
+  onPaste,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
@@ -310,7 +321,8 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
     onChange?.(selectedCountry.dialCode + num);
   };
 
-  const handlePaste = (e: React.ClipboardEvent) => {
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    onPaste?.(e);
     const pasted = e.clipboardData.getData('text').trim();
     if (pasted.startsWith('+')) {
       e.preventDefault();
@@ -361,7 +373,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   // ── Styles ──────────────────────────────────────────────────────────────
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontWeight: 400,
     fontSize: '10px',
     lineHeight: 'normal',
@@ -377,6 +389,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
     border: `1px solid ${hasError ? t.borderError : focused ? t.borderFocus : t.border}`,
     borderRadius: '8px',
     boxSizing: 'border-box',
+    height: sc.height,
     transition: 'border-color 0.15s ease',
     opacity: disabled ? 0.6 : 1,
     overflow: 'hidden',
@@ -425,7 +438,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
                   border: 'none',
                   outline: 'none',
                   background: 'transparent',
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '13px',
                   color: t.text,
                   ...placeholderVar(t.placeholder),
@@ -436,7 +449,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
           {/* Country list */}
           <div style={{ maxHeight: 240, overflowY: 'auto', padding: '4px' }}>
             {filteredCountries.length === 0 && (
-              <div style={{ padding: '16px', textAlign: 'center', fontSize: '13px', color: t.placeholder, fontFamily: "'Zalando Sans', sans-serif" }}>
+              <div style={{ padding: '16px', textAlign: 'center', fontSize: '13px', color: t.placeholder, fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)" }}>
                 Žádné výsledky
               </div>
             )}
@@ -462,10 +475,10 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
                   onMouseLeave={() => setHighlightIndex(-1)}
                 >
                   <span style={{ fontSize: '18px', flexShrink: 0 }}>{country.flag}</span>
-                  <span style={{ flex: 1, fontFamily: "'Zalando Sans', sans-serif", fontSize: '14px', color: isSelected ? t.optionSelectedText : t.text, fontWeight: isSelected ? 500 : 400 }}>
+                  <span style={{ flex: 1, fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '14px', color: isSelected ? t.optionSelectedText : t.text, fontWeight: isSelected ? 500 : 400 }}>
                     {country.name}
                   </span>
-                  <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '13px', color: t.placeholder, flexShrink: 0 }}>
+                  <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '13px', color: t.placeholder, flexShrink: 0 }}>
                     {country.dialCode}
                   </span>
                 </div>
@@ -481,9 +494,9 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   return (
     <div
       className={className}
-      style={{ display: 'inline-flex', flexDirection: 'column', gap: '6px', ...style }}
+      style={{ display: 'inline-flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, ...style }}
     >
-      {label && <label htmlFor={autoId} style={labelStyle}>{label}</label>}
+      {label && <label htmlFor={rest.id ?? autoId} style={labelStyle}>{label}</label>}
 
       <div ref={triggerRef} style={wrapperStyle}>
         {/* Country selector */}
@@ -495,20 +508,22 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
             display: 'flex',
             alignItems: 'center',
             gap: '4px',
-            padding: sc.padding,
-            paddingRight: '8px',
+            height: '100%',
+            padding: `0 8px 0 ${sc.padX}px`,
+            margin: 0,
             border: 'none',
             background: 'transparent',
             cursor: disabled ? 'not-allowed' : 'pointer',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: sc.fontSize,
+            lineHeight: 1.25,
             color: t.text,
             flexShrink: 0,
             outline: 'none',
           }}
         >
-          <span style={{ fontSize: size === 'sm' ? '14px' : '18px' }}>{selectedCountry.flag}</span>
-          <span style={{ fontSize: '13px', color: t.placeholder }}>{selectedCountry.dialCode}</span>
+          <span style={{ fontSize: sc.flag, lineHeight: 1 }}>{selectedCountry.flag}</span>
+          <span style={{ fontSize: '13px', lineHeight: 1.25, color: t.placeholder }}>{selectedCountry.dialCode}</span>
           <CaretDownIcon
             size={12}
             color={t.placeholder}
@@ -521,14 +536,15 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
 
         {/* Phone input */}
         <input
+          {...rest}
           ref={inputRef}
-          id={autoId}
+          id={rest.id ?? autoId}
           type="tel"
           value={localNumber}
           onChange={handleNumberChange}
           onPaste={handlePaste}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           placeholder={placeholder}
           disabled={disabled}
           className={PLACEHOLDER_CLASS}
@@ -538,23 +554,24 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
             border: 'none',
             outline: 'none',
             background: 'transparent',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: sc.fontSize,
+            lineHeight: 1.25,
             color: t.text,
-            padding: sc.padding,
-            paddingLeft: '8px',
+            padding: `0 ${sc.padX}px 0 8px`,
+            margin: 0,
             ...placeholderVar(t.placeholder),
           }}
         />
       </div>
 
       {errorMessage && (
-        <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
+        <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '12px', color: t.borderError, lineHeight: 'normal' }}>
           {errorMessage}
         </span>
       )}
       {!errorMessage && helperText && (
-        <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', color: t.helperText, lineHeight: 'normal' }}>
+        <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '12px', color: t.helperText, lineHeight: 'normal' }}>
           {helperText}
         </span>
       )}

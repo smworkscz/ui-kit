@@ -26,10 +26,10 @@ const tokens = {
     checkboxCheckedBg: '#FC4F00',
     checkboxCheckedBorder: '#FC4F00',
     checkboxCheck: '#ffffff',
-    sortActive: '#E8612D',
+    sortActive: '#FC4F00',
     sortInactive: 'rgba(255,255,255,0.25)',
     sortChipBg: 'rgba(255,255,255,0.06)',
-    sortChipActiveBg: 'rgba(232,97,45,0.12)',
+    sortChipActiveBg: 'rgba(252,79,0,0.12)',
     emptyBg: 'rgba(3,3,3,0.75)',
   },
   light: {
@@ -47,23 +47,23 @@ const tokens = {
     checkboxCheckedBg: '#FC4F00',
     checkboxCheckedBorder: '#FC4F00',
     checkboxCheck: '#ffffff',
-    sortActive: '#E8612D',
+    sortActive: '#FC4F00',
     sortInactive: 'rgba(0,0,0,0.2)',
     sortChipBg: 'rgba(0,0,0,0.04)',
-    sortChipActiveBg: 'rgba(232,97,45,0.08)',
+    sortChipActiveBg: 'rgba(252,79,0,0.08)',
     emptyBg: 'rgba(255,255,255,0.85)',
   },
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface MobileDataCardColumn {
+export interface MobileDataCardColumn<T = any> {
   /** Klíč dat v řádkovém objektu. */
   key: string;
   /** Zobrazovaný popisek. */
   header: string;
   /** Vlastní renderování hodnoty — stejný podpis jako Table/DataGrid. */
-  render?: (value: any, row: any, index: number) => React.ReactNode;
+  render?: (value: any, row: T, index: number) => React.ReactNode;
   /** Skrýt tento sloupec z karty. */
   hidden?: boolean;
   /** Zobrazit toto pole jako titulek karty. */
@@ -72,11 +72,11 @@ export interface MobileDataCardColumn {
   sortable?: boolean;
 }
 
-export interface MobileDataCardProps {
+export interface MobileDataCardProps<T = any> {
   /** Definice sloupců — stejný tvar jako Table/DataGrid. */
-  columns: MobileDataCardColumn[];
+  columns: MobileDataCardColumn<T>[];
   /** Pole dat. */
-  data: any[];
+  data: T[];
   /** Klíč v řádkovém objektu pro titulek karty. Alternativa k `primary` na sloupci. */
   primaryKey?: string;
   /** Klíč identifikátoru řádku. @default 'id' */
@@ -88,7 +88,7 @@ export interface MobileDataCardProps {
   /** Callback při změně výběru. */
   onSelectionChange?: (ids: string[]) => void;
   /** Callback při kliknutí na kartu. */
-  onCardClick?: (row: any) => void;
+  onCardClick?: (row: T) => void;
   /** Callback při řazení. */
   onSort?: (key: string, direction: 'asc' | 'desc') => void;
   /** Aktuální klíč řazení. */
@@ -106,7 +106,7 @@ export interface MobileDataCardProps {
   /** Mezera mezi kartami v px. @default 12 */
   gap?: number;
   /** Vykreslení akčních tlačítek v patičce karty. */
-  cardActions?: (row: any, index: number) => React.ReactNode;
+  cardActions?: (row: T, index: number) => React.ReactNode;
   /** Další inline styly. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída. */
@@ -192,7 +192,7 @@ const InternalCheckbox: React.FC<{
  * />
  * ```
  */
-export const MobileDataCard: React.FC<MobileDataCardProps> = ({
+export function MobileDataCard<T = any>({
   columns,
   data,
   primaryKey,
@@ -212,7 +212,7 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
   cardActions,
   style,
   className,
-}) => {
+}: MobileDataCardProps<T>) {
   const theme = useTheme();
   const t = tokens[theme];
 
@@ -260,7 +260,7 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
   );
 
   const toggleAll = useCallback(() => {
-    const allIds = data.map((row) => String(row[rowKey]));
+    const allIds = data.map((row) => String((row as any)[rowKey]));
     const allSelected = allIds.every((id) => selectedSet.has(id));
     const next = allSelected ? new Set<string>() : new Set(allIds);
     if (isControlled) {
@@ -271,8 +271,8 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
     }
   }, [data, rowKey, selectedSet, isControlled, onSelectionChange]);
 
-  const allSelected = data.length > 0 && data.every((row) => selectedSet.has(String(row[rowKey])));
-  const someSelected = data.some((row) => selectedSet.has(String(row[rowKey]))) && !allSelected;
+  const allSelected = data.length > 0 && data.every((row) => selectedSet.has(String((row as any)[rowKey])));
+  const someSelected = data.some((row) => selectedSet.has(String((row as any)[rowKey]))) && !allSelected;
 
   // ── Sort handler ───────────────────────────────────────────────────────
 
@@ -343,7 +343,7 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
             borderRadius: '12px',
             padding: '32px 16px',
             textAlign: 'center',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '14px',
             color: t.textSecondary,
             backdropFilter: 'blur(20px)',
@@ -365,7 +365,7 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
         display: 'flex',
         flexDirection: 'column',
         gap: `${gap}px`,
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         ...style,
       }}
     >
@@ -399,7 +399,7 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
                 style={{
                   fontSize: '12px',
                   color: t.textSecondary,
-                  fontFamily: "'Zalando Sans Expanded', sans-serif",
+                  fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                   textTransform: 'uppercase',
                   letterSpacing: '0.03em',
                 }}
@@ -426,7 +426,7 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
                       border: 'none',
                       backgroundColor: isActive ? t.sortChipActiveBg : t.sortChipBg,
                       color: isActive ? t.sortActive : t.textSecondary,
-                      fontFamily: "'Zalando Sans', sans-serif",
+                      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                       fontSize: '12px',
                       fontWeight: isActive ? 600 : 400,
                       cursor: 'pointer',
@@ -451,14 +451,14 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
 
       {/* Cards */}
       {data.map((row, rowIdx) => {
-        const id = String(row[rowKey]);
+        const id = String((row as any)[rowKey]);
         const isSelected = selectedSet.has(id);
         const isHovered = hoveredCard === id;
 
         const primaryValue = primaryCol
           ? (primaryCol.render
-            ? primaryCol.render(row[primaryCol.key], row, rowIdx)
-            : row[primaryCol.key])
+            ? primaryCol.render((row as any)[primaryCol.key], row, rowIdx)
+            : (row as any)[primaryCol.key])
           : null;
 
         return (
@@ -519,8 +519,8 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
             <div>
               {visibleColumns.map((col, colIdx) => {
                 const value = col.render
-                  ? col.render(row[col.key], row, rowIdx)
-                  : row[col.key];
+                  ? col.render((row as any)[col.key], row, rowIdx)
+                  : (row as any)[col.key];
 
                 return (
                   <div
@@ -536,7 +536,7 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
                   >
                     <span
                       style={{
-                        fontFamily: "'Zalando Sans Expanded', sans-serif",
+                        fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                         fontSize: '11px',
                         fontWeight: 500,
                         textTransform: 'uppercase',
@@ -584,6 +584,6 @@ export const MobileDataCard: React.FC<MobileDataCardProps> = ({
       })}
     </div>
   );
-};
+}
 
 MobileDataCard.displayName = 'MobileDataCard';

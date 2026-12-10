@@ -5,7 +5,7 @@ import type { PlaygroundControl, PropDef } from './shared';
 
 const controls: PlaygroundControl[] = [
   { type: 'select', prop: 'variant', label: 'Varianta', options: ['default', 'compact', 'inline'], defaultValue: 'default' },
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
   { type: 'text', prop: 'step', label: 'Krok', defaultValue: '1' },
   { type: 'boolean', prop: 'hasMin', label: 'Min (0)', defaultValue: false },
   { type: 'boolean', prop: 'hasMax', label: 'Max (100)', defaultValue: false },
@@ -27,7 +27,8 @@ const propDefs: PropDef[] = [
   { name: 'error', type: 'boolean | string', description: 'Chybový stav nebo chybová zpráva.' },
   { name: 'helperText', type: 'string', description: 'Nápovědný text pod polem (stejně jako u Input).' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže celé pole včetně tlačítek.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset. Pevná výška (border-box): xs 28 / sm 32 / md 36 / lg 40 px, písmo 12 / 13 / 14 / 16 px.' },
+  { name: 'fullWidth', type: 'boolean', defaultValue: 'false', description: 'Roztáhne pole na celou šířku kontejneru.' },
   { name: 'prefix', type: 'string', description: 'Text zobrazený před hodnotou (např. měna).' },
   { name: 'suffix', type: 'string', description: 'Text zobrazený za hodnotou (např. jednotka).' },
   { name: 'onCommit', type: '(value: number | null) => void', description: 'Voláno na blur a Enter, jen pokud se hodnota od získání fokusu změnila.' },
@@ -35,6 +36,7 @@ const propDefs: PropDef[] = [
   { name: 'name', type: 'string', description: 'Atribut name nativního inputu.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový element.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
+  { name: '...rest', type: 'InputHTMLAttributes', description: 'Ostatní nativní atributy (aria-*, data-*, onFocus, onBlur, onKeyDown, autoComplete, ...) se předají nativnímu <input>.' },
 ];
 
 const NumberInputDemo: React.FC<{ variant: any; size: any; step: string; hasMin: boolean; hasMax: boolean; disabled: boolean; allowEmpty: boolean }> = ({
@@ -97,14 +99,16 @@ const InlineDemo: React.FC = () => {
 };
 
 const SizesDemo: React.FC = () => {
+  const [x, setX] = useState(0);
   const [a, setA] = useState(0);
   const [b, setB] = useState(0);
   const [c, setC] = useState(0);
   return (
     <>
-      <NumberInput value={a} onChange={setA} size="sm" label="Small" />
-      <NumberInput value={b} onChange={setB} size="md" label="Medium" />
-      <NumberInput value={c} onChange={setC} size="lg" label="Large" />
+      <NumberInput value={x} onChange={setX} size="xs" label="XSmall (28)" />
+      <NumberInput value={a} onChange={setA} size="sm" label="Small (32)" />
+      <NumberInput value={b} onChange={setB} size="md" label="Medium (36)" />
+      <NumberInput value={c} onChange={setC} size="lg" label="Large (40)" />
     </>
   );
 };

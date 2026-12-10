@@ -18,6 +18,8 @@ const propDefs: PropDef[] = [
   { name: 'minWidth', type: 'number', defaultValue: '50', description: 'Minimální šířka ořezu v px.' },
   { name: 'minHeight', type: 'number', defaultValue: '50', description: 'Minimální výška ořezu v px.' },
   { name: 'shape', type: "'rect' | 'circle'", defaultValue: "'rect'", description: 'Tvar ořezu.' },
+  { name: 'style', type: 'CSSProperties', description: 'Dodatečné inline styly.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída.' },
 ];
 
 const CropperDemo: React.FC<{ shape: any; locked: boolean }> = ({ shape, locked }) => {

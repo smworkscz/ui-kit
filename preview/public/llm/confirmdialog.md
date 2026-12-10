@@ -25,6 +25,7 @@ Pre-built confirmation modal with confirm/cancel buttons. Uses Modal internally.
 | `loading` | `boolean` | false |  | Loading state on confirm button. |
 | `zIndex` | `number` | — |  | Override z-index; by default it renders above the overlay it was opened from (Drawer, Modal). |
 | `closeOnOverlay / closeOnEscape / dismissable` | `boolean` | true |  | Parity with Modal. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the dialog card. |
 
 ## Usage
 

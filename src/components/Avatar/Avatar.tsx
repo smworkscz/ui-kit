@@ -104,7 +104,7 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
     };
 
     const textStyle: React.CSSProperties = {
-      fontFamily: "'Zalando Sans Expanded', sans-serif",
+      fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
       fontWeight: 700,
       fontStyle: 'normal',
       // Scale font roughly to 34 % of the container size

@@ -160,8 +160,25 @@ Divider, Stack, Container, DragList, SortableList, Splitter
 The library uses **Zalando Sans** and **Zalando Sans Expanded** fonts. Import them in your app entry point:
 
 ```tsx
-import '@smworks-cz/ui-kit/dist/fonts/fonts.css';
+import '@smworks-cz/ui-kit/fonts.css';
 ```
+
+Components read the font stacks from CSS variables, so the fonts can come from anywhere (for example `next/font`,
+which renames the family):
+
+```css
+:root {
+  --sm-ui-font: var(--font-zalando-sans), sans-serif;
+  --sm-ui-font-display: var(--font-zalando-sans-expanded), sans-serif;
+}
+```
+
+Without the variables the kit falls back to `'Zalando Sans'` / `'Zalando Sans Expanded'` by name.
+
+## Next.js / SSR
+
+The bundle starts with `'use client'`, so components can be imported from Server Components files. `useTheme()` renders
+the light theme on the server and switches to the real `data-theme` right after hydration.
 
 ## Design system
 

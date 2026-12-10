@@ -129,17 +129,18 @@ export const Card: React.FC<CardProps> = ({
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '12px',
           padding: headerPad,
           paddingBottom: flushBody ? headerPad : (children || footer) ? '0' : headerPad,
           borderBottom: flushBody ? `1px solid ${t.divider}` : undefined,
         }}
       >
-        <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ minWidth: 0, flex: '1 1 auto' }}>
           {title && (
             <div
               style={{
-                fontFamily: "'Zalando Sans Expanded', sans-serif",
+                fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
                 fontWeight: 500,
                 fontSize: '16px',
                 lineHeight: 'normal',
@@ -152,7 +153,7 @@ export const Card: React.FC<CardProps> = ({
           {subtitle && (
             <div
               style={{
-                fontFamily: "'Zalando Sans', sans-serif",
+                fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                 fontSize: '13px',
                 lineHeight: 'normal',
                 color: t.textSecondary,
@@ -164,7 +165,7 @@ export const Card: React.FC<CardProps> = ({
           )}
         </div>
         {headerActions && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', maxWidth: '100%' }}>
             {headerActions}
           </div>
         )}

@@ -21,6 +21,8 @@ const propDefs: PropDef[] = [
   { name: 'offset', type: '[number, number]', defaultValue: '[0, 0]', description: 'Posun od triggeru/kurzoru v px.' },
   { name: 'openDelay', type: 'number', description: 'Prodleva otevření (ms). Přepíše delay.' },
   { name: 'closeDelay', type: 'number', defaultValue: '0', description: 'Prodleva zavření (ms) pro hover-out grace.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro tooltip.' },
+  { name: 'style', type: 'CSSProperties', description: 'Další inline styly pro tooltip.' },
 ];
 
 const ConditionalDemo: React.FC = () => {
@@ -83,6 +85,13 @@ export const TooltipPage: React.FC = () => (
           <SidebarItem label="Dashboard" icon={<House size={18} />} active />
         </Tooltip>
       </div>
+    </VariantShowcase>
+
+    <H2>Zakázaný potomek</H2>
+    <VariantShowcase label="disabled / aria-disabled potomek se obalí inline-flex spanem, který nese hover handlery">
+      <Tooltip content="Nelze: chybí oprávnění">
+        <Button variant="outline" disabled>Zakázané tlačítko</Button>
+      </Tooltip>
     </VariantShowcase>
 
     <H2>Close delay</H2>

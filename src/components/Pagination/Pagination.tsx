@@ -1,6 +1,7 @@
 import React from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { controlHeight, controlFontSize, controlIconSize, fonts, radius } from '../../tokens';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
@@ -8,7 +9,7 @@ const tokens = {
   dark: {
     text: '#ACACAC',
     activeText: '#ffffff',
-    activeBg: '#E8612D',
+    activeBg: '#FC4F00',
     hoverBg: 'rgba(255,255,255,0.08)',
     disabledText: 'rgba(255,255,255,0.2)',
     border: 'rgba(255,255,255,0.12)',
@@ -16,24 +17,17 @@ const tokens = {
   light: {
     text: '#666666',
     activeText: '#ffffff',
-    activeBg: '#E8612D',
+    activeBg: '#FC4F00',
     hoverBg: 'rgba(0,0,0,0.05)',
     disabledText: 'rgba(0,0,0,0.15)',
     border: 'rgba(0,0,0,0.08)',
   },
 } as const;
 
-// ─── Size config ────────────────────────────────────────────────────────────
-
-const sizeConfig = {
-  sm: { size: 28, fontSize: '12px', iconSize: 14 },
-  md: { size: 36, fontSize: '14px', iconSize: 16 },
-  lg: { size: 44, fontSize: '16px', iconSize: 18 },
-} as const;
-
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export interface PaginationProps {
+export interface PaginationProps
+  extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'style' | 'className' | 'children'> {
   /** Aktuální číslo stránky (1-indexed). */
   page: number;
   /** Celkový počet stránek. */
@@ -46,8 +40,8 @@ export interface PaginationProps {
   showFirst?: boolean;
   /** Zobrazí tlačítko pro poslední stránku. @default true */
   showLast?: boolean;
-  /** Velikostní preset. @default 'md' */
-  size?: 'sm' | 'md' | 'lg';
+  /** Velikostní preset, výška tlačítek 28 / 32 / 36 / 40 px. @default 'md' */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** Dodatečná CSS třída pro obalový element. */
   className?: string;
   /** Další inline styly pro obalový element. */
@@ -123,10 +117,11 @@ export const Pagination: React.FC<PaginationProps> = ({
   size = 'md',
   className,
   style,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
-  const sc = sizeConfig[size];
+  const sc = { size: controlHeight[size], fontSize: `${controlFontSize[size]}px`, iconSize: controlIconSize[size] };
 
   if (totalPages <= 0) return null;
 
@@ -136,24 +131,26 @@ export const Pagination: React.FC<PaginationProps> = ({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: sc.size,
+    minWidth: sc.size,
     height: sc.size,
-    border: 'none',
-    borderRadius: '8px',
+    boxSizing: 'border-box',
+    border: '1px solid transparent',
+    borderRadius: radius.button,
     background: 'transparent',
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: fonts.body,
     fontSize: sc.fontSize,
     fontWeight: 500,
     cursor: 'pointer',
     transition: 'background-color 0.12s ease, color 0.12s ease',
     flexShrink: 0,
-    padding: 0,
-    lineHeight: 'normal',
+    padding: '0 4px',
+    lineHeight: 1.2,
   };
 
   return (
     <nav
       aria-label="Stránkování"
+      {...rest}
       className={className}
       style={{
         display: 'flex',

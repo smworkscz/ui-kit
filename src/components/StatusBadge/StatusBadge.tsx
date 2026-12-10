@@ -158,7 +158,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       {label && (
         <span
           style={{
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: sc.fontSize,
             fontWeight: 400,
             color: t.labelColor,

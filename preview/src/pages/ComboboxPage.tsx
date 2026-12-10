@@ -14,7 +14,8 @@ const demoOptions: ComboboxOption[] = [
 ];
 
 const controls: PlaygroundControl[] = [
-  { type: 'select', prop: 'size', label: 'Velikost', options: ['sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'select', prop: 'size', label: 'Velikost', options: ['xs', 'sm', 'md', 'lg'], defaultValue: 'md' },
+  { type: 'text', prop: 'helperText', label: 'Helper text', defaultValue: '' },
   { type: 'boolean', prop: 'multiple', label: 'Multiple', defaultValue: false },
   { type: 'boolean', prop: 'clearable', label: 'Clearable', defaultValue: false },
   { type: 'boolean', prop: 'allowCustom', label: 'Allow custom', defaultValue: false },
@@ -25,19 +26,20 @@ const propDefs: PropDef[] = [
   { name: 'options', type: 'ComboboxOption<V>[]', description: 'Položky k výběru: { value, label?, ...libovolná další pole pro renderOption / filterOption }. Hodnoty string nebo number.', required: true },
   { name: 'value', type: 'V | null (multiple: V[])', description: 'Aktuální vybraná hodnota. V se odvodí z options.', required: true },
   { name: 'onChange', type: '(value: V) => void', description: 'Při výběru. S clearable: (value: V | null), s multiple: (value: V[]).', required: true },
-  { name: 'onInputChange', type: '(input: string) => void', description: 'Při každé změně textu v poli - od uživatele i když kit text sám resetuje (blur, výběr). Vhodné pro server-side search.' },
+  { name: 'onInputChange', type: "(input: string, reason: 'input' | 'select' | 'reset' | 'clear') => void", description: "Při každé změně textu v poli. reason: 'input' = psaní, 'select' = dosazení popisku po výběru, 'reset' = blur / outside-click / změna value zvenku, 'clear' = tlačítko vymazání. Pro server-side search typicky jen 'input'." },
   { name: 'filterOption', type: 'boolean | (input, option) => boolean', defaultValue: 'true', description: 'Klientský filtr. false = žádný (server-side), funkce = vlastní. Uplatní se až po prvním stisku klávesy od otevření; předvyplněný text vybrané položky filtr není.' },
   { name: 'placeholder', type: 'string', defaultValue: "'Hledat…'", description: 'Zástupný text zobrazený při prázdném poli.' },
   { name: 'label', type: 'string', description: 'Popisek zobrazený nad polem.' },
+  { name: 'helperText', type: 'string', description: 'Nápověda pod polem jako u Input. Nezobrazí se při aktivní chybové zprávě.' },
   { name: 'error', type: 'boolean | string', description: 'Chybový stav nebo chybová zpráva.' },
   { name: 'disabled', type: 'boolean', defaultValue: 'false', description: 'Zakáže celou komponentu.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí spinner místo ikony vyhledávání. Pole zůstává editovatelné.' },
-  { name: 'multiple', type: 'boolean', defaultValue: 'false', description: 'Umožní vybrat více položek najednou.' },
-  { name: 'clearable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí tlačítko pro vymazání výběru.' },
+  { name: 'multiple', type: 'boolean', defaultValue: 'false', description: 'Umožní vybrat více položek najednou. Tagy mají odebírací button; Backspace v prázdném poli odebere poslední tag. Tagy se při přetečení posouvají vodorovně uvnitř pevné výšky.' },
+  { name: 'clearable', type: 'boolean', defaultValue: 'false', description: 'Zobrazí tlačítko pro vymazání výběru (skutečné button, dostupné z klávesnice).' },
   { name: 'allowCustom', type: 'boolean', defaultValue: 'false', description: 'Povolí uživateli zadat vlastní hodnotu mimo seznam.' },
   { name: 'onCreate', type: '(value: string) => void', description: 'Callback volaný při vytvoření vlastní hodnoty (Enter při allowCustom).' },
   { name: 'renderOption', type: '(option, highlighted) => ReactNode', description: 'Vlastní renderování položky v seznamu.' },
-  { name: 'notFoundContent', type: 'ReactNode', defaultValue: "'Žádné výsledky'", description: 'Obsah zobrazený když žádné výsledky neodpovídají.' },
+  { name: 'notFoundContent', type: 'ReactNode | ((close) => ReactNode)', defaultValue: "'Žádné výsledky'", description: 'Obsah zobrazený když žádné výsledky neodpovídají.' },
   { name: 'footer', type: 'ReactNode | ((close) => ReactNode)', description: 'Obsah pod seznamem. Funkce dostane close() pro zavření dropdownu.' },
   { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Voláno při otevření/zavření dropdownu.' },
   { name: 'onSelect', type: '(value, option) => void', description: 'Voláno při výběru položky.' },
@@ -45,19 +47,22 @@ const propDefs: PropDef[] = [
   { name: 'onClear', type: '() => void', description: 'Voláno při vymazání výběru.' },
   { name: 'onFocus', type: '(event) => void', description: 'Voláno při focus.' },
   { name: 'onBlur', type: '(event) => void', description: 'Voláno při blur.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset.' },
+  { name: 'ref', type: 'Ref<HTMLInputElement>', description: 'Forwardovaný ref na nativní input.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Velikostní preset. Pevná výška pole 28 / 32 / 36 / 40 px, písmo 12 / 13 / 14 / 16 px.' },
   { name: 'fullWidth', type: 'boolean', defaultValue: 'false', description: 'Roztáhne pole na celou šířku rodiče (jako Input). Rozbalený seznam má šířku pole.' },
   { name: 'id', type: 'string', description: 'id nativního inputu. Automaticky generováno.' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly pro obalový element.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
+  { name: 'aria-*, data-*, title, role…', type: 'HTMLAttributes<HTMLDivElement>', description: 'Ostatní HTML atributy se propouštějí na obalový element. Bez label se aria-label přenese i na input.' },
 ];
 
-const ComboboxDemo: React.FC<{ size: any; multiple: boolean; clearable: boolean; allowCustom: boolean; fullWidth: boolean }> = ({
+const ComboboxDemo: React.FC<{ size: any; multiple: boolean; clearable: boolean; allowCustom: boolean; fullWidth: boolean; helperText: string }> = ({
   size,
   multiple,
   clearable,
   allowCustom,
   fullWidth,
+  helperText,
 }) => {
   const [value, setValue] = useState<string>('');
   const [multiValue, setMultiValue] = useState<string[]>([]);
@@ -73,8 +78,43 @@ const ComboboxDemo: React.FC<{ size: any; multiple: boolean; clearable: boolean;
       fullWidth={fullWidth}
       placeholder="Vyberte zemi…"
       label="Země"
+      helperText={helperText || undefined}
       style={fullWidth ? undefined : { width: 300 }}
     />
+  );
+};
+
+const SizesDemo: React.FC = () => {
+  const [v, setV] = useState<string | null>(null);
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+      {(['xs', 'sm', 'md', 'lg'] as const).map((s) => (
+        <Combobox key={s} size={s} label={`Combobox ${s}`} options={demoOptions} value={v} onChange={setV} placeholder="Hledat…" style={{ width: 170 }} />
+      ))}
+    </div>
+  );
+};
+
+const HelperDemo: React.FC = () => {
+  const [v, setV] = useState<string | null>(null);
+  return (
+    <Combobox label="Země" helperText="Začněte psát název" options={demoOptions} value={v} onChange={setV} style={{ width: 280 }} />
+  );
+};
+
+const KeyboardDemo: React.FC = () => {
+  const [single, setSingle] = useState<string | null>('cz');
+  const [multi, setMulti] = useState<string[]>(['cz', 'sk', 'de', 'at']);
+  const [log, setLog] = useState<string[]>([]);
+  const push = (v: string, r: string) => setLog((l) => [`${r}: "${v}"`, ...l].slice(0, 4));
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+        <Combobox label="Clearable" options={demoOptions} value={single} onChange={setSingle} clearable onInputChange={push} style={{ width: 240 }} />
+        <Combobox label="Multiple + clearable" multiple clearable options={demoOptions} value={multi} onChange={setMulti} style={{ width: 280 }} />
+      </div>
+      <span style={{ fontSize: 12, opacity: 0.6 }}>onInputChange (reason): {log.join(' | ') || '-'}</span>
+    </div>
   );
 };
 
@@ -164,7 +204,7 @@ const ServerSearchDemo: React.FC = () => {
         renderOption={(o) => (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontWeight: 500 }}>{o.value}</span>
-            <span style={{ fontSize: 12, opacity: 0.6 }}>{String(o.name)} · {String(o.client)}</span>
+            <span style={{ fontSize: 12, opacity: 0.6 }}>{String(o.name)} / {String(o.client)}</span>
           </div>
         )}
       />
@@ -218,6 +258,7 @@ export const ComboboxPage: React.FC = () => (
           clearable={props.clearable as boolean}
           allowCustom={props.allowCustom as boolean}
           fullWidth={props.fullWidth as boolean}
+          helperText={props.helperText as string}
         />
       )}
     />
@@ -233,6 +274,25 @@ export const ComboboxPage: React.FC = () => (
 
     <VariantShowcase label="Vícenásobný výběr">
       <MultiDemo />
+    </VariantShowcase>
+
+    <H2>Velikosti</H2>
+    <VariantShowcase label="size xs / sm / md / lg - výška 28 / 32 / 36 / 40 px, tagy v multiple se vejdou do pevné výšky">
+      <SizesDemo />
+    </VariantShowcase>
+
+    <H2>Helper text</H2>
+    <VariantShowcase label="helperText pod polem (při error ho nahradí chybová zpráva)">
+      <HelperDemo />
+    </VariantShowcase>
+
+    <H2>Ovládání klávesnicí</H2>
+    <Paragraph>
+      Křížek vymazání a křížek na tagu jsou skutečná tlačítka (<code>type="button"</code>, <code>aria-label</code>, focus ring) dostupná Tabem.
+      Backspace v prázdném poli odebere poslední tag. Klik na zavřené pole s fokusem seznam otevře.
+    </Paragraph>
+    <VariantShowcase label="Tab na tagy a vymazání; onInputChange hlásí reason">
+      <KeyboardDemo />
     </VariantShowcase>
 
     <H2>Na celou šířku</H2>

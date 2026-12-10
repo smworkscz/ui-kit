@@ -67,9 +67,9 @@ export interface RadioProps
   style?: React.CSSProperties;
 }
 
-export interface RadioGroupOption {
+export interface RadioGroupOption<V extends string = string> {
   /** Hodnota volby. */
-  value: string;
+  value: V;
   /** Zobrazený popisek. */
   label: string;
   /** Vysvětlivka zobrazená tlumeně pod popiskem volby. */
@@ -78,17 +78,17 @@ export interface RadioGroupOption {
   disabled?: boolean;
 }
 
-export interface RadioGroupProps {
+export interface RadioGroupProps<V extends string = string> {
   /** Aktuálně vybraná hodnota. */
-  value?: string;
+  value?: V;
   /** Callback volaný při změně výběru. */
-  onChange?: (value: string) => void;
+  onChange?: (value: V) => void;
   /** Atribut `name` pro všechny přepínače ve skupině. Automaticky generováno, pokud chybí. */
   name?: string;
   /** Popisek skupiny. */
   label?: string;
   /** Seznam voleb. */
-  options: RadioGroupOption[];
+  options: RadioGroupOption<V>[];
   /**
    * Směr rozložení voleb.
    * @default 'vertical'
@@ -184,7 +184,7 @@ export const Radio: React.FC<RadioProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: sc.fontSize,
     color: t.text,
     cursor: disabled ? 'not-allowed' : 'pointer',
@@ -203,6 +203,7 @@ export const Radio: React.FC<RadioProps> = ({
           cursor: disabled ? 'not-allowed' : 'pointer',
         }}
         onClick={(e) => {
+          if (e.target === inputRef.current) return;
           e.preventDefault();
           handleClick();
           inputRef.current?.focus();
@@ -238,7 +239,7 @@ export const Radio: React.FC<RadioProps> = ({
           <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
             {label && <span style={labelStyle}>{label}</span>}
             {helperText && (
-              <span style={{ fontFamily: "'Zalando Sans', sans-serif", fontSize: '12px', lineHeight: 'normal', color: t.helperText }}>
+              <span style={{ fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)", fontSize: '12px', lineHeight: 'normal', color: t.helperText }}>
                 {helperText}
               </span>
             )}
@@ -269,7 +270,7 @@ Radio.displayName = 'Radio';
  * />
  * ```
  */
-export const RadioGroup: React.FC<RadioGroupProps> = ({
+const RadioGroupInner = ({
   value,
   onChange,
   name: nameProp,
@@ -281,7 +282,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   size = 'md',
   className,
   style,
-}) => {
+}: RadioGroupProps<string>) => {
   const theme = useTheme();
   const t = tokens[theme];
   const autoName = useId();
@@ -291,7 +292,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   const errorMessage = typeof error === 'string' ? error : undefined;
 
   const groupLabelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',
@@ -302,7 +303,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   };
 
   const bottomTextStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans', sans-serif",
+    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
     fontSize: '12px',
     lineHeight: 'normal',
   };
@@ -356,5 +357,9 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
     </div>
   );
 };
+
+export const RadioGroup = RadioGroupInner as unknown as (<V extends string = string>(
+  props: RadioGroupProps<V>,
+) => React.ReactElement | null) & { displayName?: string };
 
 RadioGroup.displayName = 'RadioGroup';

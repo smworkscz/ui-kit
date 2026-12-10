@@ -15,7 +15,11 @@ Multi-line text input with character counter, auto-height, and resize options.
 | `label` | `string` | — |  | Label text. |
 | `error` | `boolean | string` | — |  | Error state. |
 | `helperText` | `string` | — |  | Helper text below. |
-| `size` | `'sm' | 'md' | 'lg'` | 'md' |  | Size preset. |
+| `size` | `'xs' | 'sm' | 'md' | 'lg'` | 'md' |  | Size preset (font 12 / 13 / 14 / 16px, padding follows the control scale). |
+| `required` | `boolean` | — |  | Shows a required asterisk on the label. |
+| `disabled` | `boolean` | — |  | Disables the field. |
+| `loading` | `boolean` | — |  | Read-only with reduced opacity. |
+| `fullWidth` | `boolean` | false |  | Stretches to full width. |
 | `rows` | `number` | 4 |  | Visible rows. |
 | `maxLength` | `number` | — |  | Max characters (shows counter). |
 | `resize` | `'none' | 'vertical' | 'both'` | 'vertical' |  | Resize mode. |
@@ -24,6 +28,9 @@ Multi-line text input with character counter, auto-height, and resize options.
 | `maxRows` | `number` | — |  | Max rows before scrolling (with autoHeight). |
 | `variant` | `'default' | 'inline'` | 'default' |  | inline = no background/border at rest, border on hover/focus (cell editing). Pair with autoHeight. |
 | `onCommit` | `(value: string) => void` | — |  | Called on blur and Ctrl/Cmd+Enter only when the value changed since focus. |
+| `inputStyle` | `CSSProperties` | — |  | Inline styles for the native <textarea> (style goes to the wrapper). |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper element, not the native textarea. |
+| `...rest` | `TextareaHTMLAttributes` | — |  | Other native textarea attributes (aria-*, data-*, name, onChange, ...) pass through to the <textarea>. |
 
 ## Usage
 

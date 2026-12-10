@@ -9,7 +9,9 @@ const propDefs: PropDef[] = [
   { name: 'showIcon', type: 'boolean', defaultValue: 'true', description: 'Podmíněně skryje ikonu bez odebrání prop.' },
   { name: 'icon', type: 'ReactNode', description: 'Ikona vedle textu.' },
   { name: 'iconPosition', type: "'left' | 'right'", defaultValue: "'left'", description: 'Pozice ikony.' },
-  { name: 'href', type: 'string', description: 'URL odkazu.' },
+  { name: 'className', type: 'string', description: 'Dodatečná CSS třída pro <a> element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Dodatečné inline styly pro <a> element.' },
+  { name: '...rest', type: 'AnchorHTMLAttributes<HTMLAnchorElement>', description: 'Ostatní atributy odkazu, např. href, target, rel, onClick (kromě color).' },
 ];
 
 export const LinkPage: React.FC = () => (

@@ -13,9 +13,12 @@ Dropdown action menu with keyboard navigation, top/bottom positions, auto-flip a
 | Prop | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `trigger` | `ReactNode` | — | Yes | Trigger element. Its own onClick (even with stopPropagation) does not block opening. |
-| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, suffix?, shortcut? (ReactNode), onClick?, disabled?, danger?, divider?, category?, keepOpenOnClick?, subItems?, unstyled? }. |
+| `items` | `DropdownMenuItem[]` | — | Yes | Menu items: { label (string | ReactNode), icon?, suffix?, shortcut? (ReactNode), onClick?, disabled?, danger?, divider?, category?, keepOpenOnClick?, subItems?, unstyled? (renders the label without item padding and hover) }. suffix is shown also on items with subItems. |
 | `position` | `'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'` | 'bottom-left' |  | bottom-* opens below, top-* above; -left / -right = edge alignment. |
+| `align` | `'start' | 'center' | 'end'` | — |  | Horizontal alignment of the menu to the trigger. Overrides the alignment implied by position (-left = start, -right = end). |
+| `offset` | `number` | 6 |  | Gap between trigger and menu in px. |
 | `autoFlip` | `boolean` | true |  | Flip to the other side when there is no room. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the wrapper element. |
 | `open` | `boolean` | — |  | Controlled open state. |
 | `defaultOpen` | `boolean` | false |  | Initial state for uncontrolled usage. |
 | `onOpenChange` | `(open: boolean) => void` | — |  | Called on open/close requests. |

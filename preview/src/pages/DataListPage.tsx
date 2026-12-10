@@ -30,7 +30,7 @@ const propDefs: PropDef[] = [
 
 const itemPropDefs: PropDef[] = [
   { name: 'label', type: 'string', description: 'Popisek (klíč).', required: true },
-  { name: 'value', type: 'ReactNode', description: 'Hodnota — řetězec nebo libovolný React uzel.', required: true },
+  { name: 'value', type: 'ReactNode', description: 'Hodnota: řetězec nebo libovolný React uzel.', required: true },
 ];
 
 export const DataListPage: React.FC = () => (

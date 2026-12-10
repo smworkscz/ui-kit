@@ -193,7 +193,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               border: `1px solid ${t.cancelBorder}`,
               borderRadius: '6px',
               cursor: 'pointer',
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '14px',
               fontWeight: 500,
               color: t.cancelText,
@@ -220,7 +220,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               border: 'none',
               borderRadius: '6px',
               cursor: isConfirmDisabled ? 'not-allowed' : 'pointer',
-              fontFamily: "'Zalando Sans', sans-serif",
+              fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
               fontSize: '14px',
               fontWeight: 500,
               color: confirmTextColor,
@@ -238,7 +238,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div
           style={{
             margin: 0,
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontSize: '14px',
             lineHeight: '1.6',
             color: t.descriptionText,

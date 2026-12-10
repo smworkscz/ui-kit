@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { DataGrid, Card } from '../../../src';
 import type { DataGridColumn } from '../../../src';
 import { PageLayout, H1, H2, Paragraph, Playground, PropsTable, VariantShowcase } from './shared';
@@ -26,18 +26,22 @@ const controls: PlaygroundControl[] = [
 ];
 
 const propDefs: PropDef[] = [
-  { name: 'columns', type: 'DataGridColumn[]', description: 'Definice sloupců.', required: true },
-  { name: 'data', type: 'any[]', description: 'Data k zobrazení - pole objektů.', required: true },
+  { name: 'columns', type: 'DataGridColumn<T>[]', description: 'Definice sloupců.', required: true },
+  { name: 'data', type: 'T[]', description: 'Data k zobrazení. Typ řádku T se odvodí z data.', required: true },
   { name: 'selectable', type: 'boolean', defaultValue: 'false', description: 'Povolí výběr řádků pomocí zaškrtávacích políček.' },
   { name: 'onSelectionChange', type: '(ids: string[]) => void', description: 'Callback při změně výběru řádků.' },
   { name: 'loading', type: 'boolean', defaultValue: 'false', description: 'Zobrazí skeleton řádky.' },
   { name: 'rowKey', type: 'string', defaultValue: "'id'", description: 'Klíč pro identifikaci řádků.' },
-  { name: 'onRowClick', type: '(row: any) => void', description: 'Callback při kliknutí na řádek.' },
+  { name: 'onRowClick', type: '(row: T) => void', description: 'Callback při kliknutí na řádek.' },
+  { name: 'onSort', type: "(key: string, direction: 'asc' | 'desc') => void", description: 'Voláno při kliknutí na řaditelný sloupec. Řazení dat provádí konzument.' },
+  { name: 'sortKey', type: 'string', description: 'Aktuální klíč řazení (vizuální indikátor).' },
+  { name: 'sortDirection', type: "'asc' | 'desc'", description: 'Aktuální směr řazení (vizuální indikátor).' },
   { name: 'stickyHeader', type: 'boolean', defaultValue: 'false', description: 'Fixní záhlaví při scrollování.' },
   { name: 'emptyText', type: 'string', defaultValue: "'Žádná data'", description: 'Text zobrazený při prázdných datech.' },
   { name: 'bordered', type: 'boolean', defaultValue: 'true', description: 'Rám, zaoblení a pozadí mřížky. false = bez rámu a s průhledným pozadím (do Card).' },
   { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
   { name: 'className', type: 'string', description: 'CSS třída.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'Další HTML atributy (aria-*, data-*, id, ...) se předají na kořenový div.' },
 ];
 
 const colPropDefs: PropDef[] = [
@@ -45,12 +49,21 @@ const colPropDefs: PropDef[] = [
   { name: 'header', type: 'string', description: 'Text záhlaví sloupce.', required: true },
   { name: 'width', type: 'string | number', description: 'Šířka sloupce (CSS hodnota).' },
   { name: 'minWidth', type: 'number', description: 'Minimální šířka sloupce v pixelech.' },
-  { name: 'align', type: "'left' | 'center' | 'right'", defaultValue: "'left'", description: 'Zarovnání obsahu.' },
+  { name: 'align', type: "'left' | 'center' | 'right'", defaultValue: "'left'", description: 'Zarovnání obsahu záhlaví i buněk.' },
   { name: 'sortable', type: 'boolean', defaultValue: 'false', description: 'Povolí řazení podle tohoto sloupce.' },
-  { name: 'render', type: '(value, row, index) => ReactNode', description: 'Vlastní vykreslovací funkce pro buňku.' },
+  { name: 'editable', type: 'boolean', defaultValue: 'false', description: 'Placeholder pro budoucí editaci buněk. Zatím nemá efekt.' },
+  { name: 'render', type: '(value: any, row: T, index: number) => ReactNode', description: 'Vlastní vykreslovací funkce pro buňku.' },
 ];
 
-export const DataGridPage: React.FC = () => (
+export const DataGridPage: React.FC = () => {
+  const [sortKey, setSortKey] = useState('name');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const sorted = [...sampleData].sort((a, b) => {
+    const av = String((a as any)[sortKey]);
+    const bv = String((b as any)[sortKey]);
+    return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  return (
   <PageLayout>
     <H1>DataGrid</H1>
     <Paragraph large>
@@ -98,10 +111,24 @@ export const DataGridPage: React.FC = () => (
       </div>
     </VariantShowcase>
 
+    <H2>Řazení</H2>
+    <VariantShowcase label="onSort + sortKey + sortDirection (řazení dat dělá konzument)">
+      <div style={{ width: '100%' }}>
+        <DataGrid
+          columns={sampleColumns}
+          data={sorted}
+          sortKey={sortKey}
+          sortDirection={sortDir}
+          onSort={(k, d) => { setSortKey(k); setSortDir(d); }}
+        />
+      </div>
+    </VariantShowcase>
+
     <H2>Props (DataGrid)</H2>
     <PropsTable props={propDefs} />
 
     <H2>Props (DataGridColumn)</H2>
     <PropsTable props={colPropDefs} />
   </PageLayout>
-);
+  );
+};

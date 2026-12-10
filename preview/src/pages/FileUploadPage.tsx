@@ -28,6 +28,9 @@ const propDefs: PropDef[] = [
   { name: 'helperText', type: 'string', description: 'Nápovědný text pod zónou.' },
   { name: 'buttonLabel', type: 'string', description: 'Text tlačítka u button varianty (místo názvu souboru).' },
   { name: 'error', type: 'boolean | string', description: 'Chybový stav.' },
+  { name: '...rest', type: 'HTMLAttributes<div>', description: 'aria-*, data-*, role a další atributy prochází na kořenový element.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly.' },
+  { name: 'className', type: 'string', description: 'CSS třída.' },
 ];
 
 const RejectDemo: React.FC = () => {

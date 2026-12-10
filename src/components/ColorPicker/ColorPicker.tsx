@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Eyedropper as EyedropperIcon } from '@phosphor-icons/react';
 import { useTheme } from '../../hooks/useTheme';
+import { controlHeight, controlFontSize, controlPaddingX, controlIconSize, fieldLabelGap } from '../../tokens';
 import { useOverlay, OverlayContext } from '../../hooks/useOverlayStack';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
@@ -39,10 +40,17 @@ const tokens = {
 
 const ANIM_DURATION = 180;
 
+const sizeConfig = {
+  xs: { height: controlHeight.xs, padX: controlPaddingX.xs, fontSize: `${controlFontSize.xs}px`, iconSize: controlIconSize.xs, swatch: 16 },
+  sm: { height: controlHeight.sm, padX: controlPaddingX.sm, fontSize: `${controlFontSize.sm}px`, iconSize: controlIconSize.sm, swatch: 20 },
+  md: { height: controlHeight.md, padX: controlPaddingX.md, fontSize: `${controlFontSize.md}px`, iconSize: controlIconSize.md, swatch: 24 },
+  lg: { height: controlHeight.lg, padX: controlPaddingX.lg, fontSize: `${controlFontSize.lg}px`, iconSize: controlIconSize.lg, swatch: 28 },
+} as const;
+
 // ─── Default presets ─────────────────────────────────────────────────────────
 
 const DEFAULT_PRESETS = [
-  '#FC4F00', '#FF6D2A', '#EF3838', '#E8612D',
+  '#FC4F00', '#FF6D2A', '#EF3838',
   '#00A205', '#2196F3', '#9C27B0', '#FF9800',
   '#F44336', '#4CAF50', '#03A9F4', '#E91E63',
   '#FFC107', '#8BC34A', '#00BCD4', '#673AB7',
@@ -51,7 +59,10 @@ const DEFAULT_PRESETS = [
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface ColorPickerProps {
+export type ColorPickerSize = 'xs' | 'sm' | 'md' | 'lg';
+
+export interface ColorPickerProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'size' | 'type' | 'style' | 'className'> {
   /** Aktuální barva v hexadecimálním formátu (např. `#FC4F00`). */
   value: string;
   /** Callback volaný při změně barvy. */
@@ -60,8 +71,13 @@ export interface ColorPickerProps {
   presets?: string[];
   /** Popisek zobrazený nad komponentou. Stylizován velkými písmeny dle SM-UI design systému. */
   label?: string;
-  /** Zakáže celou komponentu. */
+  /** Zakáže celou komponentu. Ostatní nativní atributy (`aria-*`, `data-*`, `name`, …) se předají nativnímu `<input>` s hex hodnotou. */
   disabled?: boolean;
+  /**
+   * Velikost. Pevná výška (border-box) a písmo: xs 28 / 12px, sm 32 / 13px, md 36 / 14px, lg 40 / 16px.
+   * @default 'md'
+   */
+  size?: ColorPickerSize;
   /** Další inline styly pro obalový `<div>`. */
   style?: React.CSSProperties;
   /** Dodatečná CSS třída pro obalový `<div>`. */
@@ -107,13 +123,18 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
   presets = DEFAULT_PRESETS,
   label,
   disabled = false,
+  size = 'md',
   style,
   className,
+  onFocus,
+  onBlur,
+  ...rest
 }) => {
   const theme = useTheme();
   const t = tokens[theme];
   const autoId = useId();
-  const inputId = autoId;
+  const inputId = rest.id ?? autoId;
+  const sc = sizeConfig[size];
 
   const triggerRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -209,8 +230,9 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
     }
   };
 
-  const handleHexBlur = () => {
+  const handleHexBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     setFocused(false);
+    onBlur?.(e);
     if (isValidHex(hexInput)) {
       onChange(hexInput);
     } else {
@@ -251,7 +273,8 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
     backgroundColor: disabled ? t.backgroundDisabled : t.background,
     border: `1px solid ${focused ? t.borderFocus : t.border}`,
     borderRadius: '8px',
-    padding: '8px 12px',
+    padding: `0 ${sc.padX}px`,
+    height: sc.height,
     boxSizing: 'border-box',
     transition: 'border-color 0.15s ease',
     opacity: disabled ? 0.6 : 1,
@@ -259,8 +282,8 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
   };
 
   const swatchStyle: React.CSSProperties = {
-    width: '24px',
-    height: '24px',
+    width: `${sc.swatch}px`,
+    height: `${sc.swatch}px`,
     borderRadius: '6px',
     backgroundColor: isValidHex(value) ? value : '#cccccc',
     border: `1px solid ${t.swatchBorder}`,
@@ -270,7 +293,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: "'Zalando Sans Expanded', sans-serif",
+    fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
     fontStyle: 'normal',
     fontWeight: 400,
     fontSize: '10px',
@@ -345,7 +368,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
 
   return (
     <div
-      style={{ display: 'inline-flex', flexDirection: 'column', gap: '6px', ...style }}
+      style={{ display: 'inline-flex', flexDirection: 'column', gap: `${fieldLabelGap}px`, ...style }}
       className={className}
     >
       {label && (
@@ -363,11 +386,12 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
 
         {/* Hex input */}
         <input
+          {...rest}
           id={inputId}
           type="text"
           value={hexInput}
           onChange={handleHexChange}
-          onFocus={() => setFocused(true)}
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={handleHexBlur}
           disabled={disabled}
           maxLength={7}
@@ -377,11 +401,13 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
             background: 'transparent',
             border: 'none',
             outline: 'none',
-            fontFamily: "'Zalando Sans', sans-serif",
+            fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
             fontStyle: 'normal',
             fontWeight: 400,
-            fontSize: '16px',
-            lineHeight: 'normal',
+            fontSize: sc.fontSize,
+            lineHeight: 1.25,
+            padding: 0,
+            margin: 0,
             color: t.text,
             cursor: disabled ? 'not-allowed' : 'text',
           }}
@@ -393,7 +419,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
           onClick={() => { if (!disabled) open ? doClose() : doOpen(); }}
         >
           <EyedropperIcon
-            size={16}
+            size={sc.iconSize}
             color={isLightColor(value) && theme === 'light' ? t.placeholder : t.placeholder}
           />
         </span>

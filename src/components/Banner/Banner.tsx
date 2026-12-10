@@ -171,7 +171,7 @@ export const Banner: React.FC<BannerProps> = ({
         borderTop: position === 'bottom' ? `3px solid ${accentColor}` : 'none',
         borderBottom: position === 'top' ? `3px solid ${accentColor}` : 'none',
         boxSizing: 'border-box',
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         ...(sticky ? {
           position: 'sticky',
           [position]: 0,

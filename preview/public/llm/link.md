@@ -15,7 +15,9 @@ Styled anchor link with icon support.
 | `variant` | `'default' | 'danger' | 'primary' | 'muted'` | 'default' |  | Color variant. primary = brand orange, muted = grey. |
 | `icon` | `ReactNode` | — |  | Icon. |
 | `iconPosition` | `'left' | 'right'` | 'left' |  | Icon position. |
+| `showIcon` | `boolean` | true |  | Conditionally hide the icon without removing the prop. |
 | `href` | `string` | — |  | URL. |
+| `...rest` | `AnchorHTMLAttributes` | — |  | target, rel, onClick, aria-*, data-* pass through to the <a>. |
 
 ## Usage
 

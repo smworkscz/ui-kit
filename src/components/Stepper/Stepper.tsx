@@ -6,38 +6,38 @@ import { useTheme } from '../../hooks/useTheme';
 
 const tokens = {
   dark: {
-    completedBg: '#E8612D',
+    completedBg: '#FC4F00',
     completedText: '#ffffff',
-    activeBorder: '#E8612D',
-    activeText: '#E8612D',
+    activeBorder: '#FC4F00',
+    activeText: '#FC4F00',
     activeBg: 'transparent',
     futureText: '#ACACAC',
     futureBg: 'transparent',
     futureBorder: 'rgba(255,255,255,0.2)',
-    lineCompleted: '#E8612D',
+    lineCompleted: '#FC4F00',
     lineFuture: 'rgba(255,255,255,0.15)',
     labelText: '#ffffff',
     labelFuture: '#ACACAC',
     descText: '#ACACAC',
     descFuture: 'rgba(255,255,255,0.3)',
-    hoverBg: 'rgba(232,97,45,0.12)',
+    hoverBg: 'rgba(252,79,0,0.12)',
   },
   light: {
-    completedBg: '#E8612D',
+    completedBg: '#FC4F00',
     completedText: '#ffffff',
-    activeBorder: '#E8612D',
-    activeText: '#E8612D',
+    activeBorder: '#FC4F00',
+    activeText: '#FC4F00',
     activeBg: 'transparent',
     futureText: '#888888',
     futureBg: 'transparent',
     futureBorder: 'rgba(0,0,0,0.15)',
-    lineCompleted: '#E8612D',
+    lineCompleted: '#FC4F00',
     lineFuture: 'rgba(0,0,0,0.1)',
     labelText: '#1a1a1a',
     labelFuture: '#888888',
     descText: '#888888',
     descFuture: 'rgba(0,0,0,0.3)',
-    hoverBg: 'rgba(232,97,45,0.08)',
+    hoverBg: 'rgba(252,79,0,0.08)',
   },
 } as const;
 
@@ -210,7 +210,7 @@ export const Stepper: React.FC<StepperProps> = ({
                 ) : (
                   <span
                     style={{
-                      fontFamily: "'Zalando Sans', sans-serif",
+                      fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                       fontSize: '13px',
                       fontWeight: 600,
                       color: circleText,
@@ -262,7 +262,7 @@ export const Stepper: React.FC<StepperProps> = ({
             >
               <div
                 style={{
-                  fontFamily: "'Zalando Sans', sans-serif",
+                  fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                   fontSize: '13px',
                   fontWeight: isActive || isHovered ? 600 : 500,
                   color: labelColor,
@@ -275,7 +275,7 @@ export const Stepper: React.FC<StepperProps> = ({
               {step.description && (
                 <div
                   style={{
-                    fontFamily: "'Zalando Sans', sans-serif",
+                    fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
                     fontSize: '12px',
                     fontWeight: 400,
                     color: descColor,

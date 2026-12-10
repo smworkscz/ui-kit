@@ -18,6 +18,8 @@ Flex layout container for easy element alignment.
 | `justify` | `'start' | 'center' | 'end' | 'between' | 'around'` | 'start' |  | Justify content. |
 | `wrap` | `boolean` | false |  | Flex wrap. |
 | `fullWidth` | `boolean` | false |  | Full width. |
+| `children` | `ReactNode` | — |  | Items to lay out. |
+| `style / className` | `CSSProperties / string` | — |  | Applied to the root element. |
 
 ## Usage
 

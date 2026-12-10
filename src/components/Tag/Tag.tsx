@@ -27,7 +27,7 @@ const tokens = {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface TagProps {
+export interface TagProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'style' | 'className'> {
   /**
    * Textový popisek zobrazený uvnitř tagu.
    */
@@ -43,7 +43,10 @@ export interface TagProps {
   className?: string;
 }
 
-export type BadgeVariant = 'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger';
+export type BadgeVariant =
+  /** @deprecated Alias pro `'brand'` (oranžová), ne neutrální. Pro šedou použijte `'neutral'`. */
+  | 'default'
+  | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger';
 export type BadgeSize = 'sm' | 'md';
 
 /** Barva s protějškem pro tmavý režim. */
@@ -61,7 +64,7 @@ export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   /**
    * Sémantická barevná varianta.
    * - `'brand'` — oranžová (brand); pro zvýraznění, ne pro stav
-   * - `'default'` — alias pro `'brand'` (zachováno kvůli kompatibilitě), výchozí
+   * - `'default'` — **zastaralé** (`@deprecated`): alias pro `'brand'`, nikoli neutrální; pro šedou použijte `'neutral'`. Zůstává výchozí kvůli kompatibilitě.
    * - `'neutral'` — tlumená šedá pro tiché stavy („interní", „archiv", „brzy")
    * - `'success'` — zelená (#00A205)
    * - `'info'` — modrá
@@ -96,7 +99,7 @@ export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   className?: string;
 }
 
-export interface TagItemProps {
+export interface TagItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'style' | 'className'> {
   /**
    * Hlavní popisek / název zobrazený v řádku seznamu.
    */
@@ -174,7 +177,7 @@ const ActionBtn: React.FC<ActionBtnProps> = ({ onClick, title, color, children }
  * <Tag label="TypeScript" onRemove={() => removeTag('ts')} />
  * ```
  */
-export const Tag: React.FC<TagProps> = ({ label, onRemove, style, className }) => {
+export const Tag: React.FC<TagProps> = ({ label, onRemove, style, className, ...rest }) => {
   const t = tokens[useTheme()];
 
   return (
@@ -190,9 +193,10 @@ export const Tag: React.FC<TagProps> = ({ label, onRemove, style, className }) =
         ...style,
       }}
       className={className}
+      {...rest}
     >
       <span style={{
-        fontFamily: "'Zalando Sans Expanded', sans-serif",
+        fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
         fontWeight: 400,
         fontSize: '10px',
         color: t.tagText,
@@ -296,7 +300,7 @@ export const Badge: React.FC<BadgeProps> = ({
         padding: sz.padding,
         backgroundColor: resolveThemed(color, theme) ?? v.bg,
         borderRadius: '12px',
-        fontFamily: "'Zalando Sans Expanded', sans-serif",
+        fontFamily: "var(--sm-ui-font-display, 'Zalando Sans Expanded', sans-serif)",
         fontWeight: 400,
         fontSize: sz.fontSize,
         color: resolvedText,
@@ -345,6 +349,7 @@ export const TagItem: React.FC<TagItemProps> = ({
   showActions = true,
   style,
   className,
+  ...rest
 }) => {
   const t = tokens[useTheme()];
   const hasAnyAction = onFilter || onEdit || onDelete;
@@ -362,9 +367,10 @@ export const TagItem: React.FC<TagItemProps> = ({
         ...style,
       }}
       className={className}
+      {...rest}
     >
       <span style={{
-        fontFamily: "'Zalando Sans', sans-serif",
+        fontFamily: "var(--sm-ui-font, 'Zalando Sans', sans-serif)",
         fontWeight: 400,
         fontSize: '16px',
         color: t.itemText,

@@ -7,6 +7,9 @@ import type { PlaygroundControl, PropDef } from './shared';
 const tagPropDefs: PropDef[] = [
   { name: 'label', type: 'string', required: true, description: 'Text tagu.' },
   { name: 'onRemove', type: '() => void', description: 'Callback odebrání (zobrazí x).' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'aria-*, data-*, title a další atributy prochází na kořen.' },
+  { name: 'style', type: 'CSSProperties', description: 'Inline styly kořene.' },
+  { name: 'className', type: 'string', description: 'CSS třída kořene.' },
 ];
 
 const badgeControls: PlaygroundControl[] = [
@@ -20,14 +23,14 @@ const badgeControls: PlaygroundControl[] = [
 
 const badgePropDefs: PropDef[] = [
   { name: 'label', type: 'string', required: true, description: 'Text badge (výchozí verzálky, viz uppercase).' },
-  { name: 'variant', type: "'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'", defaultValue: "'default'", description: 'default = alias brand (oranžová, pro zvýraznění, ne pro stav). neutral = tlumená šedá pro tiché stavy.' },
+  { name: 'variant', type: "'default' | 'brand' | 'neutral' | 'success' | 'info' | 'warning' | 'danger'", defaultValue: "'default'", description: 'ZASTARALÉ: default = alias brand (oranžová), ne neutrální; pro šedou použijte neutral. brand = oranžová pro zvýraznění, ne pro stav. neutral = tlumená šedá pro tiché stavy.' },
   { name: 'size', type: "'sm' | 'md'", defaultValue: "'md'", description: 'sm = kompaktní do hustých tabulek (9px písmo).' },
   { name: 'uppercase', type: 'boolean', defaultValue: 'true', description: 'Převádět text na verzálky.' },
   { name: 'icon', type: 'ReactNode', description: 'Ikona vlevo před textem (Phosphor 10-12px).' },
   { name: 'dot', type: 'boolean', defaultValue: 'false', description: 'Barevná tečka před textem (barva textu badge).' },
-  { name: 'color', type: 'string | { light, dark }', description: 'Vlastní barva pozadí; dvojice { light, dark } se přepne podle motivu. Přepíše variant.' },
-  { name: 'textColor', type: 'string | { light, dark }', description: 'Vlastní barva textu.' },
-  { name: '...rest', type: 'HTMLAttributes<div>', description: 'title, data-*, aria-* a další atributy prochází na kořen.' },
+  { name: 'color', type: 'string | ThemedColor', description: 'Vlastní barva pozadí; ThemedColor = { light, dark } se přepne podle motivu. Přepíše variant.' },
+  { name: 'textColor', type: 'string | ThemedColor', description: 'Vlastní barva textu. Výchozí podle varianty.' },
+  { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'title, data-*, aria-* a další atributy prochází na kořen.' },
 ];
 
 export const TagPage: React.FC = () => (
@@ -65,6 +68,10 @@ export const TagPage: React.FC = () => (
       Značková oranžová (<code>default</code> / <code>brand</code>) patří zvýraznění, ne stavu. Tichý stav
       („interní", „archiv", „brzy") použije <code>neutral</code>. Stav nikdy nekódujte jen barvou - přidejte
       <code> icon</code> nebo <code>dot</code>.
+    </InfoBox>
+    <InfoBox>
+      <strong>Zastaralé:</strong> <code>variant="default"</code> je jen alias <code>brand</code> (oranžová), nikoli
+      neutrální. Pro šedou použijte <code>neutral</code>. Výchozí hodnota se zatím nemění (změna až ve verzi 2.0).
     </InfoBox>
 
     <VariantShowcase label="Varianty">
